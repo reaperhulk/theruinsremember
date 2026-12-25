@@ -43,6 +43,13 @@ describe('saves', () => {
     expect(cleaned.upgrades).toEqual({});
   });
 
+  it('drop log entries that cannot be told', () => {
+    const entries = [{ kind: 'era', era: 99 }, { kind: 'visitor' }, { kind: 'sight', era: 3 }, { kind: 'whole' }, 'nonsense'];
+    const restored = parseSave(JSON.stringify({ ...createState(0), log: entries, dig: { relic: 'constructor', progress: 1 } }));
+    expect(restored.log).toEqual([{ kind: 'sight', era: 3 }, { kind: 'whole' }]);
+    expect(restored.dig.relic).toBe(createState(0).dig.relic);
+  });
+
   it('keep a backup and fall back to it', () => {
     const storage = memoryStorage();
     writeSave(storage, click(createState(0), 5));

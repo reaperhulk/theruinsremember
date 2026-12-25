@@ -11,6 +11,8 @@ export const BACKUP_KEY = `${SAVE_KEY}-backup`;
 export const LEGACY_SAVE_KEY = 'incremental-game-save';
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+// Log entries that can't be told without an era.
+const NAMES_ERA = new Set(['era', 'visitor', 'shelf', 'sight']);
 const amount = value => Number.isFinite(value) && value >= 0;
 
 function flags(value, known) {
@@ -49,7 +51,7 @@ export function parseSave(text) {
   if (isObject(saved.relics)) {
     state.relics = Object.fromEntries(Object.entries(saved.relics).filter(([id, n]) => RELIC_BY_ID[id] && Number.isSafeInteger(n) && n > 0));
   }
-  if (isObject(saved.dig) && RELIC_BY_ID[saved.dig.relic] && Number.isSafeInteger(saved.dig.progress) && saved.dig.progress >= 0) {
+  if (isObject(saved.dig) && Object.hasOwn(RELIC_BY_ID, saved.dig.relic) && Number.isSafeInteger(saved.dig.progress) && saved.dig.progress >= 0) {
     state.dig = { ...fresh.dig, relic: saved.dig.relic, progress: saved.dig.progress };
   }
   // Keep the cheapest lessons that the memories can pay for; retired lessons
@@ -92,7 +94,7 @@ export function parseSave(text) {
       .map(({ era, time, earned, best }) => ({ era, time, earned, best: BUILDING_BY_ID[best] ? best : null }));
   }
   state.message = MESSAGES[saved.message] ? saved.message : null;
-  state.log = Array.isArray(saved.log) ? saved.log.filter(isObject).slice(-40) : [];
+  state.log = Array.isArray(saved.log) ? saved.log.filter(entry => isObject(entry) && (ERA_NAMES[entry.era] || !NAMES_ERA.has(entry.kind))).slice(-40) : [];
   return state;
 }
 

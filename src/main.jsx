@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { Component, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App.jsx';
 import './index.css';
@@ -14,9 +14,20 @@ document.addEventListener('touchmove', event => { if (event.touches.length > 1) 
 document.addEventListener('selectstart', event => { if (!editable(event.target)) event.preventDefault(); });
 document.addEventListener('contextmenu', event => { if (event.target instanceof Element && event.target.closest('.ruins-stage, .store')) event.preventDefault(); });
 
+// If drawing the page ever fails, say so instead of leaving it blank. The save
+// is written every few seconds, so reloading loses next to nothing.
+class Shelter extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <p className="warning" role="alert">Something gave way. Your progress is saved. <button type="button" onClick={() => location.reload()}>Dig out</button></p>;
+  }
+}
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <Shelter><App /></Shelter>
   </StrictMode>,
 );
 
