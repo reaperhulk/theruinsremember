@@ -11,6 +11,7 @@ import { createPassage } from './scenes/passage.js';
 import { animalsInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, stoneInView, visitorInView } from './scenes/index.js';
 import { createStones } from './scenes/stones.js';
 import { Icon } from './icons.jsx';
+import { createPacer } from './pacer.js';
 import { formatAmount, formatNumber } from './format.js';
 
 const STILL = { x: 0, y: 0 };
@@ -22,25 +23,6 @@ const HOLD_EVERY = 200;
 const MAX_FLOATERS = 24;
 // Filling a large window is work: past this the scene is painted a little softer.
 const MAX_PIXELS = 2.8e6;
-// Where frames take longer than this on average, in milliseconds, it is painted
-// softer still, for as long as that turns out to help.
-const SLOW_FRAME = 30;
-const FRAMES_WATCHED = 150;
-
-function createPacer(quality, apply) {
-  let frames = 0, spent = 0, before = 0, settled = false;
-  return function pace(took) {
-    // A pause is not a slow frame.
-    if (settled || took > 400) return;
-    spent += took;
-    if (++frames < FRAMES_WATCHED) return;
-    const average = spent / frames;
-    frames = 0; spent = 0;
-    if (before && average > before * 0.85) { quality.current /= 0.75; settled = true; apply(); return; }
-    before = 0;
-    if (average > SLOW_FRAME && quality.current > 0.5) { before = average; quality.current *= 0.75; apply(); }
-  };
-}
 // How often a place hums a tune once it has been learned there, in milliseconds:
 // while somebody is at work, and while they sit and listen.
 const HUM_WORKING = 240000, HUM_SITTING = 48000;
