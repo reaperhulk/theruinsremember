@@ -7,6 +7,7 @@ import {
 } from '../game/engine.js';
 import { playRefused } from './AudioManager.js';
 import { formatAmount, formatNumber, formatShare, formatTime } from './format.js';
+import { QUICK } from './useShortcuts.js';
 import { upgradeIcon } from './iconArt.js';
 import { BUY_MODES } from './settings.js';
 import { Icon } from './icons.jsx';
@@ -180,9 +181,6 @@ function BuildingCard({ state, id, unit, share, keyName, spot }) {
       </dl>
     </aside>, document.body);
 }
-
-// The longest pause between quick clicks, in milliseconds.
-const QUICK = 600;
 
 function Buildings({ state, sps, mode, onBuy }) {
   const [pointed, setPointed] = useState(null);

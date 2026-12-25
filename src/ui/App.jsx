@@ -26,7 +26,7 @@ import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
 import { formatAmount, formatCount, formatNumber, formatTime, setScientific } from './format.js';
-import { useShift, useShortcuts } from './useShortcuts.js';
+import { QUICK, useShift, useShortcuts } from './useShortcuts.js';
 
 // Notices that carry a line of story stay long enough to read it.
 const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 4500 };
@@ -364,6 +364,7 @@ export function App() {
     update(s => { const next = takeRoad(s, era, which); setDeciding(getCrossroads(next) !== null); return next; });
     playImprove(here);
   }, [update, here]);
+  const pressed = useRef({ index: null, at: -Infinity });
   // Point at the visitor and she says what she would do in your place.
   const present = useRef(state);
   useEffect(() => { present.current = state; });
@@ -439,8 +440,12 @@ export function App() {
     z: () => (sitting ? getUp() : setSitting(true)),
     ...(sitting && { escape: getUp, ...(state.highestEra > 1 && { w: wander }) }),
     building: index => {
-      const building = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse()[index];
+      // Pressed quickly, a key goes on meaning what it did, whatever is discovered meanwhile.
+      const now = performance.now(), last = pressed.current;
+      const building = last.index === index && now - last.at < QUICK && isBuildingRevealed(state, last.building.id) ? last.building
+        : BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse()[index];
       if (!building) return;
+      pressed.current = { index, building, at: now };
       const amount = getBuyAmount(state, building.id, buyMode);
       if (getBuildingCost(state, building.id, amount) <= state.salvage) onBuyBuilding(building.id, amount);
       else playRefused();

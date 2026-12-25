@@ -19,6 +19,9 @@ export const SHORTCUTS = [
   ['W', 'While sitting, wander through the ages'],
 ];
 
+// The longest pause between quick clicks or presses, in milliseconds.
+export const QUICK = 600;
+
 const STONE_KEYS = ['e', 'r', 't', 'y'];
 
 // A keyboard for another alphabet is read by where its keys are.

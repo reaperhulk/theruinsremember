@@ -418,6 +418,14 @@ async function bothHands() {
   await page.mouse.click(row.x + 60, row.y + 20);
   const bought = (await s.state()).buildings;
   check(bought.camp === 4 && bought.scavenger === 5 && !bought.foundry, `both hands: quick clicks went astray (${JSON.stringify(bought)})`);
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, runEarned: 100, totalEarned: 100, buildings: { scavenger: 5, camp: 2 } })));
+  await page.waitForFunction(() => !document.querySelector('[data-id="foundry"]'));
+  await page.keyboard.press('1');
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, runEarned: 7000, totalEarned: 7000 })));
+  await page.waitForSelector('[data-id="foundry"]');
+  await page.keyboard.press('1');
+  const keyed = (await s.state()).buildings;
+  check(keyed.camp === 4 && !keyed.foundry, `both hands: a key changed its meaning in a run of presses (${JSON.stringify(keyed)})`);
   // The ending opens while the player is still digging, and waits to be read.
   await page.evaluate(() => window.__game.setState(state => ({ ...state, buildings: { ...state.buildings, echo: 1 } })));
   for (let i = 0; i < 12; i++) { await page.keyboard.press('Space'); await new Promise(resolve => setTimeout(resolve, 60)); }
