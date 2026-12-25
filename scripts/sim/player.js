@@ -89,6 +89,14 @@ function shouldTurnCycle(state, sinceNew) {
   return pending >= 10 && state.runTime >= 1800 && getMemoryMultiplier(state, total + pending) >= wanted * getMemoryMultiplier(state, total);
 }
 
+// Of two glimmers, take the one a player would: more production over a cache,
+// digging power only if they dig, and cheaper buildings last.
+function choosePair(state) {
+  const order = ['remembrance', 'ancientHands', 'cache', 'looseEarth', 'familiarGround'];
+  const { pair } = state.echo.active;
+  return pair && order.indexOf(pair[1]) < order.indexOf(pair[0]) ? 1 : 0;
+}
+
 export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle } = {}) {
   const rng = seededRng(seed);
   let state = createState(0);
@@ -142,7 +150,7 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
         counters.actions++;
       }
       if (state.echo.active && rng() < persona.echoChance) {
-        state = catchEcho(state, rng).state;
+        state = catchEcho(state, rng, choosePair(state)).state;
         counters.echoes++;
         counters.actions++;
       }

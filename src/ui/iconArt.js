@@ -28,6 +28,11 @@ export const ART = {
   discovery: '<path class="d" d="M16 1l9 11-4 18H11L7 12z"/><path class="m" d="M16 1l9 11H16z"/><path class="l" d="M16 1v11H7z"/><path class="m2" d="M16 12v18h-5L7 12z"/><path class="gs" d="M27 3v5M24.500 5.500h5M4 20v5M1.500 22.500h5"/>',
   archive: '<path class="d" d="M5 4h20q3 0 3 3t-3 3H8v15q0 4-3 4-3 0-3-4h4z"/><path class="l" d="M8 7h16v18q0 4 3 4H8q-3 0-3-4z"/><path class="ds" d="M11 12h10M11 16h10M11 20h7"/><circle class="g" cx="21" cy="24" r="2.500"/>',
   glimmer: '<circle class="ms" cx="16" cy="16" r="13"/><circle class="ls" cx="16" cy="16" r="8.500"/><path class="g" d="M16 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+  // What a glimmer gives, shown when there are two to choose from.
+  cache: '<path class="d" d="M2 13h28v15H2z"/><path class="m" d="M4 15h24v11H4z"/><path class="l" d="M3 12q1-8 8-8h10q7 0 8 8z"/><path class="m" d="M9 5h3v7H9zM20 5h3v7h-3z"/><path class="d" d="M9 15h3v11H9zM20 15h3v11h-3z"/><path class="g" d="M13 11h6v8h-6z"/><circle class="n" cx="16" cy="14.500" r="1.500"/>',
+  remembrance: '<circle class="d" cx="16" cy="16" r="14.500"/><circle class="l" cx="16" cy="16" r="12"/><circle class="m" cx="16" cy="16" r="9"/><path class="g" d="M16 5l2.500 8.500L27 16l-8.500 2.500L16 27l-2.500-8.500L5 16l8.500-2.500z"/><circle class="n" cx="16" cy="16" r="2"/>',
+  looseEarth: '<path class="d" d="M1 30q3-12 15-12t15 12z"/><path class="m" d="M5 30q3-9 11-9t11 9z"/><path class="ds" d="M10 25l3 2M20 24l2 3M15 23l1 2"/><path class="ls2" d="M22 4L12 17"/><path class="l" d="M13 2q8-2 15 7l-2 1.500Q20 5 12.500 4.500z"/><circle class="g" cx="6" cy="14" r="2"/><circle class="g" cx="26" cy="17" r="1.600"/><circle class="g" cx="9" cy="8" r="1.400"/>',
+  familiarGround: '<path class="d" d="M1 16L16 2l15 14-3 2.500L16 7.500 4 18.500z"/><path class="m" d="M6 17L16 8l10 9v13H6z"/><path class="l2" d="M6 17L16 8v22H6z"/><path class="g" d="M13 20h6v10h-6z"/><path class="d" d="M23 4h4v7l-4-4z"/>',
   unknown: '<path class="d" d="M6 28V9l5-4h12l4 5v18z"/><path class="ls" d="M12 13q0-4 4-4t4 4q0 2-4 4v3"/><circle class="l" cx="16" cy="23.500" r="1.400"/>',
 };
 

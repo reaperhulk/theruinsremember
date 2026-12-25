@@ -231,6 +231,11 @@ export const ECHO_EFFECTS = {
   // buffs, so it can't eclipse the rest of the economy.
   ancientHands: { name: 'Ancient Hands', weight: 10, duration: 13, clickSeconds: 10, short: '+10s of production per dig', description: 'For 13 seconds, every dig also recovers 10 seconds of production.' },
 };
+// Now and then the ruins remember a thing two ways: two glimmers appear, each
+// showing what it gives, and taking one lets the other go.
+export const PAIR_CHANCE = 0.2;
+export const PAIR_FROM = 10;
+export const PAIR_LIFETIME = 1.5;
 export const ECHO_SPAWN_MIN = 300;
 export const ECHO_SPAWN_MAX = 900;
 export const ECHO_LIFETIME = 13;

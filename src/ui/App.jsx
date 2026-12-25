@@ -313,9 +313,9 @@ export function App() {
     else if (wasGlimmer.current && wasGlimmer.current.caught === state.echoesCaught) playFaded(state.era);
     wasGlimmer.current = glimmer ? { caught: state.echoesCaught } : null;
   }, [glimmer]); // eslint-disable-line react-hooks/exhaustive-deps
-  const catchTheEcho = useCallback(() => {
+  const catchTheEcho = useCallback(choice => {
     let caught = null;
-    update(s => { const result = catchEcho(s); caught = result.effect; return result.state; });
+    update(s => { const result = catchEcho(s, Math.random, choice); caught = result.effect; return result.state; });
     if (caught?.step && !caught.done) playTrail(state.era, caught.step);
     else if (caught?.done) {
       toast('echo', 'The trail ends here', `The last light gave ${formatAmount(caught.amount)} salvage.`);

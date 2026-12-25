@@ -184,6 +184,17 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 @keyframes echo-ring { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.1); opacity: 0; } }
 .echo-trail { --tile: #7fd8ff; border-color: #e2f7ff; background: radial-gradient(circle at 42% 36%, rgba(240, 252, 255, 0.95), rgba(110, 200, 255, 0.75) 45%, rgba(90, 90, 200, 0.75) 100%); box-shadow: 0 0 26px 9px rgba(130, 210, 255, 0.7); }
 .trail-step { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; color: #10283c; text-shadow: 0 0 5px #fff, 0 0 5px #fff; }
+.echo-pair { display: contents; }
+.pair-prompt { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); z-index: 2; padding: 0.15em 0.8em; border-radius: 999px; background: rgba(12, 10, 20, 0.75); color: #ffe9b0; font-size: 0.8rem; letter-spacing: 0.08em; pointer-events: none; }
+.echo-choice { position: absolute; left: 27%; z-index: 2; transform: translate(-50%, -30px); display: flex; flex-direction: column; align-items: center; width: min(44%, 170px); padding: 0; border: 0; background: none; line-height: 1.25; text-shadow: 0 0 6px #000, 0 1px 3px #000; }
+.echo-choice:last-child { left: 73%; }
+.echo-choice .echo-orb { position: relative; margin: 0 0 0.5rem; }
+.echo-choice:last-child .echo-orb { animation-delay: -0.6s; }
+.echo-choice .echo-orb .icon { --i-m: #8a5a2c; --i-d: #3d2436; --i-l: #fff3d0; --i-g: #ff9d45; }
+.echo-choice strong, .echo-choice small { padding: 0 0.5em; background: rgba(12, 10, 20, 0.62); border-radius: 6px; }
+.echo-choice strong { font-size: 0.9rem; color: #fff3d0; }
+.echo-choice small { font-size: 0.78rem; color: #ffe0a0; }
+.echo-choice:hover:not(:disabled) { background: none; }
 .low-power .echo-orb::before, .low-power .echo-orb::after { display: none; }
 @keyframes echo-pulse {
   0%, 100% { transform: scale(1) rotate(0deg); }

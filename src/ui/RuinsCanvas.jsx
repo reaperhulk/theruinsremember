@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { getRelicDigs } from '../game/engine.js';
+import { ECHO_EFFECTS } from '../game/data.js';
+import { getCacheAmount, getRelicDigs } from '../game/engine.js';
 import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDigSite } from './relicDig.js';
 import { CHAPTERS } from '../game/lore.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
 import { createSceneRenderer, sceneCounts } from './scenes/index.js';
 import { Icon } from './icons.jsx';
-import { formatNumber } from './format.js';
+import { formatAmount, formatNumber } from './format.js';
 
 const STILL = { x: 0, y: 0 };
 const MAX_FLOATERS = 24;
@@ -170,9 +171,21 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
         <span key={f.id} className={`floater${f.big ? ' floater-big' : f.strike ? ' floater-strike' : ''}`} style={{ left: f.x, top: f.y, '--drift': `${f.drift || 0}px` }} aria-hidden="true">{f.text}</span>
       ))}
       {children}
-      {echo && (
+      {echo?.pair && (
+        <div className="echo-pair" role="group" aria-label="The ruins remember this two ways. Take one.">
+          <span className="pair-prompt">Take one</span>
+          {echo.pair.map((id, i) => (
+            <button key={id} type="button" className="echo-choice" style={{ top: `${echo.y * 100}%` }} onClick={() => onCatchEcho(i)}>
+              <span className="echo-orb"><Icon id={id === 'ancientHands' ? 'hand' : id} /></span>
+              <strong>{ECHO_EFFECTS[id].name}</strong>
+              <small>{id === 'cache' ? `+${formatAmount(getCacheAmount(state))} salvage` : ECHO_EFFECTS[id].short}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {echo && !echo.pair && (
         <button key={echo.trail || 0} type="button" className={`echo-orb${echo.trail ? ' echo-trail' : ''}`} style={{ left: `${echo.x * 100}%`, top: `${echo.y * 100}%` }}
-          aria-label={echo.trail ? `Follow the light, ${echo.trail} of 7` : 'Catch the glimmer'} onClick={onCatchEcho}>
+          aria-label={echo.trail ? `Follow the light, ${echo.trail} of 7` : 'Catch the glimmer'} onClick={() => onCatchEcho()}>
           <Icon id="glimmer" />
           {echo.trail && <span className="trail-step" aria-hidden="true">{echo.trail}</span>}
         </button>

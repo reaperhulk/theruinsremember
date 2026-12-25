@@ -1,7 +1,7 @@
 // Pure game logic. Every function takes a state and returns a new one (or the
 // same object when nothing changed); nothing here touches the browser.
 import {
-  ACHIEVEMENTS, BUILDINGS, BUILDING_BY_ID, COST_SCALE, ECHO_EFFECTS, ECHO_LIFETIME,
+  ACHIEVEMENTS, BUILDINGS, BUILDING_BY_ID, COST_SCALE, ECHO_EFFECTS, ECHO_LIFETIME, PAIR_CHANCE, PAIR_FROM, PAIR_LIFETIME,
   ARCHIVE_RATE, DEPTH, tierBonus, ECHO_SPAWN_MAX, ECHO_SPAWN_MIN, ERA_COUNT, ERA_THRESHOLDS, MEMORY_DIVISOR, TIER_COUNTS,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
@@ -502,8 +502,8 @@ export function getBuffDuration(state, seconds) {
 
 // Ancient Hands is held back until the Digital Age so a lucky first echo
 // cannot skip the opening eras.
-function pickEchoEffect(state, rng) {
-  const effects = Object.entries(ECHO_EFFECTS).filter(([id]) => id !== 'ancientHands' || state.era >= 3);
+function pickEchoEffect(state, rng, except = []) {
+  const effects = Object.entries(ECHO_EFFECTS).filter(([id]) => (id !== 'ancientHands' || state.era >= 3) && !except.includes(id));
   let roll = rng() * effects.reduce((sum, [, effect]) => sum + effect.weight, 0);
   for (const [id, effect] of effects) {
     roll -= effect.weight;
@@ -512,16 +512,31 @@ function pickEchoEffect(state, rng) {
   return effects[0][0];
 }
 
-// Catch the visible echo. Returns the new state and what it gave.
-export function catchEcho(state, rng = Math.random) {
+// The next glimmer, or a pair to choose between once a few have been caught.
+function lightEcho(state, rng) {
+  const echo = { x: 0.15 + rng() * 0.7, y: 0.15 + rng() * 0.7, remaining: getEchoLifetime(state) };
+  if (state.echoesCaught < PAIR_FROM || rng() >= PAIR_CHANCE) return echo;
+  const first = pickEchoEffect(state, rng, ['trail']);
+  return { x: 0.27, y: echo.y * 0.7, remaining: echo.remaining * PAIR_LIFETIME, pair: [first, pickEchoEffect(state, rng, ['trail', first])] };
+}
+
+// What a cache would hold if it were opened now.
+export function getCacheAmount(state) {
+  return Math.min(state.salvage * 0.15, getBaseSps(state) * 900) + 13;
+}
+
+// Catch the visible echo, or the chosen one of a pair. Returns the new state
+// and what it gave.
+export function catchEcho(state, rng = Math.random, choice = 0) {
   if (!state.echo.active) return { state, effect: null };
   if (state.echo.active.trail) return followTrail(state, rng);
-  const effectId = pickEchoEffect(state, rng);
+  const { pair } = state.echo.active;
+  const effectId = pair ? pair[choice] ?? pair[0] : pickEchoEffect(state, rng);
   const effect = ECHO_EFFECTS[effectId];
   let next = { ...state, echo: { timer: nextEchoDelay(state, rng), active: null }, echoesCaught: state.echoesCaught + 1 };
   let amount = 0;
   if (effectId === 'cache') {
-    amount = Math.min(state.salvage * 0.15, getBaseSps(state) * 900) + 13;
+    amount = getCacheAmount(state);
     next = earn(next, amount);
   } else if (effectId === 'trail') {
     next = { ...next, echo: { timer: 0, active: trailLight(1, rng) } };
@@ -597,7 +612,7 @@ export function tick(state, dt, rng = Math.random, { offline = false } = {}) {
   } else if (state.vow !== 'darkness') {
     timer -= dt;
     if (timer <= 0) {
-      active = { x: 0.15 + rng() * 0.7, y: 0.15 + rng() * 0.7, remaining: getEchoLifetime(state) };
+      active = lightEcho(state, rng);
       timer = 0;
     }
   }

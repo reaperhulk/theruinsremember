@@ -21,6 +21,21 @@ describe('new kinds of glimmer', () => {
     return null;
   };
 
+  it('sometimes come in pairs, and only one can be taken', () => {
+    const seasoned = { ...createState(0), era: 4, highestEra: 4, echoesCaught: 10, echo: { timer: 1, active: null } };
+    const { active } = tick(seasoned, 2, () => 0.1).echo;
+    expect(active.pair).toHaveLength(2);
+    expect(new Set(active.pair).size).toBe(2);
+    expect(active.pair).not.toContain('trail');
+    const { state, effect } = catchEcho({ ...seasoned, echo: { timer: 0, active } }, () => 0.5, 1);
+    expect(effect.id).toBe(active.pair[1]);
+    expect(state.echo.active).toBeNull();
+    expect(state.echoesCaught).toBe(11);
+    // Not before a few have been caught, and not every time.
+    expect(tick({ ...seasoned, echoesCaught: 9 }, 2, () => 0.1).echo.active.pair).toBeUndefined();
+    expect(tick(seasoned, 2, () => 0.9).echo.active.pair).toBeUndefined();
+  });
+
   it('lead along a trail that pays more at every step', () => {
     let { state, effect } = catchEcho(lit({ ...createState(0), buildings: { camp: 10 } }), roll('trail'));
     expect(effect.id).toBe('trail');
