@@ -29,9 +29,29 @@
     <meta name="twitter:description" content="A clicker about the last survivors of humanity, digging through ruins that turn out to be their own. Build across ten eras, catch glimmers, and let the cycle turn." />
     <meta name="twitter:image" content="https://langui.sh/theruinsremember/og-image.png" />
     <meta name="twitter:image:alt" content="The Ruins Remember logo: a crashed ship, ancient ruins and a future city inside a golden emblem." />
+    <style>
+      /* What there is to see until the game itself has arrived. */
+      html { background: #0b0d14; }
+      .opening { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.2rem; font: italic 1rem system-ui, sans-serif; color: #a3a9bd; text-align: center; }
+      .opening svg { width: 84px; overflow: visible; }
+      .opening .ember { transform-origin: 32px 40px; animation: ember 1.6s ease-in-out infinite alternate; }
+      @keyframes ember { from { opacity: 0.55; transform: scale(0.88); } }
+      @media (prefers-reduced-motion: reduce) { .opening .ember { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="opening">
+        <svg viewBox="0 0 64 56" aria-hidden="true">
+          <path fill="#2b2f42" d="M4 50V16h8v34zM15 50V28h7v22zM52 50V10l8 4v36zM42 50V31l7-3v22z" />
+          <ellipse cx="32" cy="50" rx="30" ry="5" fill="#1b2031" />
+          <path class="ember" fill="#f4c95d" d="M32 26c5 6 8 10 8 15a8 8 0 0 1-16 0c0-3 2-5 3-7 1 2 2 3 3 3 0-4 0-7 2-11z" />
+        </svg>
+        <noscript>The ruins need JavaScript to be dug.</noscript>
+        <span class="wait">Somebody is lighting the fire.</span>
+      </div>
+    </div>
+    <noscript><style>.opening .wait { display: none; }</style></noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
