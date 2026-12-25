@@ -2,6 +2,9 @@ import { SCORE, scoreBar } from './score.js';
 
 const frequency = midi => 440 * 2 ** ((midi - 69) / 12);
 
+// How far each of a pad's two voices is from true, in hundredths of a semitone.
+const PAD_SPREAD = 5;
+
 // A small synthesized ensemble: mellow keys, bowed pads, bass, and soft taps.
 // The same renderer is used by the real-time player and offline audio checks.
 export function createMusicInstrument(ctx, destination) {
@@ -48,23 +51,42 @@ export function createMusicInstrument(ctx, destination) {
     }
     if (event.instrument === 'tick') osc.frequency.value = 720;
     const attack = Math.min(length * 0.3, pad ? 0.9 : bass ? 0.08 : percussion ? 0.005 : 0.012);
+    const level = pad ? event.gain * 0.7 : event.gain;
     envelope.gain.setValueAtTime(0, start);
-    envelope.gain.linearRampToValueAtTime(event.gain, start + attack);
+    envelope.gain.linearRampToValueAtTime(level, start + attack);
     if (pad || bass) {
-      envelope.gain.linearRampToValueAtTime(event.gain * 0.7, start + length * 0.72);
+      envelope.gain.linearRampToValueAtTime(level * 0.7, start + length * 0.72);
       envelope.gain.linearRampToValueAtTime(0, start + length);
     } else envelope.gain.exponentialRampToValueAtTime(0.0001, start + length);
     pan.pan.value = event.pan;
-    osc.connect(envelope); envelope.connect(pan); pan.connect(piece);
-    const voice = { osc, envelope, pan, start, end: start + length };
+    const sources = [osc];
+    if (pad) {
+      // Two players a hair apart, as no two are ever quite in tune.
+      const second = ctx.createOscillator();
+      second.type = osc.type; second.frequency.value = osc.frequency.value;
+      osc.detune.value = -PAD_SPREAD; second.detune.value = PAD_SPREAD;
+      sources.push(second);
+    } else if (event.instrument === 'keys' && keys === 'reed' && length > 0.6) {
+      // A held breath begins to waver.
+      const waver = ctx.createOscillator(), depth = ctx.createGain();
+      waver.frequency.value = 5.2;
+      depth.gain.setValueAtTime(0, start + length * 0.3);
+      depth.gain.linearRampToValueAtTime(11, start + length * 0.8);
+      waver.connect(depth); depth.connect(osc.detune);
+      waver.start(start); waver.stop(start + length + 0.02);
+      waver.onended = () => { waver.disconnect(); depth.disconnect(); };
+    }
+    for (const source of sources) source.connect(envelope);
+    envelope.connect(pan); pan.connect(piece);
+    const voice = { sources, end: start + length };
     voices.add(voice);
-    osc.onended = () => { osc.disconnect(); envelope.disconnect(); pan.disconnect(); voices.delete(voice); };
-    osc.start(start); osc.stop(voice.end + 0.02);
+    osc.onended = () => { for (const source of sources) source.disconnect(); envelope.disconnect(); pan.disconnect(); voices.delete(voice); };
+    for (const source of sources) { source.start(start); source.stop(voice.end + 0.02); }
   }
   function silence(fade = 0.08) {
     const now = ctx.currentTime, leaving = piece;
     leaving.gain.setTargetAtTime(0, now, fade / 4);
-    for (const voice of voices) voice.osc.stop(now + fade);
+    for (const voice of voices) for (const source of voice.sources) source.stop(now + fade);
     setTimeout(() => leaving.disconnect(), fade * 1000 + 200);
     piece = ctx.createGain();
     piece.connect(mix);
