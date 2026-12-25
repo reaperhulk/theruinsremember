@@ -9,6 +9,7 @@ import { playHowl, playStone, playTune } from './AudioManager.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
 import { animalsInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, stoneInView, visitorInView } from './scenes/index.js';
+import { forgetGlows } from './scenes/kit.js';
 import { createStones } from './scenes/stones.js';
 import { Icon } from './icons.jsx';
 import { createPacer } from './pacer.js';
@@ -21,6 +22,9 @@ const CHAT_EVERY = 33000;
 // Between digs while the button or the key is held, for those who ask for it.
 const HOLD_EVERY = 200;
 const MAX_FLOATERS = 24;
+// A browser may throw painted pictures away while nobody looks. After a break
+// this long, in milliseconds, whatever was painted once is painted again.
+const REPAINT_AFTER = 5000;
 // Filling a large window is work: past this the scene is painted a little softer.
 const MAX_PIXELS = 2.8e6;
 // How often a place hums a tune once it has been learned there, in milliseconds:
@@ -126,7 +130,10 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
     let last = 0;
     const interval = lowPower ? 100 : 0;
     const pace = createPacer(qualityRef, () => resizeRef.current());
-    const drawScene = createSceneRenderer();
+    let drawScene, seen = Date.now();
+    const repaint = () => { drawScene = createSceneRenderer(); forgetGlows(); siteRef.current.crustKey = null; };
+    repaint();
+    canvas.addEventListener('contextrestored', repaint);
     const passage = createPassage();
     const drawMoods = createMoods();
     let shown = sceneRef.current;
@@ -138,6 +145,8 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
       if (!lowPower) pace(now - last);
       const step = Math.min(0.25, (now - last) / 1000);
       last = now;
+      if (Date.now() - seen > REPAINT_AFTER) repaint();
+      seen = Date.now();
       const t = now / 1000;
       const scene = sceneRef.current;
       if (scene.era !== shown.era && canvas.width > 1 && !calmRef.current) passage.begin(canvas, t, cyclesRef.current !== cycle, risingRef.current);
@@ -170,7 +179,7 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
       }
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); canvas.removeEventListener('contextrestored', repaint); };
   }, [lowPower]);
 
   // Point at whatever is passing, or tap it, to have noticed it. With no place

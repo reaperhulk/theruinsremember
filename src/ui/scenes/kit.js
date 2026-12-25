@@ -28,6 +28,7 @@ export function sky(ctx, stops, bottom = H) {
 // Soft light is drawn from a small painted sprite per color: scaling one is far
 // cheaper than building a gradient for every glow of every frame.
 const sprites = new Map();
+export const forgetGlows = () => sprites.clear();
 function glowSprite(color) {
   let sprite = sprites.get(color);
   if (!sprite) {
