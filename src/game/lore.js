@@ -406,18 +406,30 @@ const BACK_VOICES = [
   'Nobody told us it would be this green afterwards.',
 ];
 
+// And about whatever has been stood by the ring for everyone to see.
+const SHOWN_VOICES = [
+  'Who polished it? No, it’s nice. I only want to know who.',
+  'I say good morning to it. It seemed rude not to.',
+  'I walked past it twice before I saw it. It saw me the first time.',
+  'My mother had one of those. She said her mother dug it up.',
+  'It faces the ring. I turned it round, for the view. It faces the ring.',
+  'So we find it, we clean it, and we put it back outside. Lovely. No, I mean it.',
+];
+
 const roadVoices = ([era, which]) => CROSSROADS[era].roads[which].voices;
 
 // What someone says when pointed at: usually what is on their own mind.
 // Otherwise the vow they live under, a road they were sent down, or you.
-export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back = null, again = false }, rng = Math.random) {
+export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back = null, again = false, shown = null }, rng = Math.random) {
   if (back) return `${back.name ? `Someone from ${back.name}` : back.best ? `One of ${PEOPLES[back.best].replace(/^The /, 'the ')}` : 'Someone from before'}: “${BACK_VOICES[Math.floor(rng() * BACK_VOICES.length)]}”`;
-  const own = VOICES[era][who], roll = rng();
-  const taken = Object.entries(roads);
+  const own = VOICES[era][who];
+  const saying = line => `${own.slice(0, own.indexOf(':'))}: “${line}”`;
+  if (shown && rng() < 0.2) return saying(SHOWN_VOICES[Math.floor(rng() * SHOWN_VOICES.length)]);
+  const roll = rng(), taken = Object.entries(roads);
   const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : taken.length && roll > 0.4 ? roadVoices(taken[Math.floor(rng() * taken.length)]) : null;
   // The cycles have not been lost on anybody, whether they know it or not.
   const line = shared ? shared[Math.floor(rng() * shared.length)] : cycles && rng() < 0.6 ? LATER_VOICES[era][who] : again ? MORE_VOICES[era][who] : null;
-  return line ? `${own.slice(0, own.indexOf(':'))}: “${line}”` : own;
+  return line ? saying(line) : own;
 }
 
 // What happens when the dog or the cat is petted. The later ones are for those

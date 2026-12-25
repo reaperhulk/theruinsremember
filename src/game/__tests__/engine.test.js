@@ -204,6 +204,8 @@ describe('the people around the ring', () => {
     expect(pickVoice({ era: 1, who: 0, vow: 'haste' }, () => 0.5)).toBe(VOICES[1][0]);
     expect(pickVoice({ era: 1, who: 0, cycles: 1 }, () => 0.9)).not.toBe(VOICES[1][0]);
     expect(pickVoice({ era: 1, who: 0 }, () => 0.9)).toBe(VOICES[1][0]);
+    expect(pickVoice({ era: 1, who: 0, shown: 'mug' }, () => 0.1)).toMatch(/^Ines: “.+”$/);
+    expect(pickVoice({ era: 1, who: 0, shown: 'mug' }, () => 0.1)).not.toBe(VOICES[1][0]);
   });
 });
 
