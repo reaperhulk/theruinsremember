@@ -79,7 +79,8 @@ export function createMusicPlayer(ctx, destination) {
     if (ctx.state !== 'running') return;
     // A background interruption drops missed beats instead of playing a backlog.
     if (nextBar < ctx.currentTime - 0.3) { nextBar = ctx.currentTime + 0.03; pending = []; }
-    const horizon = ctx.currentTime + 0.22;
+    // A hidden page may only look at the clock once a second.
+    const horizon = ctx.currentTime + (document.hidden ? 1.6 : 0.22);
     if (nextBar <= horizon) {
       const { score, notes } = scoreBar(era, bar++, cycle, activity);
       const beat = 60 / score.tempo;

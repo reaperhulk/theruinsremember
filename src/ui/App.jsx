@@ -10,7 +10,7 @@ import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
   getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRefused, playRelic, playSpeak, playStrike, playTrail,
-  setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
+  setBackground, setMuted, setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { isMidwinter } from './scenes/midwinter.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
@@ -230,7 +230,9 @@ export function App() {
   useEffect(() => {
     setVolumes(settings.effectsVolume, settings.musicVolume, settings.ambienceVolume);
     setMusicEnabled(settings.music);
-  }, [settings.effectsVolume, settings.musicVolume, settings.ambienceVolume, settings.music]);
+    setMuted(settings.muted);
+    setBackground(settings.background);
+  }, [settings.muted, settings.background, settings.effectsVolume, settings.musicVolume, settings.ambienceVolume, settings.music]);
   // The music rises while the player digs, and again while a glimmer's gift lasts.
   const digs = useRef(state.clicks);
   const [digging, setDigging] = useState(false);
@@ -356,7 +358,8 @@ export function App() {
     return () => clearInterval(timer);
   }, [wandering]);
   const setBuyMode = useCallback(mode => changeSettings({ buyMode: mode }), [changeSettings]);
-  const toggleMusic = () => { changeSettings({ music: !settings.music }); startAmbient(); };
+  // With everything muted, the button by the title brings the sound back.
+  const toggleMusic = () => { changeSettings(settings.muted ? { muted: false } : { music: !settings.music }); startAmbient(); };
   useShortcuts({
     ' ': repeat => digRef.current?.(false, repeat),
     f: () => { if (state.dig.seam) digRef.current?.(true); },
@@ -366,6 +369,7 @@ export function App() {
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,
+    n: () => { changeSettings({ muted: !settings.muted }); startAmbient(); },
     z: () => (sitting ? getUp() : setSitting(true)),
     ...(sitting && { escape: getUp, ...(state.highestEra > 1 && { w: wander }) }),
     building: index => {
@@ -383,8 +387,8 @@ export function App() {
       <header className="topbar">
         <h1>The Ruins Remember</h1>
         <span className="era-label"><span className="long">Era </span>{state.era} · {ERA_NAMES[state.era]}</span>
-        <button type="button" className="music-toggle" aria-pressed={settings.music} onClick={toggleMusic}>
-          <span aria-hidden="true">♪</span> <span className="music-word">Music </span>{settings.music ? 'on' : 'off'}
+        <button type="button" className="music-toggle" aria-pressed={settings.music && !settings.muted} onClick={toggleMusic}>
+          <span aria-hidden="true">♪</span> {settings.muted ? 'muted' : <><span className="music-word">Music </span>{settings.music ? 'on' : 'off'}</>}
         </button>
       </header>
       {game.warning && <p className="warning" role="alert">{game.warning}</p>}

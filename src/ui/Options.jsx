@@ -67,6 +67,7 @@ export function Options({ audio, settings, onSettings, onExport, onImport, onRes
   return (
     <div className="options">
       <h3>Sound</h3>
+      <Toggle label="Mute everything" checked={settings.muted} onChange={muted => onSettings({ muted })} />
       <Toggle label={`Music${audio.status === 'playing' ? ` · ${audio.theme}` : ''}`} checked={settings.music} onChange={music => onSettings({ music })} />
       {VOLUMES.map(([key, label]) => (
         <label key={key} className="row volume"><span>{label}</span>
@@ -74,6 +75,7 @@ export function Options({ audio, settings, onSettings, onExport, onImport, onRes
           <small className="muted">{Math.round(settings[key] * 100)}%</small>
         </label>
       ))}
+      <Toggle label="Keep playing while the game is out of sight" checked={settings.background} onChange={background => onSettings({ background })} />
       <h3>Display</h3>
       {TOGGLES.map(([key, label]) => <Toggle key={key} label={label} checked={settings[key]} onChange={value => onSettings({ [key]: value })} />)}
       <div className="shortcuts">

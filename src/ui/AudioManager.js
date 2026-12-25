@@ -3,6 +3,9 @@ import { createEffects } from './effects.js';
 import { createMusicPlayer } from './MusicPlayer.js';
 let audioCtx = null;
 let muted = false;
+let inBackground = false;
+// Out of sight is out of hearing, unless the player asked to hear it anyway.
+const asleep = () => document.hidden && !inBackground;
 let effectsVolume = 0.7;
 let ambienceVolume = 0.5;
 export const DEFAULT_AUDIO_LEVELS = { effects: 0.7, music: 0.45 };
@@ -25,13 +28,13 @@ function reportMusic(status) {
   for (const listener of musicListeners) listener();
 }
 function syncPlayback() {
-  const wanted = ambientRequested && musicEnabled && !muted && musicVolume > 0 && !document.hidden;
+  const wanted = ambientRequested && musicEnabled && !muted && musicVolume > 0 && !asleep();
   if (wanted && audioCtx?.state === 'running' && musicPlayer) { musicPlayer.start(); reportMusic('playing'); }
   else {
     musicPlayer?.stop();
-    reportMusic(!musicEnabled || muted || musicVolume === 0 || document.hidden ? 'paused' : 'waiting');
+    reportMusic(!musicEnabled || muted || musicVolume === 0 || asleep() ? 'paused' : 'waiting');
   }
-  if (ambientRequested && !muted && ambienceVolume > 0 && !document.hidden && audioCtx?.state === 'running') ambience?.start();
+  if (ambientRequested && !muted && ambienceVolume > 0 && !asleep() && audioCtx?.state === 'running') ambience?.start();
   else ambience?.stop();
 }
 let musicEra = 1;
@@ -39,7 +42,7 @@ let musicCycle = 0;
 let musicActivity = 0;
 const cueTimes = new Map();
 function allowCue(id, interval) {
-  if (muted || document.hidden || effectsVolume === 0) return false;
+  if (muted || asleep() || effectsVolume === 0) return false;
   const now = performance.now();
   if (now - (cueTimes.get(id) ?? -Infinity) < interval) return false;
   cueTimes.set(id, now); return true;
@@ -83,12 +86,12 @@ function getCtx() {
     musicPlayer.setScene(musicEra, musicCycle, musicActivity);
     setVolumes(effectsVolume, musicVolume, ambienceVolume);
   }
-  if (audioCtx.state !== 'running' && audioCtx.state !== 'closed' && !document.hidden) audioCtx.resume().then(syncPlayback).catch(() => reportMusic('waiting'));
+  if (audioCtx.state !== 'running' && audioCtx.state !== 'closed' && !asleep()) audioCtx.resume().then(syncPlayback).catch(() => reportMusic('waiting'));
   return audioCtx;
 }
 
-export function setMuted(m) { muted = m; setVolumes(effectsVolume, musicVolume); }
-export function isMuted() { return muted; }
+export function setMuted(on) { muted = on; updateAudioSession(); setVolumes(effectsVolume, musicVolume); }
+export function setBackground(on) { inBackground = on; setVolumes(effectsVolume, musicVolume); }
 export function setMusicEnabled(enabled) { musicEnabled = enabled; updateAudioSession(); setVolumes(effectsVolume, musicVolume); }
 // On iOS, Web Audio follows the ringer switch unless the page asks for a
 // playback session (Safari 16.4+). Only claim it while music is wanted, so
@@ -103,9 +106,9 @@ export function setVolumes(effects, music, ambient = ambienceVolume) {
   effectsVolume = Math.max(0, Math.min(1, Number(effects) || 0));
   musicVolume = Math.max(0, Math.min(1, Number(music) || 0));
   ambienceVolume = Math.max(0, Math.min(1, Number(ambient) || 0));
-  if (ambienceBus) ambienceBus.gain.setTargetAtTime(muted || document.hidden ? 0 : ambienceVolume, audioCtx.currentTime, 0.12);
-  if (effectsBus) effectsBus.gain.setTargetAtTime(muted || document.hidden ? 0 : effectsVolume, audioCtx.currentTime, 0.04);
-  if (musicBus) musicBus.gain.setTargetAtTime(muted || !musicEnabled || document.hidden ? 0 : musicVolume, audioCtx.currentTime, 0.12);
+  if (ambienceBus) ambienceBus.gain.setTargetAtTime(muted || asleep() ? 0 : ambienceVolume, audioCtx.currentTime, 0.12);
+  if (effectsBus) effectsBus.gain.setTargetAtTime(muted || asleep() ? 0 : effectsVolume, audioCtx.currentTime, 0.04);
+  if (musicBus) musicBus.gain.setTargetAtTime(muted || !musicEnabled || asleep() ? 0 : musicVolume, audioCtx.currentTime, 0.12);
   syncPlayback();
 }
 export function setMusicEra(era, cycle = 0, activity = 0) {
@@ -115,7 +118,7 @@ export function setMusicEra(era, cycle = 0, activity = 0) {
 }
 export function startAmbient() {
   ambientRequested = true;
-  if (muted || document.hidden) return;
+  if (muted || asleep()) return;
   try { getCtx(); setVolumes(effectsVolume, musicVolume); } catch { reportMusic('unavailable'); }
 }
 // Must be called synchronously from a user gesture. Safari only lets audio
@@ -124,7 +127,7 @@ export function startAmbient() {
 // the app is backgrounded, so callers keep calling this on every gesture.
 export function unlockAudio() {
   ambientRequested = true;
-  if (document.hidden) return;
+  if (asleep()) return;
   updateAudioSession();
   if (audioCtx?.state === 'running') { syncPlayback(); return; }
   try {
@@ -142,5 +145,5 @@ export function stopAmbient() { ambientRequested = false; musicPlayer?.stop(); a
 
 export function syncAudioVisibility() {
   setVolumes(effectsVolume, musicVolume);
-  if (!document.hidden && ambientRequested) startAmbient();
+  if (!asleep() && ambientRequested) startAmbient();
 }

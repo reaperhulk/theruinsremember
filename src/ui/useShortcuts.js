@@ -11,6 +11,7 @@ export const SHORTCUTS = [
   ['U', 'Buy every improvement you can afford'],
   ['B', 'Change how many buildings you buy at once'],
   ['M', 'Music on or off'],
+  ['N', 'All sound on or off'],
   ['Z', 'Sit a while with only the ruins; Z or Escape to get up'],
   ['W', 'While sitting, wander through the ages'],
 ];
