@@ -6,7 +6,7 @@ import {
   getUpgradeCost, isBuildingRevealed, previewUpgrade,
 } from '../game/engine.js';
 import { playRefused } from './AudioManager.js';
-import { formatAmount, formatNumber, formatTime } from './format.js';
+import { formatAmount, formatNumber, formatShare, formatTime } from './format.js';
 import { upgradeIcon } from './iconArt.js';
 import { BUY_MODES } from './settings.js';
 import { Icon } from './icons.jsx';
@@ -141,11 +141,11 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
         }}
         onPointerEnter={event => event.pointerType === 'mouse' && onPoint(id, event.currentTarget)} onPointerLeave={() => onPoint(null)}
         onFocus={event => event.currentTarget.matches(':focus-visible') && onPoint(id, event.currentTarget)} onBlur={() => onPoint(null)}
-        aria-description={`${building.description} Each produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share}% of total).` : ''}${tier ? ` The next improvement needs ${tier} owned.` : ''}`}>
+        aria-description={`${building.description} Each produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share} of total).` : ''}${tier ? ` The next improvement needs ${tier} owned.` : ''}`}>
         <span className="building-icon"><Icon id={id} /></span>
         <span className="building-name">
           {building.name}
-          <small>{planned && <span className="planned">Half price · </span>}{owned ? `${total}/s · ${share}%` : `${ERA_NAMES[building.era]} · ${unit}/s each`}</small>
+          <small>{planned && <span className="planned">Half price · </span>}{owned ? `${total}/s · ${share}` : `${ERA_NAMES[building.era]} · ${unit}/s each`}</small>
         </span>
         <span className="building-cost">{amount > 1 ? `×${amount} ` : ''}{cost}{wait ? <small> · in {wait}</small> : payback ? <small> · pays back in {payback}</small> : null}</span>
         <span key={owned} className="building-owned" aria-label={`${owned} owned`}>{owned || ''}</span>
@@ -173,7 +173,7 @@ function BuildingCard({ state, id, unit, share, keyName, spot }) {
       <p>{building.description}</p>
       <dl>
         <dt>Each makes</dt><dd>{formatNumber(unit)}/s</dd>
-        {owned > 0 && <><dt>{owned === 1 ? 'Yours makes' : `Your ${owned} make`}</dt><dd>{formatNumber(owned * unit)}/s · {share.toFixed(1)}%</dd></>}
+        {owned > 0 && <><dt>{owned === 1 ? 'Yours makes' : `Your ${owned} make`}</dt><dd>{formatNumber(owned * unit)}/s · {formatShare(share)}</dd></>}
         {tier && <><dt>Next improvement</dt><dd>at {tier.next}{owned > 0 ? `, ${tier.next - owned} more` : ''}</dd></>}
         {kin.map(u => <Fragment key={u.id}><dt>{u.name}</dt><dd>with {BUILDING_BY_ID[u.pair.find(other => other !== id)].plural}</dd></Fragment>)}
         {keyName && !spot.tapped && <><dt>Buy it with</dt><dd><kbd>{keyName}</kbd></dd></>}
@@ -224,7 +224,7 @@ function Buildings({ state, sps, mode, onBuy }) {
         const tier = getNextTier(state, building.id);
         return (
           <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? (state.vow === 'onePath' ? 'Not on this path' : 'No more under this vow') : formatAmount(cost)} affordable={cost <= state.salvage}
-            unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={shareOf(owned, unit).toFixed(1)}
+            unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={formatShare(shareOf(owned, unit))}
             wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next} planned={state.plans === building.id} together={state.buffs.some(buff => buff.building === building.id)}
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} onPoint={point} />
         );

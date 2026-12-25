@@ -55,3 +55,6 @@ export function formatAmount(n) {
   if (!Number.isFinite(n)) return formatNumber(n);
   return Math.abs(n) < 1000 ? String(Math.floor(n)) : formatNumber(n);
 }
+
+// A share of everything, in percent. Something that works never reads as nothing.
+export const formatShare = percent => percent > 0 && percent < 0.05 ? 'under 0.1%' : `${percent.toFixed(1)}%`;

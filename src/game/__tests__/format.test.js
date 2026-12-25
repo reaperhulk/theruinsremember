@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { formatAmount, formatCount, formatNumber, setScientific } from '../../ui/format.js';
+import { formatAmount, formatCount, formatNumber, formatShare, setScientific } from '../../ui/format.js';
 
 describe('numbers', () => {
   afterEach(() => setScientific(false));
+
+  it('never call a working building\'s share nothing', () => {
+    expect([0, 0.0004, 0.05, 71.26, 100].map(formatShare)).toEqual(['0.0%', 'under 0.1%', '0.1%', '71.3%', '100.0%']);
+  });
 
   it('are short everywhere, and never show a thousand of one scale for one of the next', () => {
     expect([0, 0.5, 12, 999, 999.96, 4612, 999950, 1.5e9, 3.3e18, 1e60, 1e63].map(formatNumber))
