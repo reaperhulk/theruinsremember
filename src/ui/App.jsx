@@ -220,12 +220,13 @@ export function App() {
       } else if (entry.kind === 'beyond') {
         toast('discovery', 'Further than last time', BEYOND_TEXT, { icon: 'chronicle', era: state.era });
         playDiscovery();
-      } else if (entry.kind === 'cycle' && entry.cycle === 1) {
-        // Let the old world finish falling before the words arrive.
-        setTimeout(() => setStory('firstCycle'), 2300);
       } else if (entry.kind === 'cycle') {
+        // News of the last civilization goes into the ground with it.
+        setToasts([]);
         const card = { ...cycleCard(entry, state.strata.at(-1)), id: ++toastId.current };
-        setTimeout(() => setChapterCard(card), 1500);
+        // Let the old world finish falling before the words arrive.
+        if (entry.cycle === 1) setTimeout(() => setStory('firstCycle'), 2300);
+        else setTimeout(() => setChapterCard(card), 1500);
       } else if (entry.kind === 'achievement') {
         const achievement = ACHIEVEMENT_BY_ID[entry.id];
         toast('achievement', achievement.name, `Achievement. ${achievement.description}`);

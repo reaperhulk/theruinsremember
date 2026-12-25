@@ -507,6 +507,8 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .toast strong { color: var(--chapter); }
 .toast-echo { border-color: #f4c95d; }
 .toast-era, .toast-discovery, .toast-relic { border-color: var(--chapter); }
+/* A decision is never made from behind a notice. */
+.layout:has(.confirm) .toasts { display: none; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 1rem; z-index: 30; }
