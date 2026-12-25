@@ -74,12 +74,12 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
       </div>
       {!available.length ? <p className="store-empty">{state.vow === 'bareHands' ? 'You vowed to live simply. Improvements can’t be bought until the vow is kept.' : 'Keep digging, and the ruins will show you.'}</p> : (
         <div className="upgrades">
-          <div className="upgrade-grid" role="list">
+          <div className="upgrade-grid" role="group" aria-label="Improvements">
             {shown.map(upgrade => {
               const cost = getUpgradeCost(state, upgrade.id);
               const affordable = cost <= state.salvage;
               return (
-                <button key={upgrade.id} type="button" role="listitem"
+                <button key={upgrade.id} type="button" aria-disabled={!affordable}
                   className={`upgrade-tile era-${upgradeEra(upgrade)} kind-${upgrade.kind}${affordable ? ' affordable' : ''}${selected === upgrade.id ? ' selected' : ''}`}
                   aria-label={`${upgrade.name}: ${upgrade.description} Costs ${formatAmount(cost)}.`}
                   onPointerDown={event => { press.current = { id: upgrade.id, touch: event.pointerType !== 'mouse', wasSelected: selected === upgrade.id }; }}

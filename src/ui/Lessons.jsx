@@ -67,7 +67,7 @@ export function Lessons({ state, onBuy, onBuyDepth }) {
           return (
             <button key={id} type="button" className={`star${begun ? ' learned' : ''}${affordable ? ' affordable' : ''}${known ? '' : ' locked'}${shown === id ? ' selected' : ''}`}
               style={{ left: `${x / 4}%`, top: `${y / 3.3}%` }} aria-pressed={shown === id}
-              aria-label={`${name}: ${owned ? 'learned' : `${formatAmount(cost)} memories`}`} onClick={() => setPicked(id)}>
+              aria-label={`${name}: ${owned ? 'learned' : `${formatAmount(cost)} memor${cost === 1 ? 'y' : 'ies'}`}`} onClick={() => setPicked(id)}>
               <svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-11 2.200-2.200 11 0 2.200 2.200 0 11-2.200 2.200-11 0-2.200-2.200z" /></svg>
             </button>
           );
