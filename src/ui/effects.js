@@ -71,6 +71,43 @@ export function createVoices(ctx, bus) {
   return { tone, hiss, noise };
 }
 
+// What a glimmer turns out to hold, heard once its chime has opened: `note` is
+// the scale of the era it is caught in.
+const GIFTS = {
+  // The lid of a crate, and what slides out.
+  cache({ tone, hiss }) {
+    hiss(420, { at: 0.3, length: 0.09, gain: 0.12, q: 1.1 }); tone(120, { at: 0.3, length: 0.12, gain: 0.08, to: 70 });
+    for (let i = 0; i < 9; i++) tone(1700 + (i * 739) % 1500, { at: 0.42 + i * 0.045 + (i % 3) * 0.012, length: 0.09, gain: 0.014, type: 'triangle', pan: (i % 3 - 1) * 0.4 });
+  },
+  // Everything at work again: a wide, warm chord that takes its time.
+  remembrance({ tone }, note) {
+    [0, 4, 7, 9].forEach((degree, i) => tone(note(degree, 2), { at: 0.28 + i * 0.05, length: 1.9, gain: 0.03, attack: 0.25, type: 'triangle', pan: (i - 1.5) * 0.3, echo: 1 }));
+  },
+  // The ground shifts.
+  looseEarth({ tone, hiss }) {
+    hiss(130, { at: 0.25, length: 0.9, gain: 0.17, q: 0.7, to: 60, attack: 0.12, type: 'lowpass' }); tone(62, { at: 0.25, length: 0.7, gain: 0.08, to: 40, attack: 0.05 });
+    for (let i = 0; i < 6; i++) hiss(900 + (i * 577) % 900, { at: 0.4 + i * 0.09, length: 0.03, gain: 0.05, q: 2, pan: (i % 3 - 1) * 0.5 });
+  },
+  // Somebody has already started building: three taps and a nail home.
+  familiarGround({ tone, hiss }) {
+    [0, 0.13, 0.26, 0.46].forEach((at, i) => { hiss(1500 + i * 180, { at: 0.3 + at, length: 0.035, gain: 0.09, q: 2 }); tone(310 + i * 24, { at: 0.3 + at, length: 0.07, gain: 0.04, type: 'triangle' }); });
+  },
+  // A lot of people finding the beat.
+  goodCompany({ hiss }) {
+    for (let clap = 0; clap < 3; clap++) for (let hand = 0; hand < 4; hand++) hiss(1150 + hand * 210, { at: 0.32 + clap * 0.24 + hand * 0.009 * (3 - clap), length: 0.05, gain: 0.045, q: 1.2, pan: (hand - 1.5) * 0.45, echo: 0.6 });
+  },
+  // Picks, from a long way down, and a voice that knows the tune.
+  lastCrew({ tone, hiss }, note) {
+    [[0, -0.5], [0.21, 0.4], [0.37, -0.1], [0.6, 0.6], [0.74, -0.6]].forEach(([at, pan]) => { hiss(1900, { at: 0.3 + at, length: 0.04, gain: 0.03, q: 1.6, pan, echo: 1.6 }); tone(note(4, 3), { at: 0.3 + at, length: 0.3, gain: 0.01, type: 'triangle', pan, echo: 1.6 }); });
+    [0, 2, 1].forEach((degree, i) => tone(note(degree, 1), { at: 0.45 + i * 0.3, length: 0.5, gain: 0.03, attack: 0.08, type: 'triangle', echo: 1.4 }));
+  },
+  // All of those hands, one after another, faster.
+  ancientHands({ tone, hiss }) {
+    let at = 0.25;
+    for (let i = 0; i < 9; i++) { tone(105, { at, length: 0.1, gain: 0.05 + i * 0.006, to: 58, pan: i % 2 ? 0.4 : -0.4 }); hiss(1700, { at, length: 0.025, gain: 0.04, q: 1.2, pan: i % 2 ? 0.4 : -0.4 }); at += 0.13 - i * 0.009; }
+  },
+};
+
 // What each era digs through: the scrape of the pick (its pitch, sharpness and
 // length), the thud beneath it (from, to), and how the ground rings
 // (overtones of the note, their wave and how long they last).
@@ -151,10 +188,11 @@ export function createEffects(ctx, bus) {
       if (pair) [[4, -0.7], [7, 0.7], [6, -0.7], [9, 0.7]].forEach(([degree, pan], i) => tone(note(degree, 3), { at: 0.06 + i * 0.13, length: 0.9, gain: 0.022, attack: 0.03, pan, echo: 1 }));
       [4, 7, 6, 9].forEach((degree, i) => tone(note(degree, 4), { at: i * 0.13, length: 0.9, gain: 0.022, attack: 0.03, echo: 1.4 }));
     },
-    caught(era) {
+    caught(era, gift) {
       const note = key(era);
       [0, 2, 4, 5, 7, 9, 10].forEach((degree, i) => tone(note(degree, 4), { at: i * 0.04, length: 0.5, gain: 0.03, echo: 1.2 }));
       hiss(3000, { length: 0.4, gain: 0.035, q: 1.5, to: 9000, attack: 0.1 });
+      GIFTS[gift]?.({ tone, hiss }, note);
     },
     // Each light on a trail sounds a step above the last.
     trail(era, step) {

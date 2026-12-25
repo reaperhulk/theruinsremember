@@ -334,12 +334,12 @@ export function App() {
     if (caught?.step && !caught.done) playTrail(here, caught.step);
     else if (caught?.done) {
       toast('echo', 'The trail ends here', `The last light gave ${formatAmount(caught.amount)} salvage.`);
-      playCaught(here);
+      playCaught(here, 'trail');
     } else if (caught) {
       const effect = ECHO_EFFECTS[caught.id];
       const { plural } = BUILDING_BY_ID[caught.building] || {};
       toast('echo', effect.name, caught.id === 'cache' ? `+${formatAmount(caught.amount)} salvage` : plural ? `Your ${plural} work as one: production +5% for each of them, up to 80. Build more while it lasts.` : effect.description);
-      playCaught(here);
+      playCaught(here, caught.id);
     }
   }, [update, toast, here]);
   const onBuyBuilding = useCallback((id, amount) => {
