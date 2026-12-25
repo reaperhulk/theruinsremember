@@ -172,6 +172,24 @@ describe('the long memory', () => {
   });
 });
 
+describe('plans for the next civilization', () => {
+  const ready = { ...rich(createState(0), 1e13), cycles: 1, buildings: { camp: 30, foundry: 4 } };
+  it('halve the price of one building for a single cycle, from the second turn on', () => {
+    expect(turnCycle({ ...ready, cycles: 0 }, null, 'camp').plans).toBeNull();
+    const next = turnCycle(ready, null, 'camp');
+    const without = { ...next, plans: null };
+    expect(getBuildingCost(next, 'camp', 10) / getBuildingCost(without, 'camp', 10)).toBeCloseTo(0.5, 2);
+    expect(getBuildingCost(next, 'foundry', 10)).toBe(getBuildingCost(without, 'foundry', 10));
+    expect(turnCycle({ ...rich(next, 1e13), buildings: { foundry: 1 } }).plans).toBeNull();
+  });
+  it('are only for what stood last time, and never go with a vow', () => {
+    expect(turnCycle(ready, null, 'colony').plans).toBeNull();
+    expect(turnCycle({ ...ready, buildings: { echo: 1 } }, null, 'echo').plans).toBeNull();
+    const vowed = turnCycle({ ...ready, cycles: 2, memoryUpgrades: { starterKit: true } }, 'silence', 'camp');
+    expect(vowed).toMatchObject({ vow: 'silence', plans: null });
+  });
+});
+
 describe('relics', () => {
   const need = getRelicDigs(createState(0));
 

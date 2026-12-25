@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  areVowsKnown, getAvailableMemories, getNextMemoryAt,
+  areVowsKnown, getPlansOnOffer, getAvailableMemories, getNextMemoryAt,
   canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories,
 } from '../game/engine.js';
 import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS } from '../game/lore.js';
@@ -31,7 +31,7 @@ function logText(entry) {
   switch (entry.kind) {
     case 'era': return `Era ${entry.era}: ${ERA_NAMES[entry.era]}. ${CHAPTERS[entry.era].title}.${entry.sooner >= 1 ? ` ${formatTime(entry.sooner)} sooner than last cycle.` : ''}`;
     case 'echo': return entry.effect === 'cache' ? `Glimmer caught: a cache of ${formatAmount(entry.amount)} salvage.` : `Glimmer caught: ${ECHO_EFFECTS[entry.effect]?.name}. ${ECHO_EFFECTS[entry.effect]?.description}`;
-    case 'cycle': return `The cycle turned (${entry.cycle}). ${formatAmount(entry.memories)} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.${VOW_BY_ID[entry.vow] ? ` You took the ${VOW_BY_ID[entry.vow].name}.` : ''}`;
+    case 'cycle': return `The cycle turned (${entry.cycle}). ${formatAmount(entry.memories)} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.${VOW_BY_ID[entry.vow] ? ` You took the ${VOW_BY_ID[entry.vow].name}.` : ''}${BUILDING_BY_ID[entry.plans] ? ` The plans for the ${BUILDING_BY_ID[entry.plans].name} went into the ground first.` : ''}`;
     case 'beyond': return `Further than last time. ${BEYOND_TEXT}`;
     case 'vow': return `${VOW_BY_ID[entry.id]?.name} kept. ${VOW_BY_ID[entry.id]?.reward}`;
     case 'vowBroken': return `${VOW_BY_ID[entry.id]?.name} lapsed.`;
@@ -145,7 +145,7 @@ function Vows({ state, chosen, onChoose, onBegin, onBreakVow }) {
       <h3>Vows <small className="muted">{kept} of {VOWS.length} kept</small></h3>
       <p className="muted">{state.vow
         ? 'You are living under a vow. Reach its goal and it changes every cycle after this one.'
-        : 'Live one cycle under a rule. Reach the goal era with the vow unbroken and it changes every cycle after. A vowed cycle inherits no salvage.'}</p>
+        : 'Live one cycle under a rule. Reach the goal era with the vow unbroken and it changes every cycle after. A vowed cycle inherits no salvage and no plans.'}</p>
       <ul className="vow-cards">
         {VOWS.map(vow => {
           const status = state.vows[vow.id] ? 'kept' : state.vow === vow.id ? 'living' : chosen === vow.id ? 'chosen' : '';
@@ -170,9 +170,28 @@ function Vows({ state, chosen, onChoose, onBegin, onBreakVow }) {
   );
 }
 
+// Before everything sinks, there is time to bury the plans for one building.
+function Plans({ state, chosen, onChoose }) {
+  const offer = getPlansOnOffer(state);
+  if (!offer.length) return null;
+  return (
+    <div className="plans">
+      <p>{chosen ? <>You will bury the plans for the <strong>{BUILDING_BY_ID[chosen].name}</strong>. The next civilization will build {BUILDING_BY_ID[chosen].plural} for half the price.</>
+        : <>There is time to bury the plans for one building. The next civilization will build it for half the price.</>}</p>
+      <div className="plans-row" role="group" aria-label="Plans to bury">
+        {offer.map(id => (
+          <button key={id} type="button" className={`era-${BUILDING_BY_ID[id].era}${chosen === id ? ' chosen' : ''}`} aria-pressed={chosen === id} aria-label={BUILDING_BY_ID[id].name} title={BUILDING_BY_ID[id].name}
+            onClick={() => onChoose(chosen === id ? null : id)}><Icon id={id} /></button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const [confirming, setConfirming] = useState(false);
   const [chosen, setChosen] = useState(null);
+  const [plans, setPlans] = useState(null);
   const confirm = useRef(null);
   // A vow is chosen far below the button that turns the cycle, so bring the
   // question into view when it is asked from there.
@@ -192,7 +211,8 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
       {confirming ? (
         <div className="confirm" ref={confirm}>
           <p>Return everything to the ruins and begin again with {formatAmount(total + pending)} memories{vow ? <>, under the <strong>{vow.name}</strong></> : ''}?</p>
-          <button type="button" className="primary" onClick={() => { setConfirming(false); setChosen(null); onTurn(chosen); }}>Let the cycle turn</button>
+          {!vow && <Plans state={state} chosen={plans} onChoose={setPlans} />}
+          <button type="button" className="primary" onClick={() => { setConfirming(false); setChosen(null); setPlans(null); onTurn(chosen, plans); }}>Let the cycle turn</button>
           <button type="button" onClick={() => setConfirming(false)}>Not yet</button>
         </div>
       ) : (

@@ -118,7 +118,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
 
 // Only strings and numbers go in, so a row renders again only when something
 // it shows has changed.
-const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, payback, tier, tierProgress, onBuy }) {
+const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, payback, tier, tierProgress, planned, onBuy }) {
   const building = BUILDING_BY_ID[id];
   return (
     <li>
@@ -129,7 +129,7 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
         <span className="building-icon"><Icon id={id} /></span>
         <span className="building-name">
           {building.name}
-          <small>{owned ? `${total}/s · ${share}%` : `${ERA_NAMES[building.era]} · ${unit}/s each`}</small>
+          <small>{planned && <span className="planned">Half price · </span>}{owned ? `${total}/s · ${share}%` : `${ERA_NAMES[building.era]} · ${unit}/s each`}</small>
         </span>
         <span className="building-cost">{amount > 1 ? `×${amount} ` : ''}{cost}{wait ? <small> · in {wait}</small> : payback ? <small> · pays back in {payback}</small> : null}</span>
         <span key={owned} className="building-owned" aria-label={`${owned} owned`}>{owned || ''}</span>
@@ -167,7 +167,7 @@ function Buildings({ state, sps, mode, onBuy }) {
         return (
           <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? (state.vow === 'onePath' ? 'Not on this path' : 'No more under this vow') : formatAmount(cost)} affordable={cost <= state.salvage}
             unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={(sps > 0 ? owned * unit * buffed / sps * 100 : 0).toFixed(1)}
-            wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next}
+            wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next} planned={state.plans === building.id}
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />
         );
       })}

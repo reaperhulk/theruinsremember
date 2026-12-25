@@ -68,6 +68,7 @@ export function parseSave(text) {
   state.sights = flags(saved.sights, ERA_NAMES);
   state.vows = flags(saved.vows, VOW_BY_ID);
   state.vow = VOW_BY_ID[saved.vow] && !state.vows[saved.vow] ? saved.vow : null;
+  state.plans = BUILDING_BY_ID[saved.plans] ? saved.plans : null;
   state.era = Math.max(getEraForEarned(state.runEarned), Number.isInteger(saved.era) ? Math.min(10, Math.max(1, saved.era)) : 1);
   state.highestEra = Math.max(state.era, Number.isInteger(saved.highestEra) ? Math.min(10, saved.highestEra) : 1);
   state.buffs = Array.isArray(saved.buffs)

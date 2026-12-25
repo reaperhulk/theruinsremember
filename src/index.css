@@ -361,6 +361,11 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .cycle { display: flex; flex-direction: column; gap: 0.8rem; }
 .confirm { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem; border: 1px solid var(--chapter); border-radius: 8px; }
 .confirm p { flex-basis: 100%; }
+.plans { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0 0.4rem; border-top: 1px dashed var(--line); font-size: 0.9rem; }
+.plans-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.plans-row button { width: 44px; height: 44px; padding: 6px; border-color: color-mix(in srgb, var(--tile) 45%, var(--line)); background: color-mix(in srgb, var(--tile) 10%, var(--panel-2)); }
+.plans-row .chosen { border-color: var(--tile); background: color-mix(in srgb, var(--tile) 34%, var(--panel-2)); box-shadow: 0 0 10px color-mix(in srgb, var(--tile) 45%, transparent); }
+.planned { color: var(--good); }
 .constellation { position: relative; aspect-ratio: 400 / 330; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--chapter) 26%, #0a0c18), #080a14 70%); }
 .constellation > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .constellation .dust { fill: #cfd6ff; opacity: 0.35; }

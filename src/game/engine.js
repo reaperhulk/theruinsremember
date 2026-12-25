@@ -14,6 +14,8 @@ export const SAVE_VERSION = 1;
 // What the message left at the ending does for every later cycle.
 const MESSAGE_MEMORY_STRENGTH = 1.25; // warn: memories multiply production 25% more
 const MESSAGE_CLICK_SHARE = 0.05; // welcome: each dig adds 5% of a second's production
+// What buildings raised from the last civilization's plans cost, against the usual.
+export const PLANS_PRICE = 0.5;
 const MESSAGE_INHERITANCE = 0.01; // guide: each cycle starts with 1% of the last one's salvage
 
 export function createState(now = Date.now()) {
@@ -47,6 +49,8 @@ export function createState(now = Date.now()) {
     // The vow this cycle is lived under, and every vow kept.
     vow: null,
     vows: {},
+    // The building whose plans the last civilization buried for this one.
+    plans: null,
     cycles: 0,
     // When this cycle reached each era, and what the last one left behind.
     eraTimes: {},
@@ -61,7 +65,7 @@ export function createState(now = Date.now()) {
 }
 
 // A fresh cycle keeps everything the ruins remember and nothing else.
-function startCycle(state, vow = null) {
+function startCycle(state, vow = null, plans = null) {
   const fresh = createState(state.lastSaved);
   const buildings = state.memoryUpgrades.starterKit ? { scavenger: 10, camp: 10, foundry: 5 } : {};
   if (vow === 'onePath') delete buildings.camp;
@@ -89,6 +93,7 @@ function startCycle(state, vow = null) {
     memoryUpgrades: state.memoryUpgrades,
     depth: state.depth,
     vow,
+    plans,
     vows: state.vows,
     cycles: state.cycles,
     last: { buildings: state.buildings, eraTimes: state.eraTimes, earned: state.runEarned, time: state.runTime },
@@ -282,8 +287,8 @@ export function getStats(state) {
 
 // --- Buildings -------------------------------------------------------------
 
-function buildingDiscount(state) {
-  return (state.memoryUpgrades.ancestralDiscount ? 0.9 : 1) * (state.vows.scarcity ? 0.9 : 1) * buffMultiplier(state.buffs, 'discount');
+function buildingDiscount(state, buildingId) {
+  return (state.plans === buildingId ? PLANS_PRICE : 1) * (state.memoryUpgrades.ancestralDiscount ? 0.9 : 1) * (state.vows.scarcity ? 0.9 : 1) * buffMultiplier(state.buffs, 'discount');
 }
 
 // How many more of a building this cycle allows.
@@ -299,14 +304,14 @@ export function getBuildingRoom(state, buildingId) {
 export function getBuildingCost(state, buildingId, amount = 1) {
   const building = BUILDING_BY_ID[buildingId];
   if (!building || amount < 1 || amount > getBuildingRoom(state, buildingId)) return Infinity;
-  const first = building.cost * COST_SCALE ** count(state, buildingId) * buildingDiscount(state);
+  const first = building.cost * COST_SCALE ** count(state, buildingId) * buildingDiscount(state, buildingId);
   return Math.ceil(first * (COST_SCALE ** amount - 1) / (COST_SCALE - 1));
 }
 
 export function getMaxAffordable(state, buildingId) {
   const building = BUILDING_BY_ID[buildingId];
   if (!building) return 0;
-  const first = building.cost * COST_SCALE ** count(state, buildingId) * buildingDiscount(state);
+  const first = building.cost * COST_SCALE ** count(state, buildingId) * buildingDiscount(state, buildingId);
   let amount = Math.floor(Math.log(state.salvage * (COST_SCALE - 1) / first + 1) / Math.log(COST_SCALE));
   amount = Math.min(amount, getBuildingRoom(state, buildingId));
   while (amount > 0 && getBuildingCost(state, buildingId, amount) > state.salvage) amount--;
@@ -713,12 +718,20 @@ export function areVowsKnown(state) {
   return !!state.memoryUpgrades.starterKit && state.cycles >= 2;
 }
 
-// Turn the cycle, living the next one under a vow if one is named.
-export function turnCycle(state, vow = null) {
+// Someone who has seen the cycle turn once knows to bury plans for the next.
+// Nobody can draw up the plans for an Echo of Yourself.
+export function getPlansOnOffer(state) {
+  return state.cycles ? BUILDINGS.filter(b => b.id !== 'echo' && count(state, b.id) > 0).map(b => b.id) : [];
+}
+
+// Turn the cycle, living the next one under a vow if one is named, or with the
+// plans for one building if some were left. A vow leaves no room for plans.
+export function turnCycle(state, vow = null, plans = null) {
   if (vow !== null && (!VOW_BY_ID[vow] || state.vows[vow] || !areVowsKnown(state))) vow = null;
+  if (vow || !getPlansOnOffer(state).includes(plans)) plans = null;
   const pending = getPendingMemories(state);
-  const next = startCycle({ ...state, memories: state.memories + pending, cycles: state.cycles + 1 }, vow);
-  return refresh(addLog(next, { kind: 'cycle', memories: pending, cycle: next.cycles, ...(vow && { vow }) }));
+  const next = startCycle({ ...state, memories: state.memories + pending, cycles: state.cycles + 1 }, vow, plans);
+  return refresh(addLog(next, { kind: 'cycle', memories: pending, cycle: next.cycles, ...(vow && { vow }), ...(plans && { plans }) }));
 }
 
 export function breakVow(state) {

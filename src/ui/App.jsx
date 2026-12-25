@@ -272,7 +272,7 @@ export function App() {
   }, [update]);
   const onBuyUpgrade = useCallback(id => { update(s => { playImprove(here); return buyUpgrade(s, id); }); }, [update, here]);
   const onBuyAll = useCallback(() => { update(s => { playImprove(here); return buyAffordableUpgrades(s); }); }, [update, here]);
-  const onTurn = useCallback((vow = null) => { update(s => turnCycle(s, vow)); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
+  const onTurn = useCallback((vow = null, plans = null) => { update(s => turnCycle(s, vow, plans)); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
   const onBuyMemory = useCallback(id => { update(s => { playImprove(here); return buyMemoryUpgrade(s, id); }); }, [update, here]);
 
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);

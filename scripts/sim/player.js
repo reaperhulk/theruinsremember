@@ -2,7 +2,7 @@
 // its persona's attention windows.
 import {
   buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState, getAvailableMemories,
-  getAvailableUpgrades, getBaseSps, getBuildingCost, getClickValue, getMemoryMultiplier, getPendingMemories,
+  getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingUnitSps, getPlansOnOffer, getClickValue, getMemoryMultiplier, getPendingMemories,
   getTotalMemories, getUpgradeCost, strikeSeam, previewUpgrade, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
 } from '../../src/game/engine.js';
 import { BUILDINGS, MEMORY_UPGRADES } from '../../src/game/data.js';
@@ -97,6 +97,12 @@ function choosePair(state) {
   return pair && order.indexOf(pair[1]) < order.indexOf(pair[0]) ? 1 : 0;
 }
 
+// Bury the plans for whatever produced the most this time.
+function choosePlans(state) {
+  const made = id => state.buildings[id] * getBuildingUnitSps(state, id);
+  return getPlansOnOffer(state).reduce((best, id) => (best && made(best) >= made(id) ? best : id), null);
+}
+
 export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle } = {}) {
   const rng = seededRng(seed);
   let state = createState(0);
@@ -172,7 +178,7 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
         if (shouldTurnCycle(state, counters.active - lastNewAt)) {
           onCycle?.({ time, state });
           chase = { target: state.runEarned, length: time - (cycleTimes.at(-1) ?? 0), start: time };
-          state = spendMemories(turnCycle(state), counters);
+          state = spendMemories(turnCycle(state, null, choosePlans(state)), counters);
           // A new run brings its opening content back into view.
           seen = new Set();
           cycleTimes.push(time);
