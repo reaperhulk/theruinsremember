@@ -4,6 +4,8 @@ import { createVoices } from './effects.js';
 import { isNewYear } from './scenes/midwinter.js';
 import { W } from './scenes/kit.js';
 import { sightAt } from './scenes/sights.js';
+import { SCORE } from './score.js';
+import { festivalOf } from './scenes/seasons.js';
 import { weatherAt } from './scenes/weather.js';
 import { SIGHT_SOUNDS } from './sightSounds.js';
 
@@ -114,6 +116,30 @@ const FIREWORKS = [[0.9, 2.6], v => {
   for (let i = 0; i < 7; i++) v.hiss(between(2200, 4200), { at: 0.25 + i * between(0.05, 0.1), length: 0.03, gain: between(0.004, 0.012), q: 0.8, pan });
 }];
 
+// The other festivals, each from a little way off.
+const FESTIVAL_SOUNDS = {
+  // A bird that has decided it is spring, wherever this is.
+  planting: [[4, 11], v => {
+    const pan = side(), base = between(2300, 2900);
+    pick([[1, 0.84, 0.84], [0.75, 1, 0.9, 1.12], [1, 1, 1.26]]).forEach((ratio, i) => v.tone(base * ratio, { at: i * 0.17, length: 0.14, gain: 0.008, attack: 0.02, to: base * ratio * 1.08, pan, echo: 1.2 }));
+  }],
+  // Somebody has brought a fiddle, knows four tunes, and keeps to the key of the music.
+  midsummer: [[9, 21], (v, era) => {
+    const pan = side(), { root, major } = SCORE[era], scale = major ? [0, 2, 4, 7, 9, 12] : [0, 3, 5, 7, 10, 12];
+    const from = root + 12 * Math.ceil((66 - root) / 12);
+    pick([[0, 2, 3, 4, 3], [3, 4, 3, 2, 1, 0], [0, 1, 2, 0, 3], [5, 4, 3, 2]]).forEach((degree, i) => {
+      const f = 440 * 2 ** ((from + scale[degree] - 69) / 12);
+      v.tone(f, { at: i * 0.24, length: 0.32, gain: 0.0065, attack: 0.05, type: 'triangle', pan, echo: 1.4 });
+      v.tone(f * 2, { at: i * 0.24, length: 0.26, gain: 0.0022, attack: 0.06, pan, echo: 1.4 });
+    });
+  }],
+  // An owl, two notes and a long one.
+  lanterns: [[10, 24], v => {
+    const pan = side();
+    [[0, 0.16], [0.34, 0.14], [0.6, 0.75]].forEach(([at, length]) => v.tone(392, { at, length, gain: 0.013, attack: 0.05, to: 366, pan, echo: 1.8 }));
+  }],
+};
+
 // What the weather of each place sounds like. On the Moon it makes no sound.
 const WEATHER_AIR = {
   1: [{ frequency: 5200, q: 0.35, gain: 0.05, sway: 0.25, rate: 0.13 }, { frequency: 850, q: 0.5, gain: 0.07, sway: 0.3, rate: 0.21 }],
@@ -145,7 +171,7 @@ export function createAmbience(ctx, destination) {
       running.push(osc);
     };
     const { air = [], hum = [], sounds: usual = [] } = PLACES[id] || PLACES[1];
-    const sounds = isNewYear() ? [...usual, FIREWORKS] : usual;
+    const sounds = [...usual, isNewYear() ? FIREWORKS : FESTIVAL_SOUNDS[festivalOf()]].filter(Boolean);
     const weather = ctx.createGain();
     weather.gain.value = 0;
     weather.connect(out);
@@ -182,7 +208,7 @@ export function createAmbience(ctx, destination) {
         sounds.forEach(([[a, b], play], i) => {
           if (ctx.currentTime < next[i]) return;
           next[i] = ctx.currentTime + between(a, b);
-          play(voices);
+          play(voices, id);
         });
       },
       close(fade) {
