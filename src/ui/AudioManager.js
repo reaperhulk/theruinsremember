@@ -51,6 +51,7 @@ function cue(id, interval, ...args) {
 }
 export const playDig = (era, progress) => cue('dig', 45, era, progress);
 export const playRelic = (era, first) => cue('relic', 300, era, first);
+export const playStrike = (era, chain) => cue('strike', 60, era, chain);
 export const playBuild = (era, owned) => cue('build', 70, era, owned);
 export const playImprove = era => cue('improve', 120, era);
 export const playGlimmer = era => cue('glimmer', 1000, era);

@@ -2,7 +2,7 @@
 // scene. Every dig loosens the crust, pieces fall as it gives way, and the
 // relic rises out of the last of it.
 import { CHAPTERS } from '../game/lore.js';
-import { RELIC_BY_ID } from '../game/relics.js';
+import { RELIC_BY_ID, SEAM_SECONDS } from '../game/relics.js';
 import { RELIC_ART } from './relicArt.js';
 import { seeded } from './scenes/kit.js';
 
@@ -93,12 +93,12 @@ function stoneTone(era) {
 }
 
 export function createDigSite() {
-  return { relic: null, finds: 0, progress: 0, hitAt: -10, hitX: 0, bornAt: -10, freed: null, falling: [] };
+  return { relic: null, finds: 0, progress: 0, hitAt: -10, hitX: 0, bornAt: -10, freed: null, falling: [], seam: null, struck: [] };
 }
 
 // Tell the dig site what the game now says. Returns nothing; the drawing
 // catches up over the next frames.
-export function updateDigSite(site, { relic, finds, progress }, now) {
+export function updateDigSite(site, { relic, finds, progress, seam }, now) {
   if (site.relic !== null && finds !== site.finds) {
     site.freed = { id: site.relic, at: now };
     site.falling.push(...crust(site.finds + 1).slice(Math.floor(site.progress * PIECES)).map(piece => ({ piece, at: now, burst: true })));
@@ -107,6 +107,9 @@ export function updateDigSite(site, { relic, finds, progress }, now) {
     const pieces = crust(finds + 1);
     for (let i = Math.floor(site.progress * PIECES); i < Math.floor(progress * PIECES); i++) if (pieces[i]) site.falling.push({ piece: pieces[i], at: now });
   }
+  // The game ages the seam in steps; the drawing keeps its own smoother clock.
+  if (!seam) site.seam = null;
+  else if (site.seam?.x !== seam.x || site.seam.y !== seam.y) site.seam = { x: seam.x, y: seam.y, at: now - seam.age };
   Object.assign(site, { relic, finds, progress });
 }
 const PIECES = 12;
@@ -116,11 +119,54 @@ export function hitDigSite(site, now, direction) {
   site.hitX = direction;
 }
 
+// Where the crust sits in a view of this size.
+const shape = (w, h) => ({ x: w / 2, y: h * 0.635, radius: Math.min(h * 0.175, w * 0.155) });
+
+// The open seam's place in the view, or null.
+export function seamAt(site, w, h) {
+  if (!site.seam) return null;
+  const { x, y, radius } = shape(w, h);
+  return { x: x + site.seam.x * radius, y: y + site.seam.y * radius };
+}
+
+// A seam gave way: light bursts from where it was.
+export function strikeDigSite(site, now) {
+  if (!site.seam) return;
+  site.struck.push({ x: site.seam.x, y: site.seam.y, at: now });
+  site.seam = null;
+}
+
+// A bright, branching crack with a ring that closes as its time runs out.
+function drawSeam(ctx, seam, t, calm) {
+  const age = t - seam.at;
+  const left = Math.max(0, 1 - age / SEAM_SECONDS);
+  const open = Math.min(1, age / 0.12);
+  ctx.save();
+  ctx.translate(seam.x, seam.y);
+  const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.42);
+  light.addColorStop(0, 'rgba(255,240,190,0.85)'); light.addColorStop(0.35, 'rgba(255,205,110,0.4)'); light.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = light;
+  ctx.fillRect(-0.42, -0.42, 0.84, 0.84);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#fffbe8';
+  for (let i = 0; i < 5; i++) {
+    const angle = seam.x * 9 + i / 5 * Math.PI * 2;
+    const reach = (0.16 + 0.07 * Math.sin(i * 2.4 + seam.y * 9)) * open;
+    ctx.lineWidth = 0.035;
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.lineTo(Math.cos(angle) * reach * 0.55, Math.sin(angle) * reach * 0.55);
+    ctx.lineTo(Math.cos(angle + 0.35) * reach, Math.sin(angle + 0.35) * reach);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = `rgba(255,232,160,${0.5 + left * 0.5})`;
+  ctx.lineWidth = 0.03;
+  ctx.beginPath(); ctx.arc(0, 0, calm ? 0.3 : 0.2 + left * 0.3, -Math.PI / 2, -Math.PI / 2 + left * Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+
 export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
   if (!site.relic) return;
-  const radius = Math.min(h * 0.175, w * 0.155);
-  const x = w / 2;
-  const y = h * 0.635;
+  const { x, y, radius } = shape(w, h);
   const chapter = CHAPTERS[era].color;
   const tone = stoneTone(era);
   const hit = calm ? 0 : Math.max(0, 1 - (t - site.hitAt) / 0.16);
@@ -147,6 +193,24 @@ export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
     const pieces = crust(site.finds + 1);
     const glow = Math.max(0, site.progress - 0.25) / 0.75;
     for (let i = pieces.length - 1; i >= Math.floor(site.progress * PIECES); i--) drawPiece(ctx, pieces[i], tone, glow * (0.75 + 0.25 * Math.sin(t * 5)));
+    if (site.seam) drawSeam(ctx, site.seam, t, calm);
+    ctx.restore();
+  }
+
+  for (let i = site.struck.length - 1; i >= 0; i--) {
+    const { x: sx, y: sy, at } = site.struck[i];
+    const age = (t - at) / 0.45;
+    if (age >= 1) { site.struck.splice(i, 1); continue; }
+    ctx.save();
+    ctx.translate(x + sx * radius, y + sy * radius);
+    ctx.strokeStyle = `rgba(255,244,205,${1 - age})`;
+    ctx.lineWidth = radius * 0.05 * (1 - age) + 1;
+    ctx.beginPath(); ctx.arc(0, 0, radius * (0.2 + age * 0.75), 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 9; k++) {
+      const angle = sx * 5 + k / 9 * Math.PI * 2;
+      const near = radius * (0.25 + age * 0.7), far = near + radius * 0.35 * (1 - age);
+      ctx.beginPath(); ctx.moveTo(Math.cos(angle) * near, Math.sin(angle) * near); ctx.lineTo(Math.cos(angle) * far, Math.sin(angle) * far); ctx.stroke();
+    }
     ctx.restore();
   }
 

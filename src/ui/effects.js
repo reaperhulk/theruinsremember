@@ -88,6 +88,13 @@ export function createEffects(ctx, bus) {
       tone(150 * loose, { length: 0.07, gain: 0.13, to: 62, echo: 0.1 });
       tone(note(Math.floor(progress * 10), 3) * (0.998 + Math.random() * 0.004), { length: 0.16, gain: 0.018 + progress * 0.012, type: 'triangle', echo: 0.7 });
     },
+    // A clean hit on a seam: steel ringing, a step higher for each in a row.
+    strike(era, chain) {
+      const root = key(era)(4 + Math.min(8, chain), 3);
+      [[1, 0.05, 0.7], [2.01, 0.024, 0.45], [3.93, 0.012, 0.25]].forEach(([ratio, gain, length]) => tone(root * ratio, { length, gain, type: ratio === 1 ? 'triangle' : 'sine', echo: 1 }));
+      hiss(4800, { length: 0.06, gain: 0.12, q: 0.8 });
+      tone(110, { length: 0.12, gain: 0.14, to: 45, echo: 0.2 });
+    },
     // The crust gives way.
     relic(era, first) {
       const note = key(era);

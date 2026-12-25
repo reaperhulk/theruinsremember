@@ -7,7 +7,7 @@ import {
 } from './data.js';
 import { MESSAGES } from './lore.js';
 import { VOW_BUILDING_LIMIT, VOW_BY_ID } from './vows.js';
-import { RELICS, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS } from './relics.js';
+import { RELICS, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS } from './relics.js';
 
 export const SAVE_VERSION = 1;
 
@@ -34,8 +34,9 @@ export function createState(now = Date.now()) {
     echoesCaught: 0,
     trails: 0,
     // The relic being dug out, and every one freed so far.
-    dig: { relic: RELICS[0].id, progress: 0 },
+    dig: { relic: RELICS[0].id, progress: 0, seam: null, chain: 0 },
     relics: {},
+    strikes: 0,
     memories: 0,
     bonusMemories: 0,
     memoryUpgrades: {},
@@ -75,6 +76,7 @@ function startCycle(state, vow = null) {
     trails: state.trails,
     dig: state.dig,
     relics: state.relics,
+    strikes: state.strikes,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
     memoryUpgrades: state.memoryUpgrades,
@@ -385,14 +387,48 @@ export function checkAchievements(state) {
 export function click(state, times = 1, rng = Math.random) {
   if (!Number.isInteger(times) || times < 1) return state;
   const value = getClickValue(state) * times;
-  let next = { ...earn(state, value), clicks: state.clicks + times, clickEarned: state.clickEarned + value };
-  let progress = state.dig.progress + times * buffMultiplier(state.buffs, 'digs');
+  const next = { ...earn(state, value), clicks: state.clicks + times, clickEarned: state.clickEarned + value };
+  return refresh(openSeam(loosen(next, times, rng), times, rng));
+}
+
+// Wear away the crust, freeing as many relics as that reaches.
+function loosen(state, digs, rng) {
+  let next = state;
+  let progress = state.dig.progress + digs * buffMultiplier(state.buffs, 'digs');
   while (progress >= getRelicDigs(next)) {
     progress -= getRelicDigs(next);
     next = freeRelic(next, rng);
   }
-  return refresh({ ...next, dig: { ...next.dig, progress } });
+  return { ...next, dig: { ...next.dig, progress } };
 }
+
+// --- Seams -----------------------------------------------------------------
+
+// Positions are in the crust's own space, one unit from its center to its edge.
+function openSeam(state, digs, rng) {
+  if (state.dig.seam || state.clicks < SEAM_FROM_CLICKS || rng() >= 1 - (1 - SEAM_CHANCE) ** digs) return state;
+  const angle = rng() * Math.PI * 2;
+  const reach = 0.3 + rng() * 0.45;
+  return { ...state, dig: { ...state.dig, seam: { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, age: 0 } } };
+}
+
+// How many digs the next strike is worth.
+export function getStrikeDigs(state) {
+  return SEAM_DIGS + Math.min(SEAM_MAX_CHAIN, state.dig.chain);
+}
+
+// Hit the open seam: a dig, and then some. Buffs only apply to the dig itself.
+export function strikeSeam(state, rng = Math.random) {
+  if (!state.dig.seam) return state;
+  const value = getClickValue(state) + (getStrikeDigs(state) - 1) * getClickValue(withoutBuffs(state));
+  const next = {
+    ...earn(state, value), clicks: state.clicks + 1, clickEarned: state.clickEarned + value, strikes: state.strikes + 1,
+    dig: { ...state.dig, seam: null, chain: state.dig.chain + 1 },
+  };
+  return refresh(loosen(next, SEAM_PROGRESS, rng));
+}
+
+const withoutBuffs = state => (state.buffs.length ? { ...state, buffs: [] } : state);
 
 // --- Relics ----------------------------------------------------------------
 
@@ -404,8 +440,7 @@ export function getRelicDigs(state) {
 // What freeing the buried relic would give. Buffs don't count, so nothing is
 // gained by timing it.
 export function getRelicReward(state) {
-  const calm = state.buffs.length ? { ...state, buffs: [] } : state;
-  return getClickValue(calm) * RELIC_REWARD_DIGS + (state.relics[state.dig.relic] ? 0 : getBaseSps(state) * RELIC_REWARD_SECONDS);
+  return getClickValue(withoutBuffs(state)) * RELIC_REWARD_DIGS + (state.relics[state.dig.relic] ? 0 : getBaseSps(state) * RELIC_REWARD_SECONDS);
 }
 
 // The next relic comes from an era this civilization has reached: sometimes
@@ -426,7 +461,7 @@ function freeRelic(state, rng) {
   const first = !state.relics[id];
   let next = { ...earn(state, amount), clickEarned: state.clickEarned + amount, relics: { ...state.relics, [id]: (state.relics[id] || 0) + 1 } };
   if (first) next = addLog(next, { kind: 'relic', id, amount });
-  return { ...next, dig: { relic: buryRelic(next, rng), progress: 0 } };
+  return { ...next, dig: { ...next.dig, relic: buryRelic(next, rng), progress: 0, seam: null } };
 }
 
 // --- Echoes ----------------------------------------------------------------
@@ -548,6 +583,11 @@ export function tick(state, dt, rng = Math.random, { offline = false } = {}) {
       active = { x: 0.15 + rng() * 0.7, y: 0.15 + rng() * 0.7, remaining: getEchoLifetime(state) };
       timer = 0;
     }
+  }
+  const { seam } = state.dig;
+  if (seam) {
+    const age = seam.age + dt;
+    next.dig = offline || age >= SEAM_SECONDS ? { ...state.dig, seam: null, chain: 0 } : { ...state.dig, seam: { ...seam, age } };
   }
   next = { ...next, echo: { timer, active } };
   return refresh(next);

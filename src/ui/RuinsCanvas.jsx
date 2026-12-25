@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { getRelicDigs } from '../game/engine.js';
-import { createDigSite, drawDigSite, hitDigSite, updateDigSite } from './relicDig.js';
+import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDigSite } from './relicDig.js';
 import { CHAPTERS } from '../game/lore.js';
 import { createPassage } from './scenes/passage.js';
 import { createSceneRenderer, sceneCounts } from './scenes/index.js';
@@ -9,6 +9,8 @@ import { formatNumber } from './format.js';
 
 const STILL = { x: 0, y: 0 };
 const MAX_FLOATERS = 24;
+// How near a tap must land to strike a seam, in CSS pixels.
+const SEAM_REACH = 30;
 
 export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
   const canvasRef = useRef(null);
@@ -27,7 +29,7 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
 
   useEffect(() => {
     const finds = Object.values(state.relics).reduce((sum, n) => sum + n, 0);
-    updateDigSite(siteRef.current, { relic: state.dig.relic, finds, progress: Math.min(1, state.dig.progress / getRelicDigs(state)) }, performance.now() / 1000);
+    updateDigSite(siteRef.current, { relic: state.dig.relic, finds, progress: Math.min(1, state.dig.progress / getRelicDigs(state)), seam: state.dig.seam }, performance.now() / 1000);
   }, [state.dig, state.relics]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -96,11 +98,13 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
     return () => cancelAnimationFrame(raf);
   }, [lowPower]);
 
-  const dig = useCallback((clientX, clientY) => {
+  const dig = useCallback((clientX, clientY, aimed = false) => {
     const rect = wrapRef.current.getBoundingClientRect();
-    const x = clientX == null ? rect.width / 2 : clientX - rect.left;
-    const y = clientY == null ? rect.height / 2 : clientY - rect.top;
-    const freed = onDig();
+    const seam = seamAt(siteRef.current, rect.width, rect.height);
+    const x = clientX == null ? (aimed && seam ? seam.x : rect.width / 2) : clientX - rect.left;
+    const y = clientY == null ? (aimed && seam ? seam.y : rect.height / 2) : clientY - rect.top;
+    const { freed, strike } = onDig(!!seam && (aimed || (clientX != null && Math.hypot(x - seam.x, y - seam.y) <= SEAM_REACH)));
+    if (strike) strikeDigSite(siteRef.current, performance.now() / 1000);
     hitDigSite(siteRef.current, performance.now() / 1000, x < rect.width / 2 ? 1 : -1);
     const canvas = canvasRef.current;
     const ratio = canvas ? canvas.width / rect.width : 1;
@@ -116,12 +120,13 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
       setFloaters(list => [...list.slice(-(MAX_FLOATERS - 1)), { id, ...floater }]);
       setTimeout(() => setFloaters(list => list.filter(f => f.id !== id)), life);
     };
-    float({ x: x + (Math.random() - 0.5) * 34, y: y - Math.random() * 16, drift: (Math.random() - 0.5) * 70, text: `+${formatNumber(clickValue)}` }, 900);
+    if (strike) float({ x, y: y - 14, text: `×${strike.digs}  +${formatNumber(strike.amount)}`, strike: true }, 1100);
+    else float({ x: x + (Math.random() - 0.5) * 34, y: y - Math.random() * 16, drift: (Math.random() - 0.5) * 70, text: `+${formatNumber(clickValue)}` }, 900);
     if (freed) float({ x: rect.width / 2, y: rect.height * 0.38, text: `+${formatNumber(freed.amount)}`, big: true }, 1600);
   }, [onDig, clickValue, showNumbers, lowPower]);
 
   // Lets a key press dig as if the center had been tapped.
-  useEffect(() => { digRef.current = () => dig(); }, [digRef, dig]);
+  useEffect(() => { digRef.current = aimed => dig(null, null, aimed); }, [digRef, dig]);
 
   const echo = state.echo.active;
   return (
@@ -152,10 +157,11 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
           if (e.detail === 0 && !e.nativeEvent.pointerType) dig();
         }}
       >
-        {state.clicks < 40 && <span className="dig-hint">Dig</span>}
+        {state.clicks < 12 ? <span className="dig-hint">Dig</span>
+          : state.strikes < 3 && state.dig.seam && <span className="dig-hint">Strike the seam</span>}
       </button>
       {floaters.map(f => (
-        <span key={f.id} className={`floater${f.big ? ' floater-big' : ''}`} style={{ left: f.x, top: f.y, '--drift': `${f.drift || 0}px` }} aria-hidden="true">{f.text}</span>
+        <span key={f.id} className={`floater${f.big ? ' floater-big' : f.strike ? ' floater-strike' : ''}`} style={{ left: f.x, top: f.y, '--drift': `${f.drift || 0}px` }} aria-hidden="true">{f.text}</span>
       ))}
       {children}
       {echo && (

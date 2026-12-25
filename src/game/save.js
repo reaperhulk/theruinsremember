@@ -25,7 +25,7 @@ export function parseSave(text) {
   if (!isObject(saved) || saved.version !== SAVE_VERSION) throw new Error('Not a save for this version of the game');
   const fresh = createState(saved.lastSaved);
   const state = { ...fresh };
-  for (const key of ['salvage', 'runEarned', 'totalEarned', 'clicks', 'clickEarned', 'echoesCaught', 'trails', 'memories', 'bonusMemories', 'cycles', 'runTime', 'totalTime', 'lastSaved']) {
+  for (const key of ['salvage', 'runEarned', 'totalEarned', 'clicks', 'clickEarned', 'echoesCaught', 'trails', 'strikes', 'memories', 'bonusMemories', 'cycles', 'runTime', 'totalTime', 'lastSaved']) {
     if (saved[key] === undefined) continue;
     if (!amount(saved[key])) throw new Error(`Invalid ${key}`);
     state[key] = saved[key];
@@ -45,7 +45,7 @@ export function parseSave(text) {
     state.relics = Object.fromEntries(Object.entries(saved.relics).filter(([id, n]) => RELIC_BY_ID[id] && Number.isSafeInteger(n) && n > 0));
   }
   if (isObject(saved.dig) && RELIC_BY_ID[saved.dig.relic] && Number.isSafeInteger(saved.dig.progress) && saved.dig.progress >= 0) {
-    state.dig = { relic: saved.dig.relic, progress: saved.dig.progress };
+    state.dig = { ...fresh.dig, relic: saved.dig.relic, progress: saved.dig.progress };
   }
   // Keep the cheapest lessons that the memories can pay for; retired lessons
   // and any whose price rose beyond what was earned are refunded.

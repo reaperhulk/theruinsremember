@@ -47,3 +47,12 @@ export const RELIC_REWARD_DIGS = 15;
 export const RELIC_REWARD_SECONDS = 30;
 // Every different relic found makes digging this much stronger, forever.
 export const RELIC_DIG_BONUS = 0.02;
+
+// Seams: while the player digs, a weak point sometimes shows in the crust.
+// Striking it is worth several digs, and more for every one struck in a row.
+export const SEAM_FROM_CLICKS = 12;
+export const SEAM_CHANCE = 0.16;      // per dig, while none is open
+export const SEAM_SECONDS = 2.5;      // before it closes and the run ends
+export const SEAM_DIGS = 2;           // worth of the first strike, one more for each in a row
+export const SEAM_MAX_CHAIN = 6;
+export const SEAM_PROGRESS = 3;       // digs of loosening

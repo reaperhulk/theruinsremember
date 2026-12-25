@@ -13,7 +13,7 @@ describe('saves', () => {
     state = buyBuilding(state, 'scavenger', 3);
     state = catchEcho({ ...state, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 3 } } }, () => 0.6).state;
     const restored = parseSave(serializeSave(state, 1234));
-    expect(restored).toEqual({ ...state, lastSaved: 1234, echo: { ...state.echo, active: null } });
+    expect(restored).toEqual({ ...state, lastSaved: 1234, dig: { ...state.dig, seam: null, chain: 0 }, echo: { ...state.echo, active: null } });
     expect(importSave(exportSave(state))).toMatchObject({ buildings: state.buildings, salvage: state.salvage });
   });
 

@@ -84,9 +84,16 @@ const TIERS = [
   { owned: 175, name: 'Always Built' },
   { owned: 200, name: 'Built Before' },
   { owned: 250, name: 'Inevitable' },
+  { owned: 300, name: 'Beyond Counting' },
+  { owned: 350, name: 'Part of the Land' },
+  { owned: 400, name: 'The Ground Itself' },
+  // Added later. A tier's place in this list is part of its id, so new ones go last.
+  { owned: 225, name: 'Grandmother’s Way' },
+  { owned: 275, name: 'No Other Way' },
+  { owned: 325, name: 'Before the Word for It' },
 ];
 
-export const TIER_COUNTS = TIERS.map(tier => tier.owned);
+export const TIER_COUNTS = TIERS.map(tier => tier.owned).sort((a, b) => a - b);
 
 const CLICK_DOUBLERS = [
   { id: 'callousedHands', name: 'Calloused Hands', cost: 100, clicks: 1, description: 'Clicking is twice as effective.' },
@@ -289,6 +296,9 @@ function buildAchievements() {
   }
   for (const [count, name] of [[1, 'Something in the Dirt'], [10, 'A Shelf of Proof'], [20, 'Curator'], [RELICS.length, 'Nothing Left Buried']]) {
     add('digging', `relics:${count}`, count, name, count === 1 ? 'Free a relic from the ruins.' : `Find ${count} different relics.`, s => Object.keys(s.relics).length);
+  }
+  for (const [count, name] of [[1, 'A Clean Strike'], [100, 'A Good Eye'], [1000, 'Every Fault Line']]) {
+    add('digging', `strikes:${count}`, count, name, `Strike ${count === 1 ? 'a bright seam' : `${count.toLocaleString('en-US')} bright seams`} in the crust.`, s => s.strikes);
   }
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
     add('cycle', `cycles:${count}`, count, name, `Let the cycle turn ${plural(count, 'time')}.`, s => s.cycles);

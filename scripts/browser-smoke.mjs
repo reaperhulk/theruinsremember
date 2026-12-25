@@ -49,15 +49,28 @@ async function play(name, viewport) {
   await page.evaluate(() => window.__game.setSpeed(0));
   await s.shot('start');
 
-  // Dig by hand with real pointer input.
+  // Dig by hand with real pointer input, low in the scene where no seam opens.
   const target = await page.$('.dig-target');
   const box = await target.boundingBox();
   check(box && box.width >= 200 && box.height >= 120, `${name}: the dig target is too small (${JSON.stringify(box)})`);
-  for (let i = 0; i < 20; i++) await page.mouse.click(box.x + box.width * (0.3 + (i % 5) * 0.1), box.y + box.height / 2);
+  for (let i = 0; i < 20; i++) await page.mouse.click(box.x + box.width * (0.3 + (i % 5) * 0.1), box.y + box.height * 0.93);
   let state = await s.state();
   check(state.clicks === 20 && state.salvage === 20, `${name}: 20 digs gave ${state.clicks} clicks and ${state.salvage} salvage`);
   const counter = await page.$eval('.salvage span', el => el.textContent);
   check(counter === '20', `${name}: counter shows ${counter}`);
+
+  // A seam in the crust is worth more when the tap lands on it.
+  const strikeAt = await page.evaluate(() => {
+    window.__game.setState(s => ({ ...s, dig: { ...s.dig, seam: { x: 0.3, y: 0.3, age: 0 } } }));
+    const stage = document.querySelector('.ruins-stage').getBoundingClientRect();
+    const radius = Math.min(stage.height * 0.175, stage.width * 0.155);
+    return { x: stage.x + stage.width / 2 + 0.3 * radius, y: stage.y + stage.height * 0.635 + 0.3 * radius };
+  });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  await page.mouse.click(strikeAt.x, strikeAt.y);
+  state = await s.state();
+  check(state.strikes === 1 && state.salvage === 22, `${name}: striking a seam gave ${state.strikes} strikes and ${state.salvage} salvage`);
+  await page.evaluate(() => window.__game.setState(s => ({ ...s, salvage: 20 })));
 
   // Buy the first building from the store.
   if (mobile) await page.click('.mobile-nav button:first-child');

@@ -1,9 +1,9 @@
 // A simulated player. It uses only the public engine API and acts only during
 // its persona's attention windows.
 import {
-  buyBuilding, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState, getAvailableMemories,
+  buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState, getAvailableMemories,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getClickValue, getMemoryMultiplier, getPendingMemories,
-  getTotalMemories, getUpgradeCost, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
+  getTotalMemories, getUpgradeCost, strikeSeam, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
 } from '../../src/game/engine.js';
 import { BUILDINGS, MEMORY_UPGRADES } from '../../src/game/data.js';
 
@@ -75,16 +75,20 @@ function spendMemories(state, counters) {
     const next = buyMemoryUpgrade(state, id);
     if (next !== state) { state = next; counters.actions++; }
   }
+  for (let next = buyDepth(state); next !== state; next = buyDepth(state)) { state = next; counters.actions++; }
   return state;
 }
 
 // Turn the cycle once it would at least double production (what the cycle
 // screen previews), is worth at least 10 memories, and the run has had time
-// to matter.
-function shouldTurnCycle(state) {
+// to matter. A run that has shown nothing new for ten minutes has said what it
+// had to say: then a quarter more production is reason enough.
+const STALLED = 600;
+function shouldTurnCycle(state, sinceNew) {
   const pending = getPendingMemories(state);
   const total = getTotalMemories(state);
-  return pending >= 10 && state.runTime >= 1800 && getMemoryMultiplier(state, total + pending) >= 2 * getMemoryMultiplier(state, total);
+  const wanted = sinceNew >= STALLED ? 1.25 : 2;
+  return pending >= 10 && state.runTime >= 1800 && getMemoryMultiplier(state, total + pending) >= wanted * getMemoryMultiplier(state, total);
 }
 
 export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle } = {}) {
@@ -134,6 +138,11 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
         counters.clicks += clicks;
         counters.actions += clicks;
       }
+      if (state.dig.seam && rng() < (persona.strikeChance || 0)) {
+        state = strikeSeam(state, rng);
+        counters.clicks++;
+        counters.actions++;
+      }
       if (state.echo.active && rng() < persona.echoChance) {
         state = catchEcho(state, rng).state;
         counters.echoes++;
@@ -143,9 +152,9 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
         const bought = counters.purchases;
         state = decide(state, persona, counters);
         if (counters.purchases > bought) lastPurchaseActive = counters.active;
+        if (noticeNew()) lastNewAt = counters.active;
         if (time < WINDOW) {
           if (counters.purchases > bought) lastBuyAt = counters.active;
-          if (noticeNew()) lastNewAt = counters.active;
           gaps.purchase = Math.max(gaps.purchase, counters.active - lastBuyAt);
           if (counters.active - lastNewAt > gaps.novelty) {
             gaps.novelty = counters.active - lastNewAt;
@@ -154,7 +163,7 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
         }
         // Longest stretch of attention spent with nothing worth buying.
         counters.longestWait = Math.max(counters.longestWait, counters.active - lastPurchaseActive);
-        if (shouldTurnCycle(state)) {
+        if (shouldTurnCycle(state, counters.active - lastNewAt)) {
           onCycle?.({ time, state });
           chase = { target: state.runEarned, length: time - (cycleTimes.at(-1) ?? 0), start: time };
           state = spendMemories(turnCycle(state), counters);

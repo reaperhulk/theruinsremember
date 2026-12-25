@@ -4,7 +4,7 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, tick, turnCycle,
-  getRelicDigs, getRelicReward, getRelicsFound,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, strikeSeam,
 } from '../engine.js';
 import { RELICS, RELIC_DIG_BONUS } from '../relics.js';
 
@@ -49,6 +49,39 @@ describe('new kinds of glimmer', () => {
     const { state: cheap } = catchEcho(lit(createState(0)), roll('familiarGround'));
     expect(getBuildingCost(cheap, 'camp')).toBe(75);
     expect(getBuildingCost(tick(cheap, 31, () => 0.5), 'camp')).toBe(100);
+  });
+});
+
+describe('seams', () => {
+  const opened = () => {
+    const state = { ...createState(0), clicks: 20 };
+    return click(state, 1, () => 0);
+  };
+  it('open only once the player has been digging, and close if left alone', () => {
+    expect(click(createState(0), 1, () => 0).dig.seam).toBe(null);
+    const state = opened();
+    expect(state.dig.seam).toMatchObject({ age: 0 });
+    expect(tick(state, 1, () => 0.5).dig.seam.age).toBe(1);
+    const late = tick({ ...state, dig: { ...state.dig, chain: 4 } }, 3, () => 0.5);
+    expect(late.dig).toMatchObject({ seam: null, chain: 0 });
+  });
+  it('are worth more digs for every one struck in a row, up to a limit', () => {
+    let state = opened();
+    const values = [];
+    for (let i = 0; i < 9; i++) {
+      const before = state.salvage;
+      state = strikeSeam({ ...state, dig: { ...state.dig, progress: 0, seam: { x: 0, y: 0, age: 0 } } }, () => 0.99);
+      values.push(state.salvage - before);
+    }
+    expect(values).toEqual([2, 3, 4, 5, 6, 7, 8, 8, 8]);
+    expect(state.strikes).toBe(9);
+    expect(strikeSeam(state)).toBe(state);
+  });
+  it('do not multiply what a buff gives', () => {
+    const state = { ...opened(), buildings: { scavenger: 10 }, buffs: [createBuff('ancientHands', 10)] };
+    const chained = { ...state, dig: { ...state.dig, chain: 6 } };
+    const extra = strikeSeam(chained).salvage - click(state).salvage;
+    expect(extra).toBeCloseTo(7 * getClickValue({ ...state, buffs: [] }));
   });
 });
 

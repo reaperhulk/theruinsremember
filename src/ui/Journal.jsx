@@ -53,7 +53,22 @@ function recentEntries(log) {
     : line);
 }
 
-function Chronicle({ state, onRewriteMessage }) {
+// Shown once turning the cycle would clearly speed the next one up.
+const READY_GAIN = 1.5;
+function ReadyToTurn({ state, onOpen }) {
+  const pending = getPendingMemories(state);
+  const now = getMemoryMultiplier(state);
+  const then = getMemoryMultiplier(state, getTotalMemories(state) + pending);
+  if (state.vow || pending < 5 || then < now * READY_GAIN) return null;
+  return (
+    <div className="ready">
+      <p>The ruins are ready to remember this cycle. Turning it would raise memory production from ×{formatNumber(now)} to <strong>×{formatNumber(then)}</strong>.</p>
+      <button type="button" onClick={onOpen}>The Cycle</button>
+    </div>
+  );
+}
+
+function Chronicle({ state, onRewriteMessage, onOpenCycle }) {
   const [reading, setReading] = useState(null);
   const page = reading ?? state.era;
   const nextEra = state.era < ERA_COUNT ? state.era + 1 : null;
@@ -83,6 +98,7 @@ function Chronicle({ state, onRewriteMessage }) {
           </div>
         ) : <small>{state.message ? 'You have reached the last era. The ruins are yours.' : 'Build the Echo of Yourself to choose what the ruins will say.'}</small>}
       </article>
+      <ReadyToTurn state={state} onOpen={onOpenCycle} />
       {state.message && (
         <article className="message-card">
           <p className="eyebrow">Your message to the next civilization</p>
@@ -196,7 +212,7 @@ export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onBuyDepth, on
         ))}
       </div>
       <div className="tab-body" role="tabpanel">
-        {tab === 'chronicle' && <Chronicle key={state.era} state={state} onRewriteMessage={onRewriteMessage} />}
+        {tab === 'chronicle' && <Chronicle key={state.era} state={state} onRewriteMessage={onRewriteMessage} onOpenCycle={() => onTab('cycle')} />}
         {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} />}
         {tab === 'relics' && <Relics state={state} />}
         {tab === 'achievements' && <Achievements state={state} />}

@@ -134,6 +134,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
   font-size: 0.85rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  white-space: nowrap;
   pointer-events: none;
 }
 .chapter-card {
@@ -162,6 +163,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
   to { opacity: 0; transform: translate(calc(-50% + var(--drift, 0px)), -330%); }
 }
 .floater-big { font-size: 1.7rem; color: #ffe08a; animation-duration: 1.6s; }
+.floater-strike { font-size: 1.25rem; color: #ffe9a8; white-space: pre; animation-duration: 1.1s; text-shadow: 0 0 10px rgba(255, 200, 90, 0.8), 0 1px 3px #000; z-index: 1; }
 .echo-orb {
   --tile: #f4c95d;
   position: absolute;
@@ -366,6 +368,8 @@ button.relic.selected { border-color: var(--tile); background: color-mix(in srgb
 .chapter-head { display: flex; justify-content: space-between; align-items: center; }
 .pager { display: flex; gap: 0.25rem; }
 .pager button { padding: 0 0.7em; line-height: 1.7; }
+.ready { padding: 0.7rem 0.8rem; border-radius: 8px; border: 1px solid var(--chapter); display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; font-size: 0.9rem; }
+.ready button { flex: none; }
 .chapter .back { align-self: flex-start; font-size: 0.85rem; }
 .volume span { width: 5rem; }
 .volume input { flex: 1; min-width: 0; max-width: 16rem; accent-color: var(--chapter); }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
@@ -9,7 +9,7 @@ import { RELIC_BY_ID } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playTrail,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playStrike, playTrail,
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
@@ -270,17 +270,23 @@ export function App() {
   const clickValue = getClickValue(state);
   useEffect(() => { document.title = `${formatAmount(state.salvage)} salvage · The Ruins Remember`; }, [state.salvage]);
 
-  // Dig once. Returns the relic this dig freed, if it did.
-  const dig = useCallback(() => {
+  // Dig once, or strike the open seam. Returns the relic this freed, and what the strike gave.
+  const dig = useCallback(aimed => {
     let freed = null;
+    let strike = null;
     update(s => {
-      const next = click(s);
+      const hit = aimed && s.dig.seam;
+      const next = hit ? strikeSeam(s) : click(s);
+      if (hit) { strike = { digs: getStrikeDigs(s), amount: next.clickEarned - s.clickEarned }; playStrike(s.era, s.dig.chain); }
       if (next.relics !== s.relics) freed = { id: s.dig.relic, first: !s.relics[s.dig.relic], amount: getRelicReward(s) };
       playDig(s.era, s.dig.progress / getRelicDigs(s));
-      if (freed) playRelic(s.era, freed.first);
+      if (freed) {
+        if (strike) strike.amount -= freed.amount;
+        playRelic(s.era, freed.first);
+      }
       return next;
     });
-    return freed;
+    return { freed, strike };
   }, [update]);
   // A glimmer makes a sound when it surfaces, and a smaller one if it fades.
   const glimmer = !!state.echo.active;
@@ -318,6 +324,7 @@ export function App() {
   const toggleMusic = () => { changeSettings({ music: !settings.music }); startAmbient(); };
   useShortcuts({
     ' ': () => digRef.current?.(),
+    f: () => { if (state.dig.seam) digRef.current?.(true); },
     g: () => { if (state.echo.active) catchTheEcho(); },
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
