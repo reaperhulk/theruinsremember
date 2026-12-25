@@ -177,7 +177,7 @@ function Buildings({ state, sps, mode, onBuy }) {
   const point = useCallback((id, row) => {
     const spot = id && row.getBoundingClientRect();
     // Only where there is room for it beside the store.
-    setPointed(spot && spot.left > 320 ? { id, spot } : null);
+    setPointed(spot && spot.left > 340 ? { id, spot } : null);
   }, []);
   useEffect(() => {
     if (!pointed) return undefined;

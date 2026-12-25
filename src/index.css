@@ -223,7 +223,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .buy-mode button { padding: 0.2em 0.55em; font-size: 0.8rem; }
 :is(.buy-mode, .mobile-nav) .active, .message-choices .chosen { border-color: var(--chapter); background: color-mix(in srgb, var(--chapter) 22%, var(--panel-2)); }
 
-.upgrade-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.35rem; }
+.upgrade-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 0.35rem; }
 .upgrade-tile, .upgrade-more {
   aspect-ratio: 1;
   min-height: 44px;
@@ -269,7 +269,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
   position: relative;
   width: 100%;
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 2.5rem 1fr auto;
   grid-template-areas: 'icon name owned' 'icon cost owned';
   align-items: center;
   column-gap: 0.7rem;
@@ -287,16 +287,16 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .building.affordable:active { transform: scale(0.985); }
 .building:not(.affordable) { cursor: default; }
 .building.locked { border-style: dashed; }
-.building-icon { grid-area: icon; width: 40px; height: 40px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.building-icon { grid-area: icon; width: 2.5rem; height: 2.5rem; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
 .building-icon.silhouette { filter: brightness(0) invert(0.55); }
 .building-name { grid-area: name; font-weight: 600; display: flex; flex-direction: column; line-height: 1.3; }
 .building-name small { font-weight: 400; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 /* Beside the store, for whoever is pointing at a building. */
-.building-card { position: fixed; z-index: 25; width: 300px; padding: 0.8rem 0.9rem; display: grid; gap: 0.6rem; background: var(--panel); border: 1px solid var(--tile); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); pointer-events: none; font-size: 0.85rem; animation: card-in 140ms ease-out; }
+.building-card { position: fixed; z-index: 25; width: 18.75rem; padding: 0.8rem 0.9rem; display: grid; gap: 0.6rem; background: var(--panel); border: 1px solid var(--tile); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); pointer-events: none; font-size: 0.85rem; animation: card-in 140ms ease-out; }
 @keyframes card-in { from { opacity: 0; transform: translateX(6px); } }
 .building-card header { display: flex; align-items: center; gap: 0.7rem; }
 .building-card header div { display: grid; }
-.building-card header .icon { width: 44px; height: 44px; }
+.building-card header .icon { width: 2.75rem; height: 2.75rem; }
 .building-card :is(small, dt) { color: var(--muted); }
 .building-card p { font-style: italic; }
 .building-card dl { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.8rem; margin: 0; }
@@ -320,7 +320,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .together { animation: star-call 1.6s infinite; }
 .plot-name { color: color-mix(in srgb, var(--tile) 75%, var(--text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plot-icons { display: flex; min-width: 0; overflow: hidden; }
-.plot-icons .icon { width: 24px; height: 24px; flex: 0 1 24px; min-width: 9px; overflow: visible; animation: plot-in 260ms ease-out; }
+.plot-icons .icon { width: 1.5rem; height: 1.5rem; flex: 0 1 1.5rem; min-width: 9px; overflow: visible; animation: plot-in 260ms ease-out; }
 .plot-count { font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes plot-in { from { transform: translateY(8px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -501,8 +501,8 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 /* Toasts and dialogs */
 .toasts { pointer-events: none; position: fixed; left: 1rem; bottom: 1rem; display: flex; flex-direction: column; gap: 0.4rem; z-index: 20; max-width: min(360px, calc(100vw - 2rem)); }
 .toast { padding: 0.5em 0.8em; border-radius: 8px; opacity: 0.96; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); animation: toast-in 200ms ease-out; }
-.toast.with-icon { display: grid; grid-template-columns: 44px 1fr; column-gap: 0.7rem; }
-.toast.with-icon .icon { width: 44px; height: 44px; grid-row: 1 / 3; align-self: center; }
+.toast.with-icon { display: grid; grid-template-columns: 2.75rem 1fr; column-gap: 0.7rem; }
+.toast.with-icon .icon { width: 2.75rem; height: 2.75rem; grid-row: 1 / 3; align-self: center; }
 .toast span { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .toast strong { color: var(--chapter); }
 .toast-echo { border-color: #f4c95d; }
@@ -510,9 +510,9 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 1rem; z-index: 30; }
-.modal { max-height: calc(100dvh - 2rem); overflow-y: auto; max-width: 440px; width: 100%; background: var(--panel); border: 1px solid var(--chapter); border-radius: var(--radius); padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.modal { max-height: calc(100dvh - 2rem); overflow-y: auto; max-width: 27.5rem; width: 100%; background: var(--panel); border: 1px solid var(--chapter); border-radius: var(--radius); padding: 1.2rem; display: flex; flex-direction: column; gap: 0.8rem; }
 .modal > button { align-self: flex-end; }
-.modal.story { max-width: 560px; }
+.modal.story { max-width: 35rem; }
 .modal.story > p { line-height: 1.6; }
 .modal.story h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 1.7rem; letter-spacing: 0.04em; text-align: center; }
 .modal.story > * { flex: none; }
@@ -672,3 +672,15 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .sitting .ticker { position: fixed; z-index: 3; left: 50%; bottom: calc(0.6rem + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 44rem); min-height: 0; padding: 0.4em 1em; border-radius: 8px; background: rgba(5, 6, 12, 0.5); color: var(--text); pointer-events: none; }
 .sitting .buffs { position: fixed; z-index: 3; top: 3.6rem; left: 1rem; }
 .sitting .toasts { position: fixed; left: 1rem; right: auto; bottom: 5.5rem; margin: 0; max-width: min(360px, calc(100vw - 2rem)); }
+
+/* A big monitor is read from further off. */
+@media (min-width: 1900px) and (min-height: 880px) {
+  :root { font-size: 115%; }
+  .large-text { font-size: 135%; }
+  .layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 450px; }
+}
+@media (min-width: 2500px) and (min-height: 1200px) {
+  :root { font-size: 135%; }
+  .large-text { font-size: 155%; }
+  .layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 530px; }
+}
