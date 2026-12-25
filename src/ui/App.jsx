@@ -337,7 +337,7 @@ export function App() {
   const setBuyMode = useCallback(mode => changeSettings({ buyMode: mode }), [changeSettings]);
   const toggleMusic = () => { changeSettings({ music: !settings.music }); startAmbient(); };
   useShortcuts({
-    ' ': () => digRef.current?.(),
+    ' ': repeat => digRef.current?.(false, repeat),
     f: () => { if (state.dig.seam) digRef.current?.(true); },
     g: () => { if (state.echo.active) catchTheEcho(); },
     h: () => { if (state.echo.active?.pair) catchTheEcho(1); },
@@ -375,7 +375,7 @@ export function App() {
             </p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
             {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>

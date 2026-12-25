@@ -14,6 +14,8 @@ const STILL = { x: 0, y: 0 };
 // How long the pointer rests before the view starts to wander, in seconds.
 const IDLE = 5;
 const CHAT_EVERY = 33000;
+// Between digs while the button or the key is held, for those who ask for it.
+const HOLD_EVERY = 200;
 const MAX_FLOATERS = 24;
 // Filling a large window is work: past this the scene is painted a little softer.
 const MAX_PIXELS = 2.8e6;
@@ -48,7 +50,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, onVoice, sitting, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, onVoice, sitting, hold, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -245,7 +247,21 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   }, [onDig, clickValue, showNumbers, lowPower]);
 
   // Lets a key press dig as if the center had been tapped.
-  useEffect(() => { digRef.current = aimed => dig(null, null, aimed); }, [digRef, dig]);
+  const heldRef = useRef({ at: 0 });
+  const digAgain = useRef(null);
+  useEffect(() => {
+    digAgain.current = (x, y) => {
+      if (!hold || performance.now() - heldRef.current.at < HOLD_EVERY - 10) return;
+      heldRef.current.at = performance.now();
+      dig(x, y);
+    };
+    digRef.current = (aimed, repeat) => (repeat ? digAgain.current(null, null) : dig(null, null, aimed));
+  }, [digRef, dig, hold]);
+  useEffect(() => {
+    if (!pressed || !hold) return undefined;
+    const timer = setInterval(() => digAgain.current(heldRef.current.x, heldRef.current.y), HOLD_EVERY);
+    return () => clearInterval(timer);
+  }, [pressed, hold]);
 
   const echo = state.echo.active;
   return (
@@ -265,14 +281,20 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
           if (e.button !== 0) return;
           e.preventDefault();
           setPressed(true);
+          heldRef.current = { x: e.clientX, y: e.clientY, at: performance.now() };
           dig(e.clientX, e.clientY);
           const rect = wrapRef.current.getBoundingClientRect();
           look(e.clientX - rect.left, e.clientY - rect.top);
         }}
+        onPointerMove={e => { heldRef.current.x = e.clientX; heldRef.current.y = e.clientY; }}
         onPointerUp={() => setPressed(false)}
         onPointerLeave={() => setPressed(false)}
+        onPointerCancel={() => setPressed(false)}
+        onContextMenu={e => { if (hold) e.preventDefault(); }}
         onKeyDown={e => {
-          if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); dig(); }
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (e.repeat) digAgain.current(); else dig();
         }}
         onClick={e => {
           // Pointer presses are handled on pointerdown; detail 0 means a

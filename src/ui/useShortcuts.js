@@ -21,7 +21,8 @@ export function useShortcuts(actions) {
   useEffect(() => { latest.current = actions; });
   useEffect(() => {
     const onKey = event => {
-      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      // Only digging may go on while its key is held, and only if asked to.
+      if ((event.repeat && event.key !== ' ') || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
       if (event.target.closest?.('input, textarea, [role="dialog"]') || document.querySelector('[role="dialog"]')) return;
       // Space and Enter still press whatever button has the focus.
       if (event.key === ' ' && event.target.closest?.('button')) return;
@@ -31,7 +32,7 @@ export function useShortcuts(actions) {
       const action = digit ? () => building((Number(digit) + 9) % 10) : keys[event.key.toLowerCase()];
       if (!action) return;
       event.preventDefault();
-      action();
+      action(event.repeat);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
