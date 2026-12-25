@@ -11,6 +11,8 @@ import { drawSight, sightAt } from './sights.js';
 import { dyson, interstellar, orbit, solar } from './space.js';
 
 const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: interstellar, 7: dyson, 8: galactic, 9: intergalactic, 10: multiverse };
+// How long something just built glows for, in seconds.
+const NEW_GLOW = 1.4;
 // Layers are painted a little larger than the view so they can slide.
 const BLEED = 1.035;
 
@@ -25,6 +27,8 @@ export function sceneCounts(state, era = state.era) {
 
 export function createSceneRenderer() {
   const layers = { back: null, front: null, key: '' };
+  // What the last repaint added, as light: the two paintings' difference.
+  const fresh = { canvas: null, at: -Infinity };
   const paint = (canvas, width, height, scale, draw) => {
     canvas ??= document.createElement('canvas');
     canvas.width = Math.ceil(width * BLEED); canvas.height = Math.ceil(height * BLEED);
@@ -40,7 +44,22 @@ export function createSceneRenderer() {
     const key = `${width}x${height}:${counts.era}`;
     const frontKey = `${key}:${counts.a}:${counts.b}:${counts.past}:${remnantsReady(counts.past, counts.era)}`;
     if (layers.key !== key) layers.back = paint(layers.back, width, height, scale, c => scene.back(c));
-    if (layers.frontKey !== frontKey) layers.front = paint(layers.front, width, height, scale, c => { scene.front(c, counts); drawRemnants(c, counts.past, counts.era); });
+    if (layers.frontKey !== frontKey) {
+      const grown = !calm && layers.key === key && counts.a + counts.b > layers.built;
+      if (grown) {
+        fresh.canvas ??= document.createElement('canvas');
+        fresh.canvas.width = layers.front.width; fresh.canvas.height = layers.front.height;
+        fresh.canvas.getContext('2d').drawImage(layers.front, 0, 0);
+      }
+      layers.front = paint(layers.front, width, height, scale, c => { scene.front(c, counts); drawRemnants(c, counts.past, counts.era); });
+      if (grown) {
+        const c = fresh.canvas.getContext('2d');
+        c.globalCompositeOperation = 'difference';
+        c.drawImage(layers.front, 0, 0);
+      }
+      fresh.at = grown ? t : -Infinity;
+      layers.built = counts.a + counts.b;
+    }
     layers.key = key; layers.frontKey = frontKey;
     const place = depth => [
       (width - layers.back.width) / 2 - pointer.x * width * (BLEED - 1) * depth,
@@ -53,6 +72,12 @@ export function createSceneRenderer() {
     drawSight(ctx, t, counts.era, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layers.front, ...place(0.9));
+    const age = (t - fresh.at) / NEW_GLOW;
+    if (age >= 0 && age < 1) {
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - age) ** 2;
+      ctx.drawImage(fresh.canvas, ...place(0.9));
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -96,6 +96,7 @@ export function Stats({ state }) {
           ['Achievements', `${Object.keys(state.achievements).length} of ${ACHIEVEMENTS.length}`],
           ['Relics found', `${Object.keys(state.relics).length} of ${RELICS.length} (digs ×${getRelicDigBonus(state).toFixed(2)})`],
           ['Glimmers caught', state.echoesCaught.toLocaleString('en-US')],
+          ['Passers-by noticed', `${Object.keys(state.sights).length} of ${Object.keys(ERA_NAMES).length}`],
           ['Vows kept', `${Object.keys(state.vows).length} of ${VOWS.length}`],
           ['Cycles', state.cycles.toLocaleString('en-US')],
           ['Highest era', `${state.highestEra} · ${ERA_NAMES[state.highestEra]}`],
