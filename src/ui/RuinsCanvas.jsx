@@ -71,7 +71,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
-  useEffect(() => { sceneRef.current = sceneCounts(state, era); cyclesRef.current = state.cycles; }, [era, state.buildings, state.vow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { sceneRef.current = sceneCounts(state, era); cyclesRef.current = state.cycles; }, [era, state.buildings, state.vow, state.roads]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { limit } = VOW_BY_ID[state.vow] ?? {};
   const left = limit ? Math.max(0, 1 - state.runTime / limit) : 1;

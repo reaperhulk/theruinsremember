@@ -9,6 +9,7 @@ import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
 import { drawFireworks, drawMidwinter, drawParcel, isMidwinter, isNewYear, midwinterOf, parcelAt } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
+import { drawRoadside } from './roadside.js';
 import { drawSight, sightAt } from './sights.js';
 import { VEILS, drawVowed } from './vowed.js';
 import { drawWeather } from './weather.js';
@@ -37,7 +38,7 @@ export function sceneCounts(state, era = state.era) {
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
   // Whoever is here at midwinter finds a parcel, and wears what was in it.
   const year = midwinterOf();
-  return { past, era, crew, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -70,7 +71,7 @@ export function createSceneRenderer() {
     // Cover the view: scale the logical space to fill it and crop the rest.
     const scale = Math.max(width / W, height / H) * BLEED;
     const key = `${width}x${height}:${counts.era}:${counts.light}`;
-    const frontKey = `${key}:${counts.a}:${counts.b}:${counts.past}:${remnantsReady(counts.past, counts.era)}`;
+    const frontKey = `${key}:${counts.a}:${counts.b}:${counts.past}:${counts.roadside}:${remnantsReady(counts.past, counts.era)}`;
     if (layers.key !== key) layers.back = paint(layers.back, width, height, scale, counts.light, c => scene.back(c));
     if (layers.frontKey !== frontKey) {
       const grown = !calm && layers.key === key && counts.a + counts.b > layers.built;
@@ -79,7 +80,7 @@ export function createSceneRenderer() {
         fresh.canvas.width = layers.front.width; fresh.canvas.height = layers.front.height;
         fresh.canvas.getContext('2d').drawImage(layers.front, 0, 0);
       }
-      layers.front = paint(layers.front, width, height, scale, counts.light, c => { scene.front(c, counts); drawRemnants(c, counts.past, counts.era); });
+      layers.front = paint(layers.front, width, height, scale, counts.light, c => { scene.front(c, counts); drawRemnants(c, counts.past, counts.era); drawRoadside(c, counts.roads, counts.era); });
       if (grown) {
         const c = fresh.canvas.getContext('2d');
         c.globalCompositeOperation = 'difference';
