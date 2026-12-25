@@ -164,6 +164,7 @@ export function Stats({ state }) {
           ['Relics found', `${Object.keys(state.relics).length} of ${RELICS.length} (digs ×${getRelicDigBonus(state).toFixed(2)})`],
           ['Glimmers caught', state.echoesCaught.toLocaleString('en-US')],
           ['Passers-by noticed', `${Object.keys(state.sights).length} of ${state.cycles ? SIGHT_COUNT : ERA_COUNT}`],
+          state.highestEra > 1 && ['Tunes learned', `${Object.keys(state.songs).length} of ${ERA_COUNT}`],
           state.cycles > 0 && ['Roads taken', `${Object.keys(state.walked).length} of ${Object.keys(ROADS).length}`],
           ['Vows kept', `${Object.keys(state.vows).length} of ${VOWS.length}`],
           ['Cycles', state.cycles.toLocaleString('en-US')],

@@ -13,7 +13,8 @@ import {
   getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRefused, playRelic, playPet, playSpeak, playStrike, playTrail,
   setBackground, setMuted, setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
-import { isMidwinter, midwinterOf } from './scenes/midwinter.js';
+import { midwinterOf } from './scenes/midwinter.js';
+import { festivalOf } from './scenes/seasons.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
 import { useStayAwake } from './useStayAwake.js';
 import { Settlement } from './Settlement.jsx';
@@ -51,7 +52,7 @@ function Ticker({ era, cycles, message, last, strata, voice }) {
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 700px)');
     const remnants = BUILDINGS.map(b => ({ owned: last?.buildings[b.id] || 0, plural: b.plural })).filter(b => b.owned > 1);
-    const found = { era, cycles, message, remnants, names: strata.filter(layer => layer.name).map(layer => layer.name), midwinter: isMidwinter() };
+    const found = { era, cycles, message, remnants, names: strata.filter(layer => layer.name).map(layer => layer.name), festival: festivalOf() };
     const fits = text => !recent.current.includes(text) && !(narrow.matches && text.length > TICKER_SHORT);
     const pick = () => {
       let next = pickDiscovery(found);

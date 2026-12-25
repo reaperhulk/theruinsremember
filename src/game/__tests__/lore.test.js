@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, LATER_VOICES, VOICES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, getSight, pickDiscovery, pickVoice } from '../lore.js';
+import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, LATER_VOICES, VOICES, MESSAGES, FESTIVAL_LINES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, getSight, pickDiscovery, pickVoice } from '../lore.js';
 import { CROSSROADS } from '../roads.js';
+import { festivalOf } from '../../ui/scenes/seasons.js';
 import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, SIGHT_COUNT, leaveMessage, noticeSight, turnCycle } from '../engine.js';
 import { parseSave, serializeSave } from '../save.js';
 
@@ -22,13 +23,25 @@ describe('the story', () => {
     expect([...all, ...Object.values(CYCLE_DISCOVERIES).flat()].filter(line => stale.test(line))).toEqual([]);
   });
 
+  it('has a festival for every season, on its own days, and something to say at each', () => {
+    const on = (month, day) => festivalOf(new Date(2027, month - 1, day, 12));
+    expect([on(3, 16), on(3, 17), on(3, 26), on(3, 27)]).toEqual([null, 'planting', 'planting', null]);
+    expect([on(6, 20), on(7, 1)]).toEqual(['midsummer', null]);
+    expect([on(10, 24), on(10, 31), on(11, 2), on(11, 3)]).toEqual([null, 'lanterns', 'lanterns', null]);
+    expect([on(12, 18), on(1, 3), on(1, 4)]).toEqual(['midwinter', 'midwinter', null]);
+    for (const [festival, lines] of Object.entries(FESTIVAL_LINES)) {
+      expect(lines.length).toBeGreaterThanOrEqual(5);
+      expect(lines).toContain(pickDiscovery({ era: 3, festival }, sequence(0.9, 0)));
+    }
+  });
+
   it('keeps personal lines for later cycles and carved messages for after the ending', () => {
     // A roll that would pick a personal line or a carved message.
     expect(Object.values(CYCLE_DISCOVERIES).flat()).not.toContain(pickDiscovery({ era: 3, cycles: 0 }, sequence(0.1, 0)));
     expect(CYCLE_DISCOVERIES[3]).toContain(pickDiscovery({ era: 3, cycles: 1 }, sequence(0.1, 0)));
     const carved = pickDiscovery({ era: 3, cycles: 2, message: 'guide' }, sequence(0.05, 0, 0));
     expect(carved).toBe(MESSAGE_DISCOVERIES[1].replace('{message}', MESSAGES.guide.text));
-    expect(pickDiscovery({ era: 3, midwinter: true }, sequence(0.9, 0))).toBe(MIDWINTER_LINES[0]);
+    expect(pickDiscovery({ era: 3, festival: 'midwinter' }, sequence(0.9, 0))).toBe(MIDWINTER_LINES[0]);
     expect(MIDWINTER_LINES).not.toContain(pickDiscovery({ era: 3 }, sequence(0.9, 0, 0)));
     expect(pickDiscovery({ era: 5, cycles: 1 }, sequence(0.6, 0))).toBe(DISCOVERIES[5][0]);
   });

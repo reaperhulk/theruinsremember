@@ -13,6 +13,7 @@ import { drawFireworks, drawMidwinter, drawParcel, isMidwinter, isNewYear, midwi
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawRoadside } from './roadside.js';
 import { drawStones, stoneAt } from './stones.js';
+import { FESTIVALS, festivalOf } from './seasons.js';
 import { drawSight, sightAt } from './sights.js';
 import { VEILS, drawVowed } from './vowed.js';
 import { drawWeather } from './weather.js';
@@ -46,7 +47,7 @@ export function sceneCounts(state, era = state.era) {
 
 export function createSceneRenderer() {
   const layers = { back: null, front: null, key: '' };
-  const midwinter = isMidwinter(), newYear = isNewYear();
+  const midwinter = isMidwinter(), newYear = isNewYear(), drawFestival = FESTIVALS[festivalOf()];
   // What the last repaint added, as light: the two paintings' difference.
   const fresh = { canvas: null, at: -Infinity };
   let shape = null;
@@ -117,6 +118,7 @@ export function createSceneRenderer() {
     const vowed = () => drawVowed(ctx, t, counts.vow, crewAt(t, counts, calm), doing.left, calm);
     // What lies on the ground goes under people's feet.
     if (counts.vow && !VEILS.has(counts.vow)) vowed();
+    drawFestival?.(ctx, t, counts.era, calm);
     drawAnimal(ctx, 'cat', t, counts, doing, calm);
     drawCrew(ctx, t, counts, doing, calm);
     if (counts.parcel) drawParcel(ctx, t, calm);

@@ -703,6 +703,32 @@ export const MIDWINTER_LINES = [
   'There is one more place at the table than there are people. It is like that every year.',
 ];
 
+// The smaller festivals, one for each of the other seasons.
+export const FESTIVAL_LINES = {
+  midwinter: MIDWINTER_LINES,
+  planting: [
+    'Everybody plants something this week. The seeds were already in everybody’s pockets.',
+    'There are flowers around the ring, in rows. Nobody planted them in rows.',
+    'The first bed of the year is left empty, for whoever comes next.',
+    'A packet of seeds from the old storeroom, marked: later. It has been later for a while.',
+    'Someone has put a flower behind the ear of every statue. Some of the statues look pleased.',
+  ],
+  midsummer: [
+    'It is the longest day. They eat outside, and save the end of every loaf for the ruins.',
+    'The garland goes up between the old columns. It is the same length every year, and nobody measures.',
+    'Small lights come out to look at the flowers. They have never been any trouble.',
+    'Nobody goes to bed tonight. By morning there are more songs than there were.',
+    'The children are allowed to dig where they like today. They found a very good spoon.',
+  ],
+  lanterns: [
+    'A lantern for everyone who was here before. They ran out of gourds, and then of field.',
+    'They carve the faces from memory. Nobody can say whose.',
+    'One of the lanterns has your face. It is not a bad likeness, for a vegetable.',
+    'Tonight the door of every house is left open a little, in case.',
+    'By morning somebody has blown all the candles out, very carefully, one by one.',
+  ],
+};
+
 // What happened while nobody was watching.
 export const AWAY_LINES = [
   'The crews kept your fire lit. Nobody remembers who first told them to.',
@@ -777,10 +803,10 @@ export const NAME_LINES = [
   'A doorstep says {name}, worn almost smooth. People have been reading it with their feet.',
 ];
 
-export function pickDiscovery({ era, cycles = 0, message = null, remnants = [], names = [], midwinter = false }, rng = Math.random) {
+export function pickDiscovery({ era, cycles = 0, message = null, remnants = [], names = [], festival = null }, rng = Math.random) {
   const pick = lines => lines[Math.floor(rng() * lines.length)];
   const roll = rng();
-  if (midwinter && roll > 0.85) return pick(MIDWINTER_LINES);
+  if (festival && roll > 0.85) return pick(FESTIVAL_LINES[festival]);
   const carved = Object.entries(MESSAGE_DISCOVERIES).filter(([e]) => Number(e) <= era);
   if (message && MESSAGES[message] && carved.length && roll < 0.15) {
     return pick(carved)[1].replace('{message}', MESSAGES[message].text);

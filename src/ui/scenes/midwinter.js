@@ -46,10 +46,8 @@ export function drawFireworks(ctx, t) {
 
 const LAMPS = ['#ffd27a', '#ff9a6a', '#fff0c8', '#9fd8c8'];
 // Column tops, how far the string sags between them, and how many lamps it holds.
-const STRINGS = [[47, 92, 66, 111, 7, 3], [47, 90, 216, 96, 26, 13], [216, 97, 236, 125, 5, 3]];
+export const STRINGS = [[47, 92, 66, 111, 7, 3], [47, 90, 216, 96, 26, 13], [216, 97, 236, 125, 5, 3]];
 const SNOWY = { 1: 70, 2: 50, 10: 60 };
-// The bridge between galaxies has no columns to hang anything on.
-const BARE = 9;
 
 // Something wrapped, left by the ring until somebody opens it.
 const PARCEL = { x: 113, y: 174 };
@@ -70,22 +68,21 @@ export function drawParcel(ctx, t, calm) {
   ctx.restore();
 }
 
-const at = ([x1, y1, x2, y2, sag], u) => [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u)];
+// The place a fraction `u` of the way along a string.
+export const onString = ([x1, y1, x2, y2, sag], u) => [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u)];
 
 export function drawMidwinter(ctx, t, era, calm) {
-  if (era !== BARE) {
-    let n = 0;
-    for (const string of STRINGS) {
-      const points = [];
-      for (let i = 0; i <= 24; i++) points.push(at(string, i / 24));
-      line(ctx, points, 'rgba(14,12,20,0.8)', 0.45);
-      for (let i = 1; i <= string[5]; i++, n++) {
-        const [x, y] = at(string, i / (string[5] + 1));
-        const color = LAMPS[n % LAMPS.length];
-        const lit = calm ? 0.85 : 0.72 + 0.28 * Math.sin(t * (0.7 + (n % 3) * 0.25) + n * 1.9);
-        glow(ctx, x, y + 1.4, 7, color, 0.55 * lit);
-        disc(ctx, x, y + 1.3, 1.05, color);
-      }
+  let n = 0;
+  for (const string of STRINGS) {
+    const points = [];
+    for (let i = 0; i <= 24; i++) points.push(onString(string, i / 24));
+    line(ctx, points, 'rgba(14,12,20,0.8)', 0.45);
+    for (let i = 1; i <= string[5]; i++, n++) {
+      const [x, y] = onString(string, i / (string[5] + 1));
+      const color = LAMPS[n % LAMPS.length];
+      const lit = calm ? 0.85 : 0.72 + 0.28 * Math.sin(t * (0.7 + (n % 3) * 0.25) + n * 1.9);
+      glow(ctx, x, y + 1.4, 7, color, 0.55 * lit);
+      disc(ctx, x, y + 1.3, 1.05, color);
     }
   }
   const flakes = SNOWY[era];

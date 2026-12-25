@@ -40,6 +40,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Talk to people.** Point at anyone around the ring and they say something. An old woman comes by every few minutes; point at her and she tells you what she would build next. Look up, too: things pass behind the ruins, and stranger ones once you have been here before.
 - **Pet the dog.** It does its rounds in front of the ring, and digs when you do. There is a cat as well, asleep in the ring, which may allow it.
 - **Play the old stones.** The four broken columns around the ring sound when they are struck. Strike one and wait: the place plays its own short tune. Play it back, with taps or with E, R, T and Y, and it is yours for good. Every era has a different one.
+- **Come back for the festivals.** Lamps, bells and a parcel at midwinter, flowers in March, garlands in June, and carved lanterns at the end of October.
 - **Sit a while.** The ruins can fill the window, with their weather, their music and nothing to do, or wander through every age you have reached. Press Z, or use the button in the Chronicle.
 - **Achievements.** 191 of them, each worth +1% production.
 
