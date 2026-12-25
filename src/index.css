@@ -572,7 +572,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .upgrade-grid > * { flex: none; width: 46px; }
   .building:not(.affordable) .building-story { display: none; }
   .upgrade-detail { min-height: 0; }
-  .upgrade-detail.empty:not(.teaching) { display: none; }
+  .upgrade-detail.idle { display: none; }
   /* One notice at a time: more would cover the store. */
   .toast:not(:last-child) { display: none; }
   .toast-achievement { flex-direction: row; gap: 0.6em; }

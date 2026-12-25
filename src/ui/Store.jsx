@@ -42,7 +42,10 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
     [buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows]);
   const affordableCount = available.filter(u => getUpgradeCost(state, u.id) <= state.salvage).length;
   const shown = showAll ? available : available.slice(0, TILES_SHOWN);
-  const focus = available.find(u => u.id === selected) || null;
+  // With nothing chosen, players who know how this works see the cheapest one.
+  const taught = Object.keys(upgrades).length >= 3;
+  const chosen = available.find(u => u.id === selected);
+  const focus = chosen || (taught && available[0]) || null;
   const focusCost = focus ? getUpgradeCost(state, focus.id) : 0;
   const wait = focus && timeToAfford(focusCost, state, sps);
   return (
@@ -84,7 +87,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
               </button>
             )}
           </div>
-          <div className={`upgrade-detail${focus ? '' : ' empty'}${Object.keys(upgrades).length < 3 ? ' teaching' : ''}`} aria-live="polite">
+          <div className={`upgrade-detail${chosen || !taught ? '' : ' idle'}`} aria-live={chosen ? 'polite' : 'off'}>
             {focus ? (
               <>
                 <span className="detail-head">
