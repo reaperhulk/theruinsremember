@@ -43,6 +43,38 @@ function Production({ state }) {
   );
 }
 
+// The climb through the eras, this cycle over the last. A line steps up as an
+// era begins and runs on until the next, or until now. The table below it has
+// the same numbers.
+const RACE = { w: 340, h: 150, left: 16, right: 8, top: 8, bottom: 18 };
+function Race({ state }) {
+  const { last, runTime, eraTimes } = state;
+  if (!last || !Object.keys(last.eraTimes).length) return null;
+  const top = Math.max(2, state.era, ...Object.keys(last.eraTimes).map(Number));
+  const span = Math.max(60, runTime, last.time);
+  const x = time => RACE.left + Math.min(1, time / span) * (RACE.w - RACE.left - RACE.right);
+  const y = era => RACE.h - RACE.bottom - (era - 1) / (top - 1) * (RACE.h - RACE.top - RACE.bottom);
+  const climb = (times, end) => Object.entries(times).map(([era, time]) => [Number(era), time]).filter(([, time]) => time <= end).sort((a, b) => a[0] - b[0])
+    .reduce((path, [era, time]) => `${path}H${x(time).toFixed(1)}V${y(era).toFixed(1)}`, `M${x(0)} ${y(1)}`) + `H${x(end).toFixed(1)}`;
+  const eras = Array.from({ length: top }, (_, i) => i + 1);
+  return (
+    <figure className="race" style={{ '--chapter': CHAPTERS[state.era].color }}>
+      <svg viewBox={`0 0 ${RACE.w} ${RACE.h}`} role="img" aria-label={`This cycle is in era ${state.era} after ${formatTime(runTime)}. The last one reached era ${top} in ${formatTime(last.time)}. The table below has every era.`}>
+        {eras.map(era => <g key={era}><line className="grid" x1={RACE.left} x2={RACE.w - RACE.right} y1={y(era)} y2={y(era)} /><text x={RACE.left - 5} y={y(era) + 3} textAnchor="end">{era}</text></g>)}
+        <text x={RACE.left} y={RACE.h - 4}>0</text>
+        <text x={RACE.w - RACE.right} y={RACE.h - 4} textAnchor="end">{formatTime(span)}</text>
+        <path className="then" d={climb(last.eraTimes, last.time)} />
+        <path className="now" d={climb(eraTimes, runTime)} />
+        <circle className="now" cx={x(runTime)} cy={y(state.era)} r="4" />
+        {[[last.eraTimes, 'Last cycle'], [eraTimes, 'This cycle']].map(([times, name]) => Object.entries(times).map(([era, time]) => (
+          <circle key={name + era} className="hit" cx={x(time)} cy={y(Number(era))} r="9"><title>{`${name}: ${ERA_NAMES[era]} at ${formatTime(time)}`}</title></circle>
+        )))}
+      </svg>
+      <figcaption><i className="now" /> This cycle <i /> Last cycle</figcaption>
+    </figure>
+  );
+}
+
 // How this cycle is going against the last one, era by era.
 function Pace({ state }) {
   const { eraTimes, last } = state;
@@ -52,6 +84,7 @@ function Pace({ state }) {
   return (
     <section>
       <h3>When each era began</h3>
+      <Race state={state} />
       <table className="pace">
         <thead><tr><th scope="col">Era</th><th scope="col">This cycle</th>{last && <th scope="col">Last cycle</th>}</tr></thead>
         <tbody>

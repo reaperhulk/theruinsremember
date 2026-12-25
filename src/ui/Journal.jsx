@@ -93,6 +93,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
   const nextEra = state.era < ERA_COUNT ? state.era + 1 : null;
   const target = nextEra ? ERA_THRESHOLDS[nextEra] : null;
   const progress = target ? Math.min(1, Math.log10(1 + state.runEarned) / Math.log10(1 + target)) : 1;
+  const before = state.last?.eraTimes[nextEra];
   const eraWait = target ? Math.max(0, target - state.runEarned) / getSps(state) : 0;
   const chapter = CHAPTERS[page];
   return (
@@ -124,7 +125,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
             <div className="bar" role="progressbar" aria-label={`Progress to ${ERA_NAMES[nextEra]}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
               <span style={{ width: `${progress * 100}%` }} />
             </div>
-            <small>{ERA_NAMES[nextEra]} is revealed after {formatAmount(target)} salvage this cycle ({formatAmount(state.runEarned)} so far){eraWait < 86400 ? `, in ${formatTime(Math.ceil(eraWait))} at this rate` : ''}.</small>
+            <small>{ERA_NAMES[nextEra]} is revealed after {formatAmount(target)} salvage this cycle ({formatAmount(state.runEarned)} so far){eraWait < 86400 ? `, in ${formatTime(Math.ceil(eraWait))} at this rate` : ''}.{before >= 60 ? ` Last cycle that took ${formatTime(before)}. This one is ${formatTime(state.runTime)} old.` : ''}</small>
           </div>
         ) : <small>{state.message ? stillKept(state) : 'Build the Echo of Yourself to choose what the ruins will say.'}</small>}
         {state.highestEra > 1 && (

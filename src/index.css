@@ -415,6 +415,18 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .pips i.on { background: var(--tile); }
 .production li { display: grid; grid-template-columns: 24px 8.5rem 1fr 3.2rem; align-items: center; gap: 0.5rem; }
+/* The climb through the eras, over the table of the same. */
+.race { margin: 0 0 0.6rem; }
+.race svg { display: block; width: 100%; height: auto; }
+.race text { fill: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
+.race .grid { stroke: rgba(255, 255, 255, 0.07); }
+.race path { fill: none; stroke: #7f859b; stroke-width: 2; stroke-linejoin: round; }
+.race path.now { stroke: var(--chapter); }
+.race circle.now { fill: var(--chapter); stroke: var(--panel); stroke-width: 2; }
+.race .hit { fill: transparent; }
+.race figcaption { font-size: 0.8rem; color: var(--muted); }
+.race i { display: inline-block; width: 1.1em; height: 2px; margin: 0 0.25em 0.25em 0.7em; background: #7f859b; }
+.race i.now { margin-left: 0; background: var(--chapter); }
 .pace { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .pace th, .pace td { padding: 0.25em 0.3em; text-align: right; font-weight: 400; border-bottom: 1px solid var(--line); }
 .pace th:first-child { text-align: left; }
