@@ -13,6 +13,9 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `lore.js` — chapters and ruins-ticker text for every era
 - `src/ui/` — React components, the canvas era scenes (`scenes/`), music and sound.
   - `iconArt.js`, `relicArt.js` — SVG drawings on a 32×32 grid, tinted by era. Classes name tones, not colors.
+  - `scenes/` — one scene per era: `back` and `front` layers painted once (repainted when building counts change) and
+    `live` parts drawn every frame. `kit.js` has the shared brushes and the ring of ruins every era keeps. Draw static
+    detail in a layer, never in `live`.
   - `relicDig.js` — the crusted relic drawn over every scene
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
 - `scripts/pacing.mjs` + `scripts/sim/` — persona simulator, pacing contract, before/after impact.

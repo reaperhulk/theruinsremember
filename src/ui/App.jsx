@@ -48,6 +48,20 @@ function Ticker({ era, cycles, message }) {
   return <p className="ticker" aria-live="off">{line}</p>;
 }
 
+// A new era, announced across the ruins themselves.
+function ChapterCard({ era, onDone }) {
+  const done = useRef(onDone);
+  useEffect(() => { const timer = setTimeout(() => done.current(), 7000); return () => clearTimeout(timer); }, []);
+  const chapter = CHAPTERS[era];
+  return (
+    <div className="chapter-card" role="status">
+      <small>Era {era}</small>
+      <strong>{ERA_NAMES[era]}</strong>
+      <span>{chapter.title}. {chapter.discovery}</span>
+    </div>
+  );
+}
+
 function Buffs({ buffs }) {
   if (!buffs.length) return null;
   return (
@@ -154,6 +168,7 @@ export function App() {
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
   const [story, setStory] = useState(null);
+  const [chapterCard, setChapterCard] = useState(null);
   const [endingDeferred, setEndingDeferred] = useState(false);
   const seenLog = useRef(state.log.length ? state.log[state.log.length - 1] : null);
   const musicStatus = useSyncExternalStore(subscribeMusic, getMusicStatus);
@@ -180,8 +195,7 @@ export function App() {
     seenLog.current = log[log.length - 1] || null;
     for (const entry of fresh) {
       if (entry.kind === 'era') {
-        const chapter = CHAPTERS[entry.era];
-        toast('era', `Era ${entry.era}: ${ERA_NAMES[entry.era]}`, `${chapter.title}. ${chapter.discovery}`);
+        setChapterCard({ era: entry.era, id: ++toastId.current });
         playEra(entry.era);
       } else if (entry.kind === 'discovery') {
         const discovery = UPGRADE_BY_ID[entry.id];
@@ -191,7 +205,8 @@ export function App() {
         const relic = RELIC_BY_ID[entry.id];
         toast('relic', `Relic found: ${relic.name}`, relic.text, { icon: relic.id, era: relic.era });
       } else if (entry.kind === 'cycle' && entry.cycle === 1) {
-        setStory('firstCycle');
+        // Let the old world finish falling before the words arrive.
+        setTimeout(() => setStory('firstCycle'), 2300);
       } else if (entry.kind === 'achievement') {
         toast('achievement', 'Achievement', ACHIEVEMENT_BY_ID[entry.id]?.name);
         playAchievement(state.era);
@@ -255,7 +270,7 @@ export function App() {
   }, [update]);
   const onBuyUpgrade = useCallback(id => { update(s => { playImprove(s.era); return buyUpgrade(s, id); }); }, [update]);
   const onBuyAll = useCallback(() => { update(s => { playImprove(s.era); return buyAffordableUpgrades(s); }); }, [update]);
-  const onTurn = useCallback(() => { update(turnCycle); playCycle(); game.save(); }, [update, game]);
+  const onTurn = useCallback(() => { update(turnCycle); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
   const onBuyMemory = useCallback(id => { update(s => { playImprove(s.era); return buyMemoryUpgrade(s, id); }); }, [update]);
 
   const musicTheme = SCORE[state.era]?.name;
@@ -275,7 +290,9 @@ export function App() {
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
             <p className="rate">{formatNumber(sps)} per second · {formatNumber(clickValue)} per dig</p>
           </div>
-          <RuinsCanvas state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower} />
+          <RuinsCanvas state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
+            {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} onDone={() => setChapterCard(null)} />}
+          </RuinsCanvas>
           <Buffs buffs={state.buffs} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} />
           <Settlement buildings={state.buildings} />

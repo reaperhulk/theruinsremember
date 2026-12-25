@@ -1,42 +1,28 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { setParallax } from './scenes/shared.js';
-import { drawEra1 } from './scenes/planetfall.js';
-import { drawEra2 } from './scenes/industry.js';
-import { drawDigitalAge } from './scenes/digital.js';
-import { drawEra3 } from './scenes/orbit.js';
-import { drawEra4 } from './scenes/solar.js';
-import { drawEra5 } from './scenes/interstellar.js';
-import { drawDysonEra } from './scenes/dyson.js';
-import { drawEra6 } from './scenes/galactic.js';
-import { drawIntergalactic } from './scenes/intergalactic.js';
-import { drawMultiverse } from './scenes/multiverse.js';
 import { getRelicDigs } from '../game/engine.js';
 import { createDigSite, drawDigSite, hitDigSite, updateDigSite } from './relicDig.js';
-import { sceneState } from './sceneState.js';
+import { CHAPTERS } from '../game/lore.js';
+import { createPassage } from './scenes/passage.js';
+import { createSceneRenderer, sceneCounts } from './scenes/index.js';
 import { formatNumber } from './format.js';
 
-// Scenes draw in a fixed logical space scaled to the element's real pixels.
-const LOGICAL_W = 280;
-const LOGICAL_H = 180;
-const SCENES = {
-  1: drawEra1, 2: drawEra2, 3: drawDigitalAge, 4: drawEra3, 5: drawEra4,
-  6: drawEra5, 7: drawDysonEra, 8: drawEra6, 9: drawIntergalactic, 10: drawMultiverse,
-};
+const STILL = { x: 0, y: 0 };
 const MAX_FLOATERS = 24;
 
-export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
+export function RuinsCanvas({ children, state, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
-  const sceneRef = useRef(sceneState(state));
+  const sceneRef = useRef(sceneCounts(state));
   const pointerRef = useRef({ x: 0, y: 0 });
   const burstsRef = useRef([]);
   const siteRef = useRef(createDigSite());
   const calmRef = useRef(false);
+  const cyclesRef = useRef(state.cycles);
   const [floaters, setFloaters] = useState([]);
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
-  useEffect(() => { sceneRef.current = sceneState(state); }, [state.era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { sceneRef.current = sceneCounts(state); cyclesRef.current = state.cycles; }, [state.era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const finds = Object.values(state.relics).reduce((sum, n) => sum + n, 0);
@@ -74,27 +60,28 @@ export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho
     if (!ctx) return undefined;
     let raf;
     let last = 0;
-    const interval = lowPower ? 100 : 33;
+    const interval = lowPower ? 100 : 0;
+    const drawScene = createSceneRenderer();
+    const passage = createPassage();
+    let shown = sceneRef.current;
+    let cycle = cyclesRef.current;
     const frame = now => {
       raf = requestAnimationFrame(frame);
       if (now - last < interval || document.hidden) return;
       last = now;
       const t = now / 1000;
       const scene = sceneRef.current;
-      // Cover the element: scale the logical scene to fill it, cropping the overflow.
-      const scale = Math.max(canvas.width / LOGICAL_W, canvas.height / LOGICAL_H);
-      const offsetX = (canvas.width - LOGICAL_W * scale) / 2;
-      const offsetY = (canvas.height - LOGICAL_H * scale) / 2;
-      ctx.setTransform(scale, 0, 0, scale, offsetX, offsetY);
-      setParallax(pointerRef.current.x, pointerRef.current.y);
-      try { (SCENES[scene.era] || drawEra1)(ctx, LOGICAL_W, LOGICAL_H, t, scene); } catch { /* a scene glitch must never stop the game */ }
+      if (scene.era !== shown.era && canvas.width > 1 && !calmRef.current) passage.begin(canvas, t, cyclesRef.current !== cycle);
+      shown = scene; cycle = cyclesRef.current;
+      try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       const vignette = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * 0.2, canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.7);
       vignette.addColorStop(0, 'rgba(0,0,0,0)');
-      vignette.addColorStop(1, 'rgba(0,0,0,0.45)');
+      vignette.addColorStop(1, 'rgba(0,0,0,0.38)');
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });
+      passage.draw(ctx, canvas.width, canvas.height, t, CHAPTERS[scene.era].color);
       // Dust kicked up by digging.
       const bursts = burstsRef.current;
       for (let i = bursts.length - 1; i >= 0; i--) {
@@ -171,6 +158,7 @@ export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho
       {floaters.map(f => (
         <span key={f.id} className={`floater${f.big ? ' floater-big' : ''}`} style={{ left: f.x, top: f.y }} aria-hidden="true">{f.text}</span>
       ))}
+      {children}
       {echo && (
         <button type="button" className="echo-orb" style={{ left: `${echo.x * 100}%`, top: `${echo.y * 100}%` }}
           aria-label="Catch the glimmer" onClick={onCatchEcho}>

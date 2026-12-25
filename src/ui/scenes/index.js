@@ -1,0 +1,56 @@
+// Each scene is { cap, back, front, live }: two layers painted once whenever
+// what they show changes, and the moving parts drawn over them every frame.
+// They are given how many of the era's two buildings you own (a and b), up to
+// the most the scene has room for.
+import { BUILDINGS } from '../../game/data.js';
+import { H, W } from './kit.js';
+import { galactic, intergalactic, multiverse } from './beyond.js';
+import { digital, industry, planetfall } from './ground.js';
+import { dyson, interstellar, orbit, solar } from './space.js';
+
+const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: interstellar, 7: dyson, 8: galactic, 9: intergalactic, 10: multiverse };
+// Layers are painted a little larger than the view so they can slide.
+const BLEED = 1.035;
+
+export function sceneCounts(state) {
+  const [first, second] = BUILDINGS.filter(b => b.era === state.era);
+  const cap = SCENES[state.era].cap;
+  return { era: state.era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+}
+
+export function createSceneRenderer() {
+  const layers = { back: null, front: null, key: '' };
+  const paint = (canvas, width, height, scale, draw) => {
+    canvas ??= document.createElement('canvas');
+    canvas.width = Math.ceil(width * BLEED); canvas.height = Math.ceil(height * BLEED);
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2);
+    draw(ctx);
+    return canvas;
+  };
+  return function drawScene(ctx, width, height, t, counts, pointer) {
+    const scene = SCENES[counts.era];
+    // Cover the view: scale the logical space to fill it and crop the rest.
+    const scale = Math.max(width / W, height / H) * BLEED;
+    const key = `${width}x${height}:${counts.era}`;
+    const frontKey = `${key}:${counts.a}:${counts.b}`;
+    if (layers.key !== key) layers.back = paint(layers.back, width, height, scale, c => scene.back(c));
+    if (layers.frontKey !== frontKey) layers.front = paint(layers.front, width, height, scale, c => scene.front(c, counts));
+    layers.key = key; layers.frontKey = frontKey;
+    const place = depth => [
+      (width - layers.back.width) / 2 - pointer.x * width * (BLEED - 1) * depth,
+      (height - layers.back.height) / 2 - pointer.y * height * (BLEED - 1) * depth,
+    ];
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(layers.back, ...place(0.25));
+    if (scene.liveBack) { live(ctx, width, height, scale, place(0.25), layers.back); scene.liveBack(ctx, t, counts); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+    ctx.drawImage(layers.front, ...place(0.9));
+    live(ctx, width, height, scale, place(0.9), layers.front);
+    scene.live(ctx, t, counts);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  };
+}
+
+function live(ctx, width, height, scale, [x, y], layer) {
+  ctx.setTransform(scale, 0, 0, scale, x + (layer.width - W * scale) / 2, y + (layer.height - H * scale) / 2);
+}

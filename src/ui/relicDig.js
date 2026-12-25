@@ -4,7 +4,7 @@
 import { CHAPTERS } from '../game/lore.js';
 import { RELIC_BY_ID } from '../game/relics.js';
 import { RELIC_ART } from './relicArt.js';
-import { seededRandom } from './scenes/shared.js';
+import { seeded } from './scenes/kit.js';
 
 const FREE_TIME = 1.3;
 const FALL_TIME = 0.7;
@@ -34,8 +34,7 @@ function relicImage(id) {
 const crusts = new Map();
 function crust(seed) {
   if (crusts.has(seed)) return crusts.get(seed);
-  const rng = seededRandom(seed * 7919 + 13);
-  for (let i = 0; i < 4; i++) rng();
+  const rng = seeded(seed + 13);
   const ring = (count, radius, wobble) => Array.from({ length: count }, (_, i) => {
     const angle = (i + (rng() - 0.5) * 0.45) / count * Math.PI * 2;
     const r = radius + (rng() - 0.5) * wobble;
@@ -75,7 +74,7 @@ function drawPiece(ctx, piece, tone, glow, alpha = 1) {
   ctx.fillStyle = rgb(mix(tone.dark, tone.light, shade));
   ctx.fill();
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 0.035;
+  ctx.lineWidth = 0.024;
   ctx.strokeStyle = glow > 0 ? rgb(mix(tone.crack, '#fff0c0', glow), 0.6 + glow * 0.4) : rgb(channels(tone.crack));
   ctx.stroke();
   ctx.fillStyle = rgb(channels(tone.dark), 0.55);
@@ -119,7 +118,7 @@ export function hitDigSite(site, now, direction) {
 
 export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
   if (!site.relic) return;
-  const radius = Math.min(h * 0.185, w * 0.16);
+  const radius = Math.min(h * 0.175, w * 0.155);
   const x = w / 2;
   const y = h * 0.635;
   const chapter = CHAPTERS[era].color;
