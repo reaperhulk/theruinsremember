@@ -13,13 +13,15 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `vows.js` — optional cycles lived under a rule, each kept once for a permanent reward
   - `lore.js` — chapters and ruins-ticker text for every era
 - `src/ui/` — React components, the canvas era scenes (`scenes/`), music and sound.
-  - `iconArt.js`, `relicArt.js` — SVG drawings on a 32×32 grid, tinted by era. Classes name tones, not colors.
+  - `iconArt.js`, `relicArt.js`, `vowArt.js` — SVG drawings on a 32×32 grid, tinted by era. Classes name tones, not colors.
   - `scenes/` — one scene per era: `back` and `front` layers painted once (repainted when building counts change) and
     `live` parts drawn every frame. `kit.js` has the shared brushes and the ring of ruins every era keeps. Draw static
-    detail in a layer, never in `live`.
+    detail in a layer, never in `live`. `moods.js` paints glimmer effects over any scene.
+  - `StoryArt.jsx` — the pictures at the head of the three big story moments; `Lessons.jsx` — the constellation
   - `relicDig.js` — the crusted relic drawn over every scene
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
   - `ambience.js` — each era's place sounds; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`
+    and retells its theme on every 32-bar pass. Every pitched note stays in the chord under it (a unit test checks this).
   - `settings.js`, `useShortcuts.js` — device settings and keyboard shortcuts (listed in Options)
 - `public/sw.js` — offline play: the page from the network first, its hashed files from the cache. Production builds only.
 - `scripts/pacing.mjs` + `scripts/sim/` — persona simulator, pacing contract, before/after impact.
