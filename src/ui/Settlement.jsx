@@ -14,7 +14,7 @@ const Row = memo(function Row({ building, owned, most, together }) {
     <li className={`plot era-${building.era}${together ? ' together' : ''}`} title={`${owned} ${owned === 1 ? building.name : building.plural} · ${ERA_NAMES[building.era]}`}>
       <span className="plot-name">{owned === 1 ? building.name : building.plural}</span>
       <span className="plot-icons" aria-hidden="true" style={{ '--n': Math.max(2, icons) }}>
-        {Array.from({ length: icons }, (_, i) => <Icon key={i} id={building.id} />)}
+        {Array.from({ length: icons }, (_, i) => <Icon key={i} id={building.id} place={i} />)}
       </span>
       <span className="plot-count">{owned}</span>
     </li>

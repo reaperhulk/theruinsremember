@@ -323,9 +323,14 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 }
 .together { animation: star-call 1.6s infinite; }
 .plot-name { color: color-mix(in srgb, var(--tile) 75%, var(--text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plot-icons { display: flex; min-width: 0; overflow: hidden; }
+.plot-icons { display: flex; min-width: 0; overflow: clip visible; }
 .plot-icons .icon { width: 1.5rem; height: 1.5rem; flex: none; margin-right: min(0px, (100% - var(--n) * 1.5rem) / (var(--n) - 1)); overflow: visible; animation: plot-in 260ms ease-out; }
 .plot-icons .icon:last-child { margin-right: 0; }
+/* Point at a row and a wave runs through it. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .plot:hover .icon { animation: plot-in 260ms ease-out, plot-wave 1.2s ease-in-out calc(var(--i) * 45ms) infinite; }
+}
+@keyframes plot-wave { 0%, 40%, 100% { translate: 0; } 18% { translate: 0 -4px; } }
 .plot-count { font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes plot-in { from { transform: translateY(8px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
