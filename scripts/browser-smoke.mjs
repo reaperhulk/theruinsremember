@@ -535,6 +535,35 @@ async function translated() {
   await s.close();
 }
 
+// Android's Back closes what is open, one thing at a time, and only then leaves the game.
+async function back() {
+  const s = await session('back', { width: 390, height: 844, isMobile: true, hasTouch: true }, () => {
+    const Real = window.CloseWatcher;
+    window.__watchers = new Set();
+    window.CloseWatcher = class extends Real {
+      constructor() { super(); window.__watchers.add(this); }
+      destroy() { window.__watchers.delete(this); super.destroy(); }
+    };
+  });
+  const { page } = s;
+  const press = () => page.evaluate(() => { const top = [...window.__watchers].at(-1); if (!top) return false; window.__watchers.delete(top); top.requestClose(); return true; });
+  const tap = async selector => { await page.waitForSelector(selector); await page.tap(selector); };
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, cycles: 2, era: 3, highestEra: 3 })));
+  check(!(await press()), 'back: something would close with nothing open');
+  await tap('.mobile-nav button:last-child');
+  await page.waitForSelector('.show-journal');
+  await tap('.signpost');
+  await page.waitForSelector('.crossroads');
+  await press();
+  await page.waitForFunction(() => !document.querySelector('.crossroads'), { timeout: 2000 }).catch(() => failures.push('back: the dialog stayed open'));
+  check(await page.$('.show-journal'), 'back: more than the dialog closed');
+  await press();
+  await page.waitForSelector('.show-store', { timeout: 2000 }).catch(() => failures.push('back: the journal stayed open'));
+  check(!(await press()), 'back: something is still waiting to be closed');
+  check(s.errors.length === 0, `back: console errors: ${s.errors.join(' | ')}`);
+  await s.close();
+}
+
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
 // Fonts differ from one machine to the next, so the narrowest layout is tried
@@ -548,7 +577,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }, wideFont),
-  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands, broughtBack, twoTabs, translated,
+  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands, broughtBack, twoTabs, translated, back,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {

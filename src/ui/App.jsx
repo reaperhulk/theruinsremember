@@ -24,6 +24,7 @@ import { Crossroads, EndingChoice, Epilogue, Modal, StoryModal } from './Dialogs
 import { StoryArt } from './StoryArt.jsx';
 import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
+import { useBack } from './useBack.js';
 import { useGame } from './useGame.js';
 import { formatAmount, formatCount, formatNumber, formatTime, setScientific } from './format.js';
 import { QUICK, useShift, useShortcuts } from './useShortcuts.js';
@@ -420,6 +421,9 @@ export function App() {
     if (wandering) setVisit(null);
     setWandering(false); setSitting(false);
   };
+  useBack(sitting, getUp);
+  // Back from the journal is to the store, on phones that show one at a time.
+  useBack(phone && mobileView === 'journal' && !sitting, () => setMobileView('store'));
   useEffect(() => {
     if (!wandering) return undefined;
     const timer = setInterval(() => {

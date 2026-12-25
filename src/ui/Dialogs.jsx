@@ -6,6 +6,7 @@ import { CROSSROADS, getQuestion } from '../game/roads.js';
 import { playStory } from './AudioManager.js';
 import { StoryArt } from './StoryArt.jsx';
 import { formatAmount, formatTime } from './format.js';
+import { useBack } from './useBack.js';
 
 // A chapter of the story: the first cycle, and the ending with its choice.
 export function StoryModal({ id, children, onClose, action, secondary }) {
@@ -85,6 +86,7 @@ export function Modal({ art, title, children, onClose, action = 'Continue', seco
   const ref = useRef(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = secondary?.onClick || onClose; });
+  useBack(true, () => close.current());
   // Someone digging fast is still digging when a dialog opens. The dialog takes
   // the focus, not its button, and is deaf to clicks until it has been seen.
   const opened = useRef(Infinity);
