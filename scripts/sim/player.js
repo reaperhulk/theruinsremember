@@ -3,7 +3,7 @@
 import {
   buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState, getAvailableMemories,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getClickValue, getMemoryMultiplier, getPendingMemories,
-  getTotalMemories, getUpgradeCost, strikeSeam, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
+  getTotalMemories, getUpgradeCost, strikeSeam, previewUpgrade, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
 } from '../../src/game/engine.js';
 import { BUILDINGS, MEMORY_UPGRADES } from '../../src/game/data.js';
 
@@ -18,24 +18,22 @@ export function seededRng(seed) {
   };
 }
 
-// Value of an option = extra salvage per second it brings, counting the
-// persona's own clicking.
-function gain(state, next, cps) {
-  return (getBaseSps(next) - getBaseSps(state)) + cps * (getClickValue(next) - getClickValue(state));
-}
-
 function options(state, persona) {
   const list = [];
+  const sps = getBaseSps(state), dig = getClickValue(state);
+  // Value of an option = extra salvage per second it brings, counting the
+  // persona's own clicking.
+  const gain = next => (getBaseSps(next) - sps) + persona.cps * (getClickValue(next) - dig);
   for (const building of BUILDINGS) {
     if (!isBuildingRevealed(state, building.id)) continue;
     const cost = getBuildingCost(state, building.id);
     const probe = { ...state, buildings: { ...state.buildings, [building.id]: (state.buildings[building.id] || 0) + 1 } };
-    list.push({ kind: 'building', id: building.id, cost, value: gain(state, probe, persona.cps) });
+    list.push({ kind: 'building', id: building.id, cost, value: gain(probe) });
   }
   if (persona.upgrades) {
     for (const upgrade of getAvailableUpgrades(state)) {
       const cost = getUpgradeCost(state, upgrade.id);
-      let value = gain(state, { ...state, upgrades: { ...state.upgrades, [upgrade.id]: true } }, persona.cps);
+      let value = gain(previewUpgrade(state, upgrade.id));
       // Upgrades with no direct yield (echo upgrades) are bought once cheap.
       if (value <= 0) value = persona.upgrades === 'all' || cost < getBaseSps(state) * 60 ? getBaseSps(state) * 0.01 + 1e-9 : 0;
       list.push({ kind: 'upgrade', id: upgrade.id, cost, value });

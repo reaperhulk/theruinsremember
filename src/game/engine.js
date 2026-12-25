@@ -122,17 +122,29 @@ function upgradeEffects(upgrades) {
   let effects = upgradeEffectCache.get(upgrades);
   if (effects) return effects;
   effects = { tiers: {}, global: 1, archivists: 0, clickDoublers: 0, clickShares: 0 };
-  for (const id of Object.keys(upgrades)) {
-    const upgrade = UPGRADE_BY_ID[id];
-    if (!upgrade) continue;
-    if (upgrade.kind === 'building') effects.tiers[upgrade.building] = (effects.tiers[upgrade.building] || 0) + 1;
-    else if (upgrade.kind === 'global' || upgrade.kind === 'discovery') effects.global *= upgrade.value;
-    else if (upgrade.kind === 'archive') effects.archivists++;
-    else if (upgrade.kind === 'clickDouble') effects.clickDoublers++;
-    else if (upgrade.kind === 'clickShare') effects.clickShares++;
-  }
+  for (const id of Object.keys(upgrades)) if (UPGRADE_BY_ID[id]) addEffect(effects, UPGRADE_BY_ID[id]);
   upgradeEffectCache.set(upgrades, effects);
   return effects;
+}
+
+function addEffect(effects, upgrade) {
+  if (upgrade.kind === 'building') effects.tiers[upgrade.building] = (effects.tiers[upgrade.building] || 0) + 1;
+  else if (upgrade.kind === 'global' || upgrade.kind === 'discovery') effects.global *= upgrade.value;
+  else if (upgrade.kind === 'archive') effects.archivists++;
+  else if (upgrade.kind === 'clickDouble') effects.clickDoublers++;
+  else if (upgrade.kind === 'clickShare') effects.clickShares++;
+}
+
+// The state as if an upgrade were owned, for weighing one against another. It
+// is only good for reading production from: weighing hundreds of upgrades by
+// copying the whole list each time is most of what a simulated player does.
+export function previewUpgrade(state, upgradeId) {
+  const known = upgradeEffects(state.upgrades);
+  const effects = { ...known, tiers: { ...known.tiers } };
+  addEffect(effects, UPGRADE_BY_ID[upgradeId]);
+  const upgrades = {};
+  upgradeEffectCache.set(upgrades, effects);
+  return { ...state, upgrades };
 }
 
 // Permanent and run-long multipliers on all production, excluding echo buffs.
@@ -288,21 +300,26 @@ export function getUpgradeCost(state, upgradeId) {
   return Math.ceil(upgrade.cost * (state.vows.bareHands ? 0.85 : 1) * (m.thePattern ? 0.75 : 1) * (m.rememberedBlueprints && upgrade.kind === 'building' ? 0.5 : 1));
 }
 
+const meets = (state, upgrade, achievements) => {
+  const r = upgrade.requires;
+  return !(r.building && count(state, r.building) < r.owned)
+    && !(r.earned && state.runEarned < r.earned)
+    && !(r.era && state.era < r.era)
+    && !(r.clicks && state.clicks < r.clicks)
+    && !(r.echoes && state.echoesCaught < r.echoes)
+    && !(r.achievements && achievements < r.achievements)
+    && !state.upgrades[upgrade.id];
+};
+
 export function isUpgradeUnlocked(state, upgradeId) {
   const upgrade = UPGRADE_BY_ID[upgradeId];
-  if (!upgrade || state.upgrades[upgradeId] || state.vow === 'bareHands') return false;
-  const r = upgrade.requires;
-  if (r.building && count(state, r.building) < r.owned) return false;
-  if (r.clicks && state.clicks < r.clicks) return false;
-  if (r.earned && state.runEarned < r.earned) return false;
-  if (r.era && state.era < r.era) return false;
-  if (r.echoes && state.echoesCaught < r.echoes) return false;
-  if (r.achievements && Object.keys(state.achievements).length < r.achievements) return false;
-  return true;
+  return !!upgrade && state.vow !== 'bareHands' && meets(state, upgrade, Object.keys(state.achievements).length);
 }
 
 export function getAvailableUpgrades(state) {
-  return UPGRADES.filter(u => isUpgradeUnlocked(state, u.id))
+  if (state.vow === 'bareHands') return [];
+  const achievements = Object.keys(state.achievements).length;
+  return UPGRADES.filter(u => meets(state, u, achievements))
     .sort((a, b) => getUpgradeCost(state, a.id) - getUpgradeCost(state, b.id));
 }
 
