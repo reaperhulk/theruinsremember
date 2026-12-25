@@ -375,6 +375,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .chapter > p:not(.chapter-discovery) { font-size: 0.92rem; line-height: 1.55; max-width: 75ch; color: color-mix(in srgb, var(--text) 85%, var(--muted)); }
 .chapter .keepsakes { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.8rem; }
 .chapter-discovery { font-style: italic; }
+.hear { padding: 0.15em 0.6em; font-size: 0.8rem; font-style: normal; }
 .chapter .sighting { font-size: 0.85rem; padding-top: 0.4rem; border-top: 1px dashed color-mix(in srgb, var(--chapter) 35%, transparent); }
 .era-progress { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.3rem; }
 .era-progress small, .chapter small { color: var(--muted); }

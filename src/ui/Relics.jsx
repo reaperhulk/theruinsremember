@@ -4,7 +4,7 @@ import { getFullShelves, getRelicDigBonus, getRelicDigs, getRelicsFound } from '
 import { RELICS, RELIC_BY_ID, RELIC_DIG_BONUS, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { SIGHTS } from '../game/lore.js';
 import { TUNES } from '../game/tunes.js';
-import { playHandle } from './AudioManager.js';
+import { playHandle, playLearned } from './AudioManager.js';
 import { Icon } from './icons.jsx';
 
 // What else a place has to show: who passes by, someone stranger once a cycle
@@ -40,7 +40,7 @@ export function Relics({ state, onShow }) {
             </button>
           )}</h3>
           {spelled === era && (
-            <ul className="marks-told">{marksOf(state, Number(era)).map(([icon, found, hint], i) => <li key={i} className={found ? '' : 'unfound'}><Icon id={icon} />{found || `${hint}.`}</li>)}</ul>
+            <ul className="marks-told">{marksOf(state, Number(era)).map(([icon, found, hint], i) => <li key={i} className={found ? '' : 'unfound'}><Icon id={icon} />{found || `${hint}.`}{icon === 'song' && found && <button type="button" className="hear" aria-label={`Hear ${found}`} onClick={() => playLearned(Number(era))}>♪ Hear it</button>}</li>)}</ul>
           )}
           <div className="shelf-row">
             {RELICS.filter(r => r.era === Number(era)).map(r => state.relics[r.id] ? (

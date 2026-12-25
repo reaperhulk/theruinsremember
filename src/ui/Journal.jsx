@@ -11,6 +11,7 @@ import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID, SHELVES } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
 import { Icon } from './icons.jsx';
+import { playLearned } from './AudioManager.js';
 import { Lessons } from './Lessons.jsx';
 import { Options } from './Options.jsx';
 import { Relics } from './Relics.jsx';
@@ -140,7 +141,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
           : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. <span className="for-mouse">Point at</span><span className="for-touch">Tap</span> it when it does.</p>}
         {state.sights[page + ERA_COUNT] && <p className="sighting"><strong>{SIGHTS[page + ERA_COUNT].name}.</strong> {SIGHTS[page + ERA_COUNT].text}</p>}
         {state.sights[page] && !state.sights[page + ERA_COUNT] && state.cycles > 0 && <p className="sighting muted">Something else has started to pass here, now that you have been before.</p>}
-        {state.songs[page] ? <p className="sighting"><strong>{TUNES[page].name}.</strong> {TUNES[page].text}</p>
+        {state.songs[page] ? <p className="sighting"><strong>{TUNES[page].name}.</strong> {TUNES[page].text} <button type="button" className="hear" aria-label={`Hear ${TUNES[page].name}`} onClick={() => playLearned(page)}>♪ Hear it</button></p>
           : state.highestEra > 1 && <p className="sighting muted">The four old stones ring when they are struck. Strike one, wait for the tune, and play it back.</p>}
         {page !== state.era ? (
           <span className="back">
