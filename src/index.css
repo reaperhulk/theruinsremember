@@ -516,6 +516,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .message-card p:not(.eyebrow) { font-style: italic; }
 .message-choices button small.message-effect { color: var(--text); }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+.modal.away > * { flex: none; }
 .away-line { font-style: italic; }
 .away-total { font-size: 1.05rem; color: var(--muted); }
 .away-total strong { font-size: 1.7rem; color: #ffe08a; margin-right: 0.2em; }
@@ -613,7 +614,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .floater, .echo-orb, .echo-orb::before, .echo-orb::after, .toast, .together, .plot-icons .icon, .upgrade-tile, .upgrade-tile.affordable::after, .building-owned, .chapter-card, .star, .modal.story *, .modal.story > p { animation: none; }
+  .floater, .echo-orb, .echo-orb::before, .echo-orb::after, .toast, .together, .plot-icons .icon, .upgrade-tile, .upgrade-tile.affordable::after, .building-owned, .chapter-card, .star, .story-art *, .modal.story *, .modal.story > p { animation: none; }
   .dig-target { transition: none; }
 }
 

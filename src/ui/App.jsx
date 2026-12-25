@@ -19,6 +19,7 @@ import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
 import { BUY_MODES, canVibrate, useSettings } from './settings.js';
 import { EndingChoice, Epilogue, Modal, StoryModal } from './Dialogs.jsx';
+import { StoryArt } from './StoryArt.jsx';
 import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
@@ -434,7 +435,7 @@ export function App() {
         </Modal>
       )}
       {game.away && !game.welcome && (
-        <Modal title="While you were away" onClose={game.dismissAway}>
+        <Modal art={<StoryArt id="away" />} title="While you were away" className="away" onClose={game.dismissAway}>
           <p className="away-line">{AWAY_LINES[Math.floor(game.away.seconds) % AWAY_LINES.length]}</p>
           <p className="away-total"><strong>+{formatAmount(game.away.earned)}</strong> salvage in {formatTime(game.away.seconds)}</p>
           {game.away.eraAfter > game.away.eraBefore && <p>Your civilization reached a new era: {ERA_NAMES[game.away.eraAfter]}.</p>}

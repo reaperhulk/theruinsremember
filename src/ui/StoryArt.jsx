@@ -112,7 +112,36 @@ function WholeArt() {
   );
 }
 
-const ART = { whole: WholeArt,  firstCycle: CycleArt, ending: EndingArt, epilogue: EpilogueArt };
+// The camp as it was kept for you: the fire lit, a chair left out, and steps
+// leading up to it across the swept ground.
+function AwayArt() {
+  return (
+    <>
+      <defs>
+        <linearGradient id="art-late" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0c1230" /><stop offset=".6" stopColor="#3b3560" /><stop offset=".9" stopColor="#a8686a" /></linearGradient>
+        <radialGradient id="art-embers"><stop offset="0" stopColor="#ffeab0" /><stop offset=".28" stopColor="#ffa54e" stopOpacity=".65" /><stop offset="1" stopColor="#ff7a2e" stopOpacity="0" /></radialGradient>
+      </defs>
+      <path d="M0 0h560v230H0z" fill="url(#art-late)" /><Stars count={44} />
+      <path d="M0 158l70-30 60 22 90-40 80 38 70-22 90 30 100-28v104H0z" fill="#3a3158" />
+      <path d="M0 178q150-18 290-8 150 10 270-6v66H0z" fill="#221c36" />
+      {/* The crew, still at it with a lamp. */}
+      <circle cx="96" cy="152" r="38" fill="url(#art-embers)" className="art-breathe" />
+      {[[74, 0.42], [122, -0.42], [140, -0.36]].map(([x, k]) => <path key={x} d={FIGURE} transform={`translate(${x} 180) scale(${k} ${Math.abs(k)})`} fill="#100c1c" />)}
+      <path d="M96 154v26" stroke="#100c1c" strokeWidth="2" /><path d="M92 146h8v9h-8z" fill="#fff0c0" />
+      <Column x={36} y={188} h={78} lean={-3} /><Column x={196} y={184} h={40} lean={4} /><Column x={500} y={190} h={96} /><Column x={458} y={186} h={52} lean={-4} />
+      <path d="M0 190q200-14 560-2v42H0z" fill="#15101f" />
+      <ellipse cx="318" cy="206" rx="128" ry="15" fill="#2a2030" /><ellipse cx="318" cy="205" rx="112" ry="11" fill="none" stroke="#ffcf7a" strokeOpacity=".35" />
+      <circle cx="290" cy="190" r="74" fill="url(#art-embers)" className="art-breathe" />
+      <path d="M284 200q-12-14 3-30 2 9 8 11 0-11 8-20 0 14 8 23 3 9-5 16z" fill="#ffd27a" /><path d="M289 200q-5-8 3-16 1 6 5 8 3 5-1 8z" fill="#fff6d8" />
+      <path d="M272 203l40-7M274 196l38 8" stroke="#0f0a16" strokeWidth="6" strokeLinecap="round" />
+      {/* The empty chair, with a blanket over its back. */}
+      <path d="M382 156v48M352 184v20M377 184v22M350 184h33" fill="none" stroke="#0f0a16" strokeWidth="5" strokeLinecap="round" /><path d="M376 157q6-5 12 0l3 30q-8 4-17 0z" fill="#a4554a" /><path d="M376 166l13 0M375 176l15 0" stroke="#e0a070" strokeWidth="2.500" />
+      <g fill="#ffcf7a" opacity=".5">{[0, 1, 2, 3, 4].map(i => <ellipse key={i} cx={530 - i * 27} cy={218 - i * 2 - (i % 2) * 5} rx="5.500" ry="2" />)}</g>
+    </>
+  );
+}
+
+const ART = { away: AwayArt,  whole: WholeArt, firstCycle: CycleArt, ending: EndingArt, epilogue: EpilogueArt };
 
 export function StoryArt({ id }) {
   const Art = ART[id];
