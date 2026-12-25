@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  buyBuilding, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getClickValue, getPendingMemories, getSps, leaveMessage, turnCycle,
+  buyAffordableUpgrades, buyBuilding, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getClickValue, getPendingMemories, getSps, leaveMessage, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
@@ -11,6 +11,7 @@ import {
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
+import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
@@ -146,6 +147,7 @@ export function App() {
   const [settings, changeSettings] = useSettings();
   const [tab, setTab] = useState('chronicle');
   const [mobileView, setMobileView] = useState('store');
+  const [buyMode, setBuyMode] = useState(1);
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
   const [story, setStory] = useState(null);
@@ -155,8 +157,16 @@ export function App() {
 
   const toast = useCallback((kind, title, text) => {
     const id = ++toastId.current;
-    setToasts(list => [...list.slice(-3), { id, kind, title, text }]);
-    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), kind === 'era' || kind === 'discovery' ? 9000 : kind === 'achievement' ? 3500 : 5000);
+    setToasts(list => {
+      // Achievements often arrive together; they share one notice.
+      const open = kind === 'achievement' && list.find(t => t.kind === kind);
+      if (!open) return [...list.slice(-2), { id, kind, title, text, count: 1 }];
+      const count = open.count + 1;
+      const names = [...open.text.split(' · ').filter(name => !name.startsWith('and ')), text];
+      const shown = names.slice(0, 3);
+      return [...list.filter(t => t !== open), { id, kind, title: `${count} achievements`, text: count > 3 ? `${shown.join(' · ')} · and ${count - 3} more` : shown.join(' · '), count }];
+    });
+    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), kind === 'era' || kind === 'discovery' ? 9000 : kind === 'achievement' ? 4000 : 5000);
   }, []);
 
   // Announce whatever the engine logged since the last render.
@@ -217,6 +227,7 @@ export function App() {
   }, [update, toast]);
   const onBuyBuilding = useCallback((id, amount) => { update(s => buyBuilding(s, id, amount)); playUpgrade(); }, [update]);
   const onBuyUpgrade = useCallback(id => { update(s => buyUpgrade(s, id)); playUpgrade(); }, [update]);
+  const onBuyAll = useCallback(() => { update(buyAffordableUpgrades); playUpgrade(); }, [update]);
   const onTurn = useCallback(() => { update(turnCycle); playPrestige(); game.save(); }, [update, game]);
   const onBuyMemory = useCallback(id => { update(s => buyMemoryUpgrade(s, id)); playUpgrade(); }, [update]);
 
@@ -227,7 +238,7 @@ export function App() {
         <h1>The Ruins Remember</h1>
         <span className="era-label">Era {state.era} · {ERA_NAMES[state.era]}</span>
         <button type="button" className="music-toggle" aria-pressed={settings.music} onClick={() => { changeSettings({ music: !settings.music }); startAmbient(); }}>
-          {settings.music ? '♪ Music on' : '♪ Music off'}
+          <span aria-hidden="true">♪</span> <span className="music-word">Music </span>{settings.music ? 'on' : 'off'}
         </button>
       </header>
       {game.warning && <p className="warning" role="alert">{game.warning}</p>}
@@ -240,13 +251,14 @@ export function App() {
           <RuinsCanvas state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower} />
           <Buffs buffs={state.buffs} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} />
+          <Settlement buildings={state.buildings} />
         </section>
         <nav className="mobile-nav" aria-label="Sections">
           {[['store', 'Store'], ['journal', 'Journal']].map(([id, label]) => (
             <button key={id} type="button" className={mobileView === id ? 'active' : ''} aria-pressed={mobileView === id} onClick={() => setMobileView(id)}>{label}</button>
           ))}
         </nav>
-        <Store state={state} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
+        <Store state={state} mode={buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
         <Journal state={state} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}

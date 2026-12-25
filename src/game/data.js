@@ -85,6 +85,8 @@ const TIERS = [
   { owned: 250, name: 'Inevitable' },
 ];
 
+export const TIER_COUNTS = TIERS.map(tier => tier.owned);
+
 const CLICK_DOUBLERS = [
   { id: 'callousedHands', name: 'Calloused Hands', cost: 100, clicks: 1, description: 'Clicking is twice as effective.' },
   { id: 'steadyGrip', name: 'Steady Grip', cost: 500, clicks: 50, description: 'Clicking is twice as effective.' },

@@ -2,7 +2,7 @@
 // same object when nothing changed); nothing here touches the browser.
 import {
   ACHIEVEMENTS, BUILDINGS, BUILDING_BY_ID, COST_SCALE, ECHO_EFFECTS, ECHO_LIFETIME,
-  ARCHIVE_RATE, tierBonus, ECHO_SPAWN_MAX, ECHO_SPAWN_MIN, ERA_COUNT, ERA_THRESHOLDS, MEMORY_DIVISOR,
+  ARCHIVE_RATE, tierBonus, ECHO_SPAWN_MAX, ECHO_SPAWN_MIN, ERA_COUNT, ERA_THRESHOLDS, MEMORY_DIVISOR, TIER_COUNTS,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
 import { MESSAGES } from './lore.js';
@@ -264,6 +264,21 @@ export function buyUpgrade(state, upgradeId) {
   const next = { ...state, salvage: state.salvage - cost, upgrades: { ...state.upgrades, [upgradeId]: true } };
   // Discoveries are story beats as well as upgrades.
   return refresh(UPGRADE_BY_ID[upgradeId].kind === 'discovery' ? addLog(next, { kind: 'discovery', id: upgradeId }) : next);
+}
+
+// Buy everything on offer that the salvage covers, cheapest first. New
+// improvements revealed by a purchase are left for the player to look at.
+export function buyAffordableUpgrades(state) {
+  for (const upgrade of getAvailableUpgrades(state)) state = buyUpgrade(state, upgrade.id);
+  return state;
+}
+
+// The next owned count that reveals an improvement for this building, and
+// the count that revealed the last one.
+export function getNextTier(state, buildingId) {
+  const owned = count(state, buildingId);
+  const next = TIER_COUNTS.find(n => n > owned);
+  return next ? { next, previous: TIER_COUNTS.filter(n => n <= owned).pop() ?? 0 } : null;
 }
 
 // --- Earning ---------------------------------------------------------------

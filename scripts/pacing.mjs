@@ -8,8 +8,9 @@
 //   node scripts/pacing.mjs --baseline before.json   print before → after for every persona
 //   node scripts/pacing.mjs --json                   machine-readable results
 import { readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { Worker } from 'node:worker_threads';
 import { PERSONAS, PERSONA_IDS } from './sim/personas.js';
-import { simulate } from './sim/player.js';
 
 const args = process.argv.slice(2);
 const value = flag => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
@@ -20,8 +21,30 @@ const horizon = value('--horizon') ? Number(value('--horizon')) * 3600 : undefin
 for (const id of ids) if (!PERSONAS[id]) throw new Error(`Unknown persona ${id}; choose from ${PERSONA_IDS.join(', ')}`);
 
 const fmt = s => s === undefined || s === null ? '—' : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${(s / 3600).toFixed(1)}h` : `${(s / 86400).toFixed(1)}d`;
-const results = [];
-for (const id of ids) for (const seed of seeds) results.push({ persona: id, seed, ...simulate(PERSONAS[id], { seed, ...(horizon ? { horizon } : {}) }) });
+// Each run is independent and seeded, so spreading them over the CPU cores
+// changes how long the report takes and nothing in it.
+const runs = ids.flatMap(id => seeds.map(seed => ({ persona: id, seed, horizon })));
+const results = await runAll(runs);
+
+async function runAll(jobs) {
+  const out = new Array(jobs.length);
+  let nextJob = 0;
+  const lane = () => new Promise((resolve, reject) => {
+    if (nextJob >= jobs.length) { resolve(); return; }
+    const worker = new Worker(new URL('./sim/worker.js', import.meta.url));
+    let index;
+    const next = () => {
+      if (nextJob >= jobs.length) { worker.terminate(); resolve(); return; }
+      index = nextJob++;
+      worker.postMessage(jobs[index]);
+    };
+    worker.on('message', result => { out[index] = { ...jobs[index], ...result }; next(); });
+    worker.on('error', reject);
+    next();
+  });
+  await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism()) }, lane));
+  return out;
+}
 
 // Turning the cycle must pay off: the next run gets back to where the last
 // one ended in at most 40% of the time the last run took.

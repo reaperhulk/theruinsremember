@@ -1,78 +1,126 @@
-import { useRef, useState } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { BUILDINGS, BUILDING_BY_ID, ERA_NAMES } from '../game/data.js';
 import {
-  getAvailableUpgrades, getBuildingCost, getBuildingUnitSps, getMaxAffordable, getSps,
+  getAvailableUpgrades, getBuildingCost, getBuildingUnitSps, getMaxAffordable, getNextTier, getSps,
   getUpgradeCost, isBuildingRevealed,
 } from '../game/engine.js';
-import { formatAmount, formatNumber } from './format.js';
+import { formatAmount, formatNumber, formatTime } from './format.js';
+import { upgradeIcon } from './iconArt.js';
+import { Icon } from './icons.jsx';
 
 const MODES = [1, 10, 100, 'max'];
-const UPGRADE_GLYPHS = { building: '⚒', clickDouble: '✋', clickShare: '✋', global: '✦', discovery: '✧', archive: '❖', echo: '◌' };
+const TILES_SHOWN = 12;
 
 function upgradeEra(upgrade) {
   return upgrade.kind === 'building' ? BUILDING_BY_ID[upgrade.building].era : upgrade.era || 1;
 }
 
-function Upgrades({ state, onBuy }) {
+// How long until the current production alone covers a price.
+function timeToAfford(cost, state, sps) {
+  if (cost <= state.salvage) return null;
+  if (!(sps > 0)) return null;
+  const seconds = (cost - state.salvage) / sps;
+  return seconds < 100 * 86400 ? formatTime(Math.ceil(seconds)) : null;
+}
+
+function Upgrades({ state, sps, onBuy, onBuyAll }) {
   const [selected, setSelected] = useState(null);
   const [showAll, setShowAll] = useState(false);
   // How the current press began. Taps also fire hover and focus before the
   // click, and Safari's click events carry no pointer type, so decide at
   // pointerdown whether this is a first tap (show it) or a second (buy it).
   const press = useRef(null);
-  const available = getAvailableUpgrades(state);
-  if (!available.length) return <p className="store-empty">Keep digging. Improvements appear as the ruins give up their secrets.</p>;
-  const shown = showAll ? available : available.slice(0, 12);
+  // The list depends on these fields only, not on the ever-changing salvage.
+  const { buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades } = state;
+  const available = useMemo(() => getAvailableUpgrades({ buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades }),
+    [buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades]);
+  const affordableCount = available.filter(u => getUpgradeCost(state, u.id) <= state.salvage).length;
+  const shown = showAll ? available : available.slice(0, TILES_SHOWN);
   const focus = available.find(u => u.id === selected) || null;
+  const focusCost = focus ? getUpgradeCost(state, focus.id) : 0;
+  const wait = focus && timeToAfford(focusCost, state, sps);
   return (
-    <div className="upgrades">
-      <div className="upgrade-grid" role="list">
-        {shown.map(upgrade => {
-          const cost = getUpgradeCost(state, upgrade.id);
-          const affordable = cost <= state.salvage;
-          return (
-            <button key={upgrade.id} type="button" role="listitem"
-              className={`upgrade-tile era-${upgradeEra(upgrade)}${affordable ? ' affordable' : ''}${selected === upgrade.id ? ' selected' : ''}`}
-              aria-label={`${upgrade.name}: ${upgrade.description} Costs ${formatAmount(cost)}.`}
-              onPointerDown={event => { press.current = { id: upgrade.id, touch: event.pointerType !== 'mouse', wasSelected: selected === upgrade.id }; }}
-              onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(upgrade.id); }}
-              onFocus={() => setSelected(upgrade.id)}
-              onClick={() => {
-                const tap = press.current?.id === upgrade.id ? press.current : null;
-                press.current = null;
-                // Touch: the first tap shows what it does, the second buys it.
-                if (tap?.touch && !tap.wasSelected) { setSelected(upgrade.id); return; }
-                if (affordable) { onBuy(upgrade.id); setSelected(null); } else setSelected(upgrade.id);
-              }}>
-              <span className="glyph" aria-hidden="true">{UPGRADE_GLYPHS[upgrade.kind]}</span>
-            </button>
-          );
-        })}
-        {available.length > 12 && (
-          <button type="button" className="upgrade-more" onClick={() => setShowAll(v => !v)}>
-            {showAll ? 'Less' : `+${available.length - 12}`}
-          </button>
+    <>
+      <div className="store-heading">
+        <h2>Improvements</h2>
+        {affordableCount > 1 && (
+          <button type="button" className="buy-all" onClick={() => { onBuyAll(); setSelected(null); }}>Buy all {affordableCount}</button>
         )}
       </div>
-      <div className="upgrade-detail" aria-live="polite">
-        {focus ? (
-          <>
-            <strong>{focus.name}</strong>
-            <span>{focus.description}</span>
-            <span className="detail-buy">
-              <span className={getUpgradeCost(state, focus.id) <= state.salvage ? 'cost ok' : 'cost'}>{formatAmount(getUpgradeCost(state, focus.id))} salvage</span>
-              <button type="button" className="primary" disabled={getUpgradeCost(state, focus.id) > state.salvage}
-                onClick={() => { onBuy(focus.id); setSelected(null); }}>Buy</button>
-            </span>
-          </>
-        ) : <span className="muted">Hover or tap an improvement to see what it does. Click it, or tap it twice, to buy.</span>}
-      </div>
-    </div>
+      {!available.length ? <p className="store-empty">Keep digging. Improvements appear as the ruins give up their secrets.</p> : (
+        <div className="upgrades">
+          <div className="upgrade-grid" role="list">
+            {shown.map(upgrade => {
+              const cost = getUpgradeCost(state, upgrade.id);
+              const affordable = cost <= state.salvage;
+              return (
+                <button key={upgrade.id} type="button" role="listitem"
+                  className={`upgrade-tile era-${upgradeEra(upgrade)} kind-${upgrade.kind}${affordable ? ' affordable' : ''}${selected === upgrade.id ? ' selected' : ''}`}
+                  aria-label={`${upgrade.name}: ${upgrade.description} Costs ${formatAmount(cost)}.`}
+                  onPointerDown={event => { press.current = { id: upgrade.id, touch: event.pointerType !== 'mouse', wasSelected: selected === upgrade.id }; }}
+                  onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(upgrade.id); }}
+                  onFocus={() => setSelected(upgrade.id)}
+                  onClick={() => {
+                    const tap = press.current?.id === upgrade.id ? press.current : null;
+                    press.current = null;
+                    // Touch: the first tap shows what it does, the second buys it.
+                    if (tap?.touch && !tap.wasSelected) { setSelected(upgrade.id); return; }
+                    if (affordable) { onBuy(upgrade.id); setSelected(null); } else setSelected(upgrade.id);
+                  }}>
+                  <Icon id={upgradeIcon(upgrade)} />
+                  {upgrade.requires.owned && <span className="tier" aria-hidden="true">{upgrade.requires.owned}</span>}
+                </button>
+              );
+            })}
+            {available.length > TILES_SHOWN && (
+              <button type="button" className="upgrade-more" onClick={() => setShowAll(v => !v)}>
+                {showAll ? 'Less' : `+${available.length - TILES_SHOWN}`}
+              </button>
+            )}
+          </div>
+          <div className="upgrade-detail" aria-live="polite">
+            {focus ? (
+              <>
+                <strong>{focus.name}</strong>
+                <span>{focus.description}</span>
+                <span className="detail-buy">
+                  <span className={wait == null && focusCost <= state.salvage ? 'cost ok' : 'cost'}>{formatAmount(focusCost)} salvage{wait ? <small> · in {wait}</small> : null}</span>
+                  <button type="button" className="primary" disabled={focusCost > state.salvage}
+                    onClick={() => { onBuy(focus.id); setSelected(null); }}>Buy</button>
+                </span>
+              </>
+            ) : <span className="muted">Hover or tap an improvement to see what it does. Click it, or tap it twice, to buy.</span>}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
-function Buildings({ state, mode, onBuy }) {
-  const sps = getSps(state);
+// Only strings and numbers go in, so a row renders again only when something
+// it shows has changed.
+const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, tier, tierProgress, onBuy }) {
+  const building = BUILDING_BY_ID[id];
+  return (
+    <li>
+      <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}`}
+        aria-disabled={!affordable}
+        onClick={() => affordable && onBuy(id, amount)}
+        title={`${building.description}\nEach produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share}% of total).` : ''}${tier ? `\nThe next improvement needs ${tier} owned.` : ''}`}>
+        <span className="building-icon"><Icon id={id} /></span>
+        <span className="building-name">
+          {building.name}
+          <small>{owned ? `${total}/s · ${share}%` : `${ERA_NAMES[building.era]} · ${unit}/s each`}</small>
+        </span>
+        <span className="building-cost">{amount > 1 ? `×${amount} ` : ''}{cost}{wait ? <small> · {wait}</small> : null}</span>
+        <span className="building-owned" aria-label={`${owned} owned`}>{owned || ''}</span>
+        {owned > 0 && tier && <span className="tier-bar" aria-hidden="true"><span style={{ width: `${tierProgress}%` }} /></span>}
+      </button>
+    </li>
+  );
+});
+
+function Buildings({ state, sps, mode, onBuy }) {
   const revealed = BUILDINGS.filter(b => isBuildingRevealed(state, b.id));
   const next = BUILDINGS.find(b => !isBuildingRevealed(state, b.id));
   return (
@@ -81,31 +129,23 @@ function Buildings({ state, mode, onBuy }) {
         const owned = state.buildings[building.id] || 0;
         const amount = mode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : mode;
         const cost = getBuildingCost(state, building.id, amount);
-        const affordable = cost <= state.salvage;
         const unit = getBuildingUnitSps(state, building.id);
-        const share = sps > 0 ? owned * unit / sps * 100 : 0;
+        const buffed = state.buffs.reduce((mult, buff) => mult * (buff.production || 1), 1);
+        const tier = getNextTier(state, building.id);
         return (
-          <li key={building.id}>
-            <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}`}
-              aria-disabled={!affordable}
-              onClick={() => affordable && onBuy(building.id, amount)}
-              title={`${building.description}\nEach produces ${formatNumber(unit)}/s.${owned ? ` ${owned} produce ${formatNumber(owned * unit)}/s (${share.toFixed(1)}% of total).` : ''}`}>
-              <span className="building-name">
-                {building.name}
-                <small>{ERA_NAMES[building.era]} · {formatNumber(unit)}/s each</small>
-              </span>
-              <span className="building-cost">{amount > 1 ? `×${amount} ` : ''}{formatAmount(cost)}</span>
-              <span className="building-owned" aria-label={`${owned} owned`}>{owned}</span>
-            </button>
-          </li>
+          <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={formatAmount(cost)} affordable={cost <= state.salvage}
+            unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={(sps > 0 ? owned * unit * buffed / sps * 100 : 0).toFixed(1)}
+            wait={timeToAfford(cost, state, sps)} tier={tier?.next}
+            tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />
         );
       })}
       {next && (
         <li>
-          <div className="building locked" aria-label="An undiscovered building">
+          <div className={`building locked era-${next.era}`} aria-label="An undiscovered building">
+            <span className="building-icon silhouette"><Icon id={next.id} /></span>
             <span className="building-name">???<small>Recover {formatAmount(next.cost * 0.5)} salvage this cycle to discover it</small></span>
             <span className="building-cost">{formatAmount(next.cost)}</span>
-            <span className="building-owned">?</span>
+            <span className="tier-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(state.runEarned / (next.cost * 0.5) * 100))}%` }} /></span>
           </div>
         </li>
       )}
@@ -113,23 +153,23 @@ function Buildings({ state, mode, onBuy }) {
   );
 }
 
-export function Store({ state, onBuyBuilding, onBuyUpgrade }) {
-  const [mode, setMode] = useState(1);
+export function Store({ state, mode, onMode, onBuyBuilding, onBuyUpgrade, onBuyAll }) {
+  const sps = getSps(state);
+  const buy = useCallback((id, amount) => onBuyBuilding(id, amount), [onBuyBuilding]);
   return (
     <section className="store" aria-label="Store">
-      <h2>Improvements</h2>
-      <Upgrades state={state} onBuy={onBuyUpgrade} />
+      <Upgrades state={state} sps={sps} onBuy={onBuyUpgrade} onBuyAll={onBuyAll} />
       <div className="store-heading">
         <h2>Buildings</h2>
         <div className="buy-mode" role="radiogroup" aria-label="Buy amount">
           {MODES.map(m => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'active' : ''} onClick={() => setMode(m)}>
+            <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'active' : ''} onClick={() => onMode(m)}>
               {m === 'max' ? 'Max' : `×${m}`}
             </button>
           ))}
         </div>
       </div>
-      <Buildings state={state} mode={mode} onBuy={onBuyBuilding} />
+      <Buildings state={state} sps={sps} mode={mode} onBuy={buy} />
     </section>
   );
 }

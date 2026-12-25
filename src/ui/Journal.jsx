@@ -18,7 +18,6 @@ const TABS = [
 function logText(entry) {
   switch (entry.kind) {
     case 'era': return `Era ${entry.era}: ${ERA_NAMES[entry.era]}. ${CHAPTERS[entry.era].title}.`;
-    case 'achievement': return `Achievement: ${ACHIEVEMENT_BY_ID[entry.id]?.name ?? entry.id}.`;
     case 'echo': return entry.effect === 'cache' ? `Glimmer caught: a cache of ${formatAmount(entry.amount)} salvage.` : `Glimmer caught: ${ECHO_EFFECTS[entry.effect]?.name}. ${ECHO_EFFECTS[entry.effect]?.description}`;
     case 'cycle': return `The cycle turned (${entry.cycle}). ${entry.memories} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.`;
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;
@@ -26,6 +25,20 @@ function logText(entry) {
     case 'legacy': return `The ruins remember your earlier civilization: ${entry.memories} memories carried forward.`;
     default: return '';
   }
+}
+
+// Newest first, with runs of achievements gathered into one line.
+function recentEntries(log) {
+  const lines = [];
+  for (const entry of [...log].reverse()) {
+    const last = lines.at(-1);
+    if (entry.kind === 'achievement' && last?.achievements) last.achievements.push(ACHIEVEMENT_BY_ID[entry.id]?.name ?? entry.id);
+    else if (entry.kind === 'achievement') lines.push({ kind: entry.kind, achievements: [ACHIEVEMENT_BY_ID[entry.id]?.name ?? entry.id] });
+    else lines.push({ kind: entry.kind, text: logText(entry) });
+  }
+  return lines.slice(0, 25).map(line => line.achievements
+    ? { kind: line.kind, text: `${line.achievements.length > 1 ? `${line.achievements.length} achievements` : 'Achievement'}: ${line.achievements.slice(0, 4).join(', ')}${line.achievements.length > 4 ? ` and ${line.achievements.length - 4} more` : ''}.` }
+    : line);
 }
 
 function Chronicle({ state, onRewriteMessage }) {
@@ -57,8 +70,8 @@ function Chronicle({ state, onRewriteMessage }) {
         </article>
       )}
       <h3 className="log-heading">Recent</h3>
-      <ol className="log" reversed>
-        {[...state.log].reverse().slice(0, 25).map((entry, i) => <li key={`${entry.time}-${i}`}>{logText(entry)}</li>)}
+      <ol className="log">
+        {recentEntries(state.log).map((line, i) => <li key={i} className={`log-${line.kind}`}>{line.text}</li>)}
         {!state.log.length && <li className="muted">Your survivors crash-landed beside something old. Dig.</li>}
       </ol>
     </div>
