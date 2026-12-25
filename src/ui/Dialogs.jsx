@@ -78,29 +78,38 @@ export function Epilogue({ state }) {
   );
 }
 
+// In milliseconds.
+const UNSEEN = 500;
+
 export function Modal({ art, title, children, onClose, action = 'Continue', secondary, className = '' }) {
   const ref = useRef(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = secondary?.onClick || onClose; });
+  // Someone digging fast is still digging when a dialog opens. The dialog takes
+  // the focus, not its button, and is deaf to clicks until it has been seen.
+  const opened = useRef(Infinity);
   // Take the focus, keep it inside, leave on Escape, and give it back.
   useEffect(() => {
     const before = document.activeElement;
-    ref.current?.focus({ preventScroll: true });
-    const dialog = ref.current?.closest('[role="dialog"]');
+    const dialog = ref.current;
+    dialog?.focus({ preventScroll: true });
+    opened.current = performance.now();
     const onKey = event => {
       if (event.key === 'Escape') { event.preventDefault(); close.current(); }
+      if (event.key === 'Enter' && !event.repeat && document.activeElement === dialog && performance.now() - opened.current > UNSEEN) { event.preventDefault(); dialog.querySelector('button.primary')?.click(); }
       if (event.key !== 'Tab' || !dialog) return;
       const stops = [...dialog.querySelectorAll('button:not(:disabled)')];
       const edge = event.shiftKey ? stops[0] : stops.at(-1);
-      if (document.activeElement === edge || !dialog.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+      if (document.activeElement === edge || document.activeElement === dialog || !dialog.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0]).focus(); }
     };
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('keydown', onKey); before?.focus?.({ preventScroll: true }); };
   }, []);
-  const primary = <button ref={ref} type="button" className="primary" onClick={onClose}>{action}</button>;
+  const primary = <button type="button" className="primary" onClick={onClose}>{action}</button>;
   return (
     <div className="modal-backdrop" role="presentation">
-      <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1}
+        onClickCapture={event => { if (performance.now() - opened.current < UNSEEN) event.stopPropagation(); }}>
         {art}
         <h2>{title}</h2>
         {children}

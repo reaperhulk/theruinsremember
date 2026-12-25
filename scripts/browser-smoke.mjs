@@ -26,6 +26,9 @@ const browser = await puppeteer.launch({
 const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 
+// A dialog is deaf for its first half second, so read it as a player would.
+const read = () => new Promise(resolve => setTimeout(resolve, 600));
+
 async function session(name, viewport, setup, setupArg) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
@@ -187,6 +190,7 @@ async function legacy() {
   check(/65 memories/.test(text), `legacy: welcome said "${text}"`);
   check((await t.state()).bonusMemories === 65, 'legacy: memories were not granted');
   await t.shot('welcome');
+  await read();
   await t.page.click('.modal button');
   check(!(await t.page.$('.modal')), 'legacy: welcome did not close');
   check(t.errors.length === 0, `legacy: console errors: ${t.errors.join(' | ')}`);
@@ -206,6 +210,7 @@ async function story() {
   const first = await page.$eval('.modal.story', el => el.textContent);
   check(/The cycle turns/.test(first), `story: first cycle showed "${first.slice(0, 80)}"`);
   await s.shot('first-cycle');
+  await read();
   await page.click('.modal.story > button');
   check(!(await page.$('.modal')), 'story: first cycle story did not close');
 
@@ -214,6 +219,7 @@ async function story() {
   const ending = await page.$eval('.modal.story', el => el.textContent);
   check(/The final truth/.test(ending) && /choose what it says/.test(ending), 'story: the ending did not appear');
   await s.shot('ending');
+  await read();
   await (await byText('div[@class="message-choices"]/button', 'Guide them')).click();
   check((await s.state()).message === 'guide', 'story: choosing a message did not record it');
   // The epilogue follows: the message's ending, a look back, and the last turn.
@@ -223,6 +229,7 @@ async function story() {
   check(/What the ruins will say/.test(epilogue) && /Time in the ruins/.test(epilogue), `story: epilogue showed "${epilogue.slice(0, 80)}"`);
   await s.shot('epilogue');
   const cycles = (await s.state()).cycles;
+  await read();
   await (await byText('div[@class="modal-actions"]/button', 'Let the cycle turn')).click();
   const after = await s.state();
   check(after.cycles === cycles + 1 && after.message === 'guide' && !after.buildings.echo, 'story: the epilogue did not turn the cycle with the message');
@@ -330,6 +337,7 @@ async function comforts() {
   // Two answers, one question at a time, and no way back to the other.
   await page.click('.signpost');
   await page.waitForSelector('.crossroads .message-choices button');
+  await read();
   await page.$eval('.crossroads .message-choices button', el => el.click());
   check((await s.state()).roads[2] === 0, 'comforts: the road was not taken');
   await page.waitForFunction(() => /old machine|stay awake/.test(document.querySelector('.crossroads')?.textContent), { timeout: 5000 }).catch(() => check(false, 'comforts: the next question did not follow'));
@@ -400,6 +408,10 @@ async function bothHands() {
   const after = await s.state();
   check(Object.keys(before.buildings).length === 1, 'both hands: the click bought nothing');
   check(after.clicks === before.clicks + 3 && JSON.stringify(after.buildings) === JSON.stringify(before.buildings), 'both hands: Space went on buying after a click in the store');
+  // The ending opens while the player is still digging, and waits to be read.
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, buildings: { ...state.buildings, echo: 1 } })));
+  for (let i = 0; i < 12; i++) { await page.keyboard.press('Space'); await new Promise(resolve => setTimeout(resolve, 60)); }
+  check(await page.$('[role="dialog"]'), 'both hands: digging dismissed the ending');
   await s.close();
 }
 
