@@ -41,7 +41,7 @@ export function createState(now = Date.now()) {
     relics: {},
     strikes: 0,
     geodes: 0,
-    // The passers-by noticed, by era.
+    // The passers-by noticed: 1–10 by era, then the second one of each.
     sights: {},
     // The latest era in which the visitor has been seen, about halfway through.
     visitor: 0,

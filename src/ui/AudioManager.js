@@ -82,7 +82,7 @@ function getCtx() {
     musicPlayer = createMusicPlayer(audioCtx, musicBus);
     ambienceBus = audioCtx.createGain(); ambienceBus.connect(audioCtx.destination);
     ambience = createAmbience(audioCtx, ambienceBus);
-    ambience.setEra(musicEra);
+    ambience.setEra(musicEra, musicCycle > 0);
     musicPlayer.setScene(musicEra, musicCycle, musicActivity);
     setVolumes(effectsVolume, musicVolume, ambienceVolume);
   }
@@ -114,7 +114,7 @@ export function setVolumes(effects, music, ambient = ambienceVolume) {
 export function setMusicEra(era, cycle = 0, activity = 0) {
   musicEra = era; musicCycle = cycle; musicActivity = activity;
   musicPlayer?.setScene(era, cycle, activity);
-  ambience?.setEra(era);
+  ambience?.setEra(era, cycle > 0);
 }
 export function startAmbient() {
   ambientRequested = true;

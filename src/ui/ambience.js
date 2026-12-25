@@ -2,7 +2,10 @@
 // small sounds that come and go on their own time.
 import { createVoices } from './effects.js';
 import { isNewYear } from './scenes/midwinter.js';
+import { W } from './scenes/kit.js';
+import { sightAt } from './scenes/sights.js';
 import { weatherAt } from './scenes/weather.js';
+import { SIGHT_SOUNDS } from './sightSounds.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const between = (a, b) => a + Math.random() * (b - a);
@@ -126,7 +129,7 @@ const WEATHER_AIR = {
 };
 
 export function createAmbience(ctx, destination) {
-  let place = null, era = 1, timer = null;
+  let place = null, era = 1, again = false, timer = null;
 
   function open(id) {
     const out = ctx.createGain();
@@ -164,9 +167,18 @@ export function createAmbience(ctx, destination) {
       }
     }
     const next = sounds.map(([[a, b]]) => ctx.currentTime + between(a, b));
+    let passing = null, call = 0;
     return {
       step() {
-        weather.gain.setTargetAtTime(weatherAt(performance.now() / 1000, id), ctx.currentTime, 0.4);
+        const t = performance.now() / 1000;
+        weather.gain.setTargetAtTime(weatherAt(t, id), ctx.currentTime, 0.4);
+        const sight = sightAt(t, id, again), first = sight && sight.id !== passing;
+        passing = sight?.id ?? null;
+        if (first || (sight && ctx.currentTime >= call)) {
+          const [[a, b], play] = SIGHT_SOUNDS[sight.id];
+          call = ctx.currentTime + between(a, b);
+          play(voices, (sight.x / W - 0.5) * 1.5, first);
+        }
         sounds.forEach(([[a, b], play], i) => {
           if (ctx.currentTime < next[i]) return;
           next[i] = ctx.currentTime + between(a, b);
@@ -194,7 +206,9 @@ export function createAmbience(ctx, destination) {
       clearInterval(timer); timer = null;
       place.close(0.3); place = null;
     },
-    setEra(next) {
+    // `again` for those who have been here before, who see and hear more.
+    setEra(next, before = false) {
+      again = before;
       if (next === era) return;
       era = next;
       if (timer === null) return;
