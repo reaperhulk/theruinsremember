@@ -14,21 +14,43 @@ const refused = () => { throw new Error('Storage is blocked'); };
 const BLOCKED = { getItem: refused, setItem: refused, removeItem: refused };
 const store = (() => { try { return window.localStorage ?? BLOCKED; } catch { return BLOCKED; } })();
 
-// Only one tab may own the save, so two tabs can never overwrite each other.
-function useSaveOwnership() {
+// Only one tab may own the save, so two tabs can never overwrite each other. A
+// tab forgotten in the background can be asked to hand it over: it saves and
+// lets go, or, if the browser has frozen it, has it taken away. `parting` is
+// called when this tab loses the save, with whether it may still write.
+const LOCK = `${SAVE_KEY}:writer`;
+// How long the other tab may take to answer, in milliseconds.
+const MANNERS = 1000;
+
+function useSaveOwnership(parting) {
   const [owned, setOwned] = useState(false);
   const [warning, setWarning] = useState(null);
+  const [takeOver, setTakeOver] = useState(null);
   useEffect(() => {
     if (!navigator.locks || store === BLOCKED) { setOwned(true); return undefined; }
     let alive = true;
     let release;
+    const channel = window.BroadcastChannel ? new BroadcastChannel(LOCK) : null;
     const controller = new AbortController();
     let waited = false;
-    const timeout = setTimeout(() => {
+    const wait = text => {
       waited = true;
-      if (alive) setWarning('The ruins are open in another tab. Close it, and this one will carry on.');
-    }, 2000);
-    navigator.locks.request(`${SAVE_KEY}:writer`, { signal: controller.signal }, async () => {
+      setWarning(text);
+      setTakeOver(() => () => {
+        if (!release) request({});
+        channel?.postMessage('hand over');
+        setTimeout(() => { if (alive) request({ steal: true }); }, MANNERS);
+      });
+    };
+    const lose = mayWrite => {
+      if (!release) return;
+      parting(mayWrite);
+      release(); release = null;
+      setOwned(false);
+      wait('The ruins carried on in another tab.');
+    };
+    const timeout = setTimeout(() => { if (alive) wait('The ruins are open in another tab. Close it, and this one will carry on.'); }, 2000);
+    const request = options => navigator.locks.request(LOCK, options, async () => {
       clearTimeout(timeout);
       if (!alive) return;
       // What this tab loaded is out of date by now, so start from the save again.
@@ -37,15 +59,18 @@ function useSaveOwnership() {
       await new Promise(resolve => { release = resolve; });
     }).catch(error => {
       clearTimeout(timeout);
-      if (alive && error.name !== 'AbortError') setWarning('Save ownership could not be established. Reload to try again.');
+      if (!alive) return;
+      if (error.name === 'AbortError') lose(false);
+      else setWarning('Save ownership could not be established. Reload to try again.');
     });
-    return () => { alive = false; clearTimeout(timeout); controller.abort(); release?.(); };
-  }, []);
-  return { owned, warning };
+    if (channel) channel.onmessage = () => lose(true);
+    request({ signal: controller.signal });
+    return () => { alive = false; clearTimeout(timeout); channel?.close(); controller.abort(); release?.(); };
+  }, [parting]);
+  return { owned, warning, takeOver };
 }
 
 export function useGame() {
-  const ownership = useSaveOwnership();
   const [loaded] = useState(() => {
     const result = loadSave(store);
     return { ...result, loadedAt: Date.now() };
@@ -66,6 +91,8 @@ export function useGame() {
     if (!ownsRef.current || blocked.current) return;
     setWarning(writeSave(store, stateRef.current));
   }, []);
+  const parting = useCallback(mayWrite => { if (mayWrite) save(); ownsRef.current = false; }, [save]);
+  const ownership = useSaveOwnership(parting);
   const update = useCallback(fn => {
     if (!ownsRef.current || blocked.current) return;
     const previous = stateRef.current;
@@ -169,6 +196,7 @@ export function useGame() {
     welcome,
     dismissWelcome: () => setWelcome(null),
     warning: ownership.warning || warning || loadWarning,
+    takeOver: ownership.owned ? null : ownership.takeOver,
     ready: ownership.owned,
   };
 }

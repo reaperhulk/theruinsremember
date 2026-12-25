@@ -466,6 +466,36 @@ async function broughtBack() {
   await s.close();
 }
 
+// A tab forgotten elsewhere hands the game over when asked, and one that can't answer has it taken away.
+async function twoTabs() {
+  const s = await session('twoTabs', { width: 1280, height: 800 });
+  const salvage = page => page.evaluate(() => window.__game?.getState().salvage);
+  const next = async (label, from, frozen, amount) => {
+    await from.evaluate(value => window.__game.setState(state => ({ ...state, salvage: value })), amount);
+    // A frozen tab has saved already, and hears nothing.
+    if (frozen) await from.evaluate(() => { window.dispatchEvent(new Event('pagehide')); });
+    const page = await from.browserContext().newPage();
+    page.on('pageerror', error => s.errors.push(error.message));
+    if (frozen) await page.evaluateOnNewDocument(() => { BroadcastChannel.prototype.postMessage = () => {}; });
+    await page.goto(url);
+    await page.waitForSelector('.warning button', { timeout: 5000 });
+    await page.click('.warning button');
+    await page.waitForFunction(value => window.__game?.getState().salvage === value && !document.querySelector('.warning'), { timeout: 6000 }, amount)
+      .catch(() => failures.push(`two tabs: the game did not come over (${label})`));
+    await from.waitForFunction(() => /carried on in another tab/.test(document.querySelector('.warning')?.textContent), { timeout: 3000 })
+      .catch(() => failures.push(`two tabs: the old tab does not say where the game went (${label})`));
+    return page;
+  };
+  const second = await next('asked', s.page, false, 1234);
+  await next('taken', second, true, 4321);
+  // And back again to the first one.
+  await s.page.bringToFront();
+  await s.page.click('.warning button');
+  await s.page.waitForFunction(() => window.__game?.getState().salvage === 4321, { timeout: 6000 }).catch(async () => failures.push(`two tabs: the game did not come back (${await salvage(s.page)})`));
+  check(s.errors.length === 0, `two tabs: console errors: ${s.errors.join(' | ')}`);
+  await s.close();
+}
+
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
 // Fonts differ from one machine to the next, so the narrowest layout is tried
@@ -479,7 +509,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }, wideFont),
-  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands, broughtBack,
+  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands, broughtBack, twoTabs,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {

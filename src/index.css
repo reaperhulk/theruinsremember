@@ -78,6 +78,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .music-toggle { flex: none; white-space: nowrap; margin-left: auto; font-size: 0.85rem; padding: 0.3em 0.7em; }
 
 .warning { margin: 0.6rem 1rem 0; padding: 0.6rem 0.8rem; border: 1px solid var(--danger); border-radius: 8px; color: var(--danger); }
+.warning button { margin-left: 0.4em; color: var(--text); }
 
 /* Three columns on wide screens: the ruins, the journal, the store. */
 .layout {

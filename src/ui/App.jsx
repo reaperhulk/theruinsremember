@@ -462,7 +462,7 @@ export function App() {
           <span aria-hidden="true">♪</span> {settings.muted ? 'muted' : <><span className="music-word">Music </span>{settings.music ? 'on' : 'off'}</>}
         </button>
       </header>
-      {game.warning && <p className="warning" role="alert">{game.warning}</p>}
+      {game.warning && <p className="warning" role="alert">{game.warning}{game.takeOver && <> <button type="button" onClick={game.takeOver}>Play here</button></>}</p>}
       <main className={`layout show-${mobileView}`}>
         <section className="ruins" aria-label="The ruins">
           <div className="counter">
