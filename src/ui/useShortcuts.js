@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export const SHORTCUTS = [
   ['Space', 'Dig'],
@@ -7,6 +7,7 @@ export const SHORTCUTS = [
   ['H', 'Catch the right one of a pair'],
   ['L', 'Look up at whatever is passing'],
   ['1 – 0', 'Buy a building, newest first'],
+  ['Shift', 'Hold to buy ten at a time instead of one'],
   ['U', 'Buy every improvement you can afford'],
   ['B', 'Change how many buildings you buy at once'],
   ['M', 'Music on or off'],
@@ -25,7 +26,9 @@ export function useShortcuts(actions) {
       // Space and Enter still press whatever button has the focus.
       if (event.key === ' ' && event.target.closest?.('button')) return;
       const { building, ...keys } = latest.current;
-      const action = /^\d$/.test(event.key) ? () => building((Number(event.key) + 9) % 10) : keys[event.key.toLowerCase()];
+      // By where the key is, so that it works with Shift and where digits need it.
+      const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? (/^\d$/.test(event.key) ? event.key : null);
+      const action = digit ? () => building((Number(digit) + 9) % 10) : keys[event.key.toLowerCase()];
       if (!action) return;
       event.preventDefault();
       action();
@@ -33,4 +36,22 @@ export function useShortcuts(actions) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+}
+
+// Whether Shift is down. Leaving the window lets go of it.
+export function useShift() {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const onKey = event => setHeld(event.shiftKey && !event.target.closest?.('input, textarea'));
+    const release = () => setHeld(false);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onKey);
+      window.removeEventListener('blur', release);
+    };
+  }, []);
+  return held;
 }

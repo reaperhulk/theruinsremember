@@ -301,7 +301,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
   padding: 0.15rem 0.6rem; border-radius: 6px; font-size: 0.78rem;
   background: linear-gradient(90deg, color-mix(in srgb, var(--tile) 16%, var(--bg)), color-mix(in srgb, var(--tile) 4%, var(--bg)));
 }
-.plot.together { animation: star-call 1.6s infinite; }
+.together { animation: star-call 1.6s infinite; }
 .plot-name { color: color-mix(in srgb, var(--tile) 75%, var(--text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .plot-icons { display: flex; min-width: 0; overflow: hidden; }
 .plot-icons .icon { width: 24px; height: 24px; flex: 0 1 24px; min-width: 9px; overflow: visible; animation: plot-in 260ms ease-out; }

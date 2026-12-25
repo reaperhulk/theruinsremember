@@ -23,7 +23,7 @@ import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
 import { formatAmount, formatNumber, formatTime, setScientific } from './format.js';
-import { useShortcuts } from './useShortcuts.js';
+import { useShift, useShortcuts } from './useShortcuts.js';
 
 // Notices that carry a line of story stay long enough to read it.
 const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 4500 };
@@ -330,7 +330,9 @@ export function App() {
   const onImport = text => { game.importText(text); seenLog.current = IMPORTED; };
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
-  const setBuyMode = useCallback(buyMode => changeSettings({ buyMode }), [changeSettings]);
+  const shift = useShift();
+  const buyMode = shift && settings.buyMode === 1 ? 10 : settings.buyMode;
+  const setBuyMode = useCallback(mode => changeSettings({ buyMode: mode }), [changeSettings]);
   const toggleMusic = () => { changeSettings({ music: !settings.music }); startAmbient(); };
   useShortcuts({
     ' ': () => digRef.current?.(),
@@ -346,7 +348,7 @@ export function App() {
     building: index => {
       const building = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse()[index];
       if (!building) return;
-      const amount = settings.buyMode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : settings.buyMode;
+      const amount = buyMode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : buyMode;
       if (getBuildingCost(state, building.id, amount) <= state.salvage) onBuyBuilding(building.id, amount);
     },
   });
@@ -383,7 +385,7 @@ export function App() {
             <button key={id} type="button" className={mobileView === id ? 'active' : ''} aria-pressed={mobileView === id} onClick={() => { setMobileView(id); window.scrollTo(0, 0); }}>{label}</button>
           ))}
         </nav>
-        <Store state={state} mode={settings.buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
+        <Store state={state} mode={buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
         <Journal state={state} here={here} onVisit={era => setVisit({ era, from: state.era, cycle: state.cycles })} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={onImport} onReset={game.reset}

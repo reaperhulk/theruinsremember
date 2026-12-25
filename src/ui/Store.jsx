@@ -118,11 +118,11 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
 
 // Only strings and numbers go in, so a row renders again only when something
 // it shows has changed.
-const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, payback, tier, tierProgress, planned, onBuy }) {
+const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, payback, tier, tierProgress, planned, together, onBuy }) {
   const building = BUILDING_BY_ID[id];
   return (
     <li>
-      <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}`}
+      <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}${together ? ' together' : ''}`}
         aria-disabled={!affordable}
         onClick={() => affordable && onBuy(id, amount)}
         title={`${building.description}\nEach produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share}% of total).` : ''}${tier ? `\nThe next improvement needs ${tier} owned.` : ''}`}>
@@ -167,7 +167,7 @@ function Buildings({ state, sps, mode, onBuy }) {
         return (
           <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? (state.vow === 'onePath' ? 'Not on this path' : 'No more under this vow') : formatAmount(cost)} affordable={cost <= state.salvage}
             unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={(sps > 0 ? owned * unit * buffed / sps * 100 : 0).toFixed(1)}
-            wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next} planned={state.plans === building.id}
+            wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next} planned={state.plans === building.id} together={state.buffs.some(buff => buff.building === building.id)}
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />
         );
       })}
