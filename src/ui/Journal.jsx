@@ -54,6 +54,19 @@ function logText(entry) {
   }
 }
 
+// The four answers this era can be given, and which of them have been.
+function RoadsHere({ era, walked }) {
+  const { roads } = CROSSROADS[era];
+  const taken = roads.filter((_, which) => walked[`${era}:${which}`]);
+  if (!taken.length) return null;
+  const left = roads.length - taken.length;
+  return (
+    <p className="roads-here">
+      Roads you have been down here: {taken.map(road => road.name).join(', ')}.{left > 0 ? ` ${['One', 'Two', 'Three'][left - 1]} still to take.` : ' That is all of them.'}
+    </p>
+  );
+}
+
 // What is left for someone who has already seen the end.
 function stillKept(state) {
   if (state.whole) return 'You have found everything there is. The ruins are yours, and so is the company.';
@@ -118,6 +131,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
         {(state.highestEra > page || state.visitor >= page) && <p>{chapter.middle}</p>}
         {(page < ERA_COUNT ? state.highestEra > page : Boolean(state.message)) && <p>{chapter.leaving}</p>}
         {state.roads[page] !== undefined && <p className="sighting"><strong>{CROSSROADS[page].roads[state.roads[page]].name}.</strong> {CROSSROADS[page].roads[state.roads[page]].effect}</p>}
+        {state.cycles > 0 && CROSSROADS[page] && <RoadsHere era={page} walked={state.walked} />}
         {state.sights[page] ? <p className="sighting"><strong>{SIGHTS[page].name}.</strong> {SIGHTS[page].text}</p>
           : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. Point at it when it does.</p>}
         {state.sights[page + ERA_COUNT] && <p className="sighting"><strong>{SIGHTS[page + ERA_COUNT].name}.</strong> {SIGHTS[page + ERA_COUNT].text}</p>}

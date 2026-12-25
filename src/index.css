@@ -661,6 +661,8 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .dig-target { transition: none; }
 }
 
+.chapter .roads-here { font-size: 0.82rem; color: var(--muted); }
+
 /* The cut through the ground: a layer for each civilization, darker going down. */
 .strata { list-style: none; margin: 0 0 0.5rem; padding: 0; border-radius: 8px; overflow: hidden; }
 .strata li { --tile: var(--chapter); position: relative; display: grid; grid-template-columns: 34px 1fr; column-gap: 0.7rem; align-items: center; padding: 0.45rem 0.8rem 0.55rem; background: linear-gradient(180deg, color-mix(in srgb, var(--chapter) 30%, #1d1716), color-mix(in srgb, var(--chapter) 15%, #14100f)); }
