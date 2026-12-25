@@ -565,6 +565,15 @@ async function back() {
   await press();
   await page.waitForSelector('.show-store', { timeout: 2000 }).catch(() => failures.push('back: the journal stayed open'));
   check(!(await press()), 'back: something is still waiting to be closed');
+  // A vow is begun from far down the page, and the question it asks must come into view.
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, memories: 50, totalEarned: 9e18, memoryUpgrades: { starterKit: true } })));
+  await tap('.mobile-nav button:last-child');
+  await tap('.tabs button:nth-child(2)');
+  await tap('.vow-cards li:last-child button');
+  await tap('.vow-cards li:last-child button.primary');
+  await page.waitForSelector('.cycle .confirm');
+  const asked = await page.$$eval('.cycle .confirm > p, .cycle .confirm > button', parts => parts.every(part => { const r = part.getBoundingClientRect(); return part.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
+  check(asked, 'back: the question before a vow is out of sight');
   check(s.errors.length === 0, `back: console errors: ${s.errors.join(' | ')}`);
   await s.close();
 }

@@ -238,7 +238,14 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const confirm = useRef(null);
   // A vow is chosen far below the button that turns the cycle, so bring the
   // question into view when it is asked from there.
-  useEffect(() => { if (!confirming) return; confirm.current?.focus({ preventScroll: true }); confirm.current?.scrollIntoView({ block: 'nearest' }); }, [confirming]);
+  useEffect(() => { 
+    if (!confirming) return;
+    const box = confirm.current;
+    box.focus({ preventScroll: true });
+    // On a phone the scene stays put above the page, and may be covering it.
+    const { left, top, bottom } = box.getBoundingClientRect();
+    if ([top, bottom].some((y, i) => !box.contains(document.elementFromPoint(left + 9, y + (i ? -9 : 9))))) box.scrollIntoView({ block: 'end' });
+  }, [confirming]);
   const vow = VOW_BY_ID[chosen];
   const pending = getPendingMemories(state);
   const total = getTotalMemories(state);
