@@ -263,6 +263,70 @@ async function people() {
   await s.close();
 }
 
+// Shift to buy ten, holding to dig, sitting and wandering, muting, and the
+// line about whoever the new cycle is built over.
+async function comforts() {
+  const s = await session('comforts', { width: 1280, height: 800 });
+  const { page } = s;
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const text = selector => page.$eval(selector, el => el.textContent).catch(() => '');
+  const button = async name => {
+    for (const el of await page.$$('button')) if ((await el.evaluate(b => b.textContent.trim())) === name) return el;
+    return null;
+  };
+  await page.evaluate(() => {
+    localStorage.setItem('the-ruins-remember-settings', JSON.stringify({ hold: true }));
+    window.__game.setState(st => ({ ...st, cycles: 2, era: 3, highestEra: 4, visitor: 4, clicks: 50, salvage: 1e6, runEarned: 2e13, totalEarned: 9e13, runTime: 900, buildings: { camp: 20 }, sights: { 1: true } }));
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => window.__game);
+  // What was made while the page reloaded is announced first.
+  await wait(400);
+  await page.evaluate(() => document.querySelector('.modal button.primary')?.click());
+  await wait(200);
+
+  await page.keyboard.down('Shift');
+  await page.evaluate(() => [...document.querySelectorAll('button.building')].find(b => /Scavenger/.test(b.textContent)).click());
+  await page.keyboard.up('Shift');
+  check((await s.state()).buildings.scavenger === 10, 'comforts: Shift did not buy ten');
+
+  const { x, y, width, height } = await (await page.$('.ruins-stage')).boundingBox();
+  const { clicks } = await s.state();
+  await page.mouse.move(x + width / 2, y + height * 0.9);
+  await page.mouse.down();
+  await page.waitForFunction(before => window.__game.getState().clicks >= before + 3, { timeout: 5000 }, clicks).catch(() => failures.push('comforts: holding did not keep digging'));
+  await page.mouse.up();
+  await wait(100);
+  const after = (await s.state()).clicks;
+  await wait(500);
+  check((await s.state()).clicks === after, 'comforts: digging went on after letting go');
+
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press('KeyZ');
+  await page.waitForSelector('.sitting');
+  const wander = await button('Wander');
+  check(wander, 'comforts: nowhere to wander while sitting');
+  await wander?.click();
+  check(await button('Stay here'), 'comforts: wandering did not begin');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.sitting'));
+  check(!(await page.$('.visiting')), 'comforts: getting up did not return to the present');
+
+  await page.keyboard.press('KeyN');
+  check(/muted/.test(await text('.music-toggle')), 'comforts: N did not mute');
+  await (await page.$('.music-toggle')).click();
+  check(/on/.test(await text('.music-toggle')), 'comforts: the button did not bring the sound back');
+
+  await (await page.$$('[role=tab]'))[1].click();
+  await page.$eval('.cycle > button.primary', el => el.click());
+  await page.waitForSelector('.confirm');
+  await page.$eval('.confirm button.primary', el => el.click());
+  await page.waitForFunction(() => /begins, over/.test(document.querySelector('.chapter-card')?.textContent), { timeout: 6000 }).catch(() => failures.push('comforts: nobody was named when the cycle turned'));
+  check(s.errors.length === 0, `comforts: console errors: ${s.errors.join(' | ')}`);
+  await s.close();
+}
+
 // A phone on its side still shows the whole scene, with the store beside it.
 async function sideways() {
   const s = await session('sideways', { width: 740, height: 360, isMobile: true, hasTouch: true });
@@ -281,7 +345,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }),
-  story, legacy, sideways, people,
+  story, legacy, sideways, people, comforts,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {
@@ -294,4 +358,4 @@ if (failures.length) {
   console.error(`Browser smoke test failed:\n- ${failures.join('\n- ')}`);
   process.exit(1);
 }
-console.log('Browser smoke test passed on desktop, tablet and phone, plus the legacy welcome, the story and the people around the ring.');
+console.log('Browser smoke test passed on desktop, tablet and phone, plus the legacy welcome, the story, the people around the ring and the comforts.');
