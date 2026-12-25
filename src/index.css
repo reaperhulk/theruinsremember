@@ -479,7 +479,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .achievement-grid li:not(.earned) strong { color: var(--muted); font-weight: 500; }
 
 .relics { display: flex; flex-direction: column; gap: 0.7rem; }
-.relic-detail { min-height: 5.2em; padding: 0.7rem 0.8rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; justify-content: center; }
+.relic-detail { flex-basis: 100%; padding: 0.7rem 0.8rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; justify-content: center; }
 .relic-detail button { align-self: flex-start; margin-top: 0.3rem; font-size: 0.85rem; }
 .shelf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; border-bottom: 3px solid color-mix(in srgb, var(--tile) 45%, #20180f); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tile) 12%, transparent)); }
 .tab-body .shelf h3 { margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--tile) 75%, var(--text)); }

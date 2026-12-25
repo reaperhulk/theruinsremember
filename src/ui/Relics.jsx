@@ -30,11 +30,7 @@ export function Relics({ state, onShow }) {
       <p>{getRelicsFound(state)} of {RELICS.length} relics found. Only digging by hand frees them. Each different one makes every dig {Math.round(RELIC_DIG_BONUS * 100)}% stronger, forever (now +{Math.round((getRelicDigBonus(state) - 1) * 100)}%). With a shelf full, finding its relics again is worth ×{SHELF_BONUS}.</p>
       <p className="muted">{state.dig.geode ? 'Something is buried in a geode' : 'Something is buried here'}: {left} more {left === 1 ? 'dig' : 'digs'}.</p>
       {state.highestEra > 1 && <p className="muted">Under each name are the passers-by you have noticed there, and its tune once you know it.</p>}
-      <div className="relic-detail" aria-live="polite">
-        {relic ? <><strong>{relic.name}</strong><span>{relic.text}</span><small className="muted">{ERA_NAMES[relic.era]} · found {state.relics[relic.id]} {state.relics[relic.id] === 1 ? 'time' : 'times'}</small>
-          <button type="button" onClick={() => onShow(state.shown === relic.id ? null : relic.id)}>{state.shown === relic.id ? 'Put it back on the shelf' : 'Stand it by the ring'}</button></>
-          : <span className="muted">Choose a relic to look at it again.</span>}
-      </div>
+      <p className="muted">Choose a relic to look at it again.</p>
       {eras.map(([era, name]) => (
         <section key={era} className={`shelf era-${era}`} aria-label={name}>
           <h3>{name}{full.has(Number(era)) && <small>{SHELVES[era].name}</small>}{state.highestEra > 1 && <Marks state={state} era={Number(era)} />}</h3>
@@ -45,6 +41,11 @@ export function Relics({ state, onShow }) {
                 <Icon id={r.id} />
               </button>
             ) : <span key={r.id} className="relic missing" role="img" aria-label="Not found yet">?</span>)}
+          </div>
+          {/* Under its own shelf, or on a phone it would open out of sight. */}
+          <div className={relic?.era === Number(era) ? 'relic-detail' : 'sr-only'} aria-live="polite">
+            {relic?.era === Number(era) && <><strong>{relic.name}</strong><span>{relic.text}</span><small className="muted">Found {state.relics[relic.id]} {state.relics[relic.id] === 1 ? 'time' : 'times'}</small>
+              <button type="button" onClick={() => onShow(state.shown === relic.id ? null : relic.id)}>{state.shown === relic.id ? 'Put it back on the shelf' : 'Stand it by the ring'}</button></>}
           </div>
           {full.has(Number(era)) && <p>{SHELVES[era].text}</p>}
         </section>
