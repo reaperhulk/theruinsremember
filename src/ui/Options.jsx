@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { canVibrate } from './settings.js';
+import { uncover } from './uncover.js';
 import { SHORTCUTS } from './useShortcuts.js';
 
 const VOLUMES = [['musicVolume', 'Music'], ['effectsVolume', 'Effects'], ['ambienceVolume', 'Ambience']];
@@ -66,6 +67,8 @@ function SaveTools({ onExport, onImport, replaced }) {
 
 export function Options({ audio, settings, onSettings, onExport, onImport, onReset, replaced }) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const question = useRef(null);
+  useEffect(() => { if (confirmReset) uncover(question.current); }, [confirmReset]);
   return (
     <div className="options">
       <h3>Sound</h3>
@@ -87,7 +90,7 @@ export function Options({ audio, settings, onSettings, onExport, onImport, onRes
       <SaveTools onExport={onExport} onImport={onImport} replaced={replaced} />
       <h3>Start over</h3>
       {confirmReset ? (
-        <div className="confirm">
+        <div className="confirm" ref={question}>
           <p>Erase everything, including memories and achievements?</p>
           <button type="button" className="danger" onClick={() => { setConfirmReset(false); onReset(); }}>Erase</button>
           <button type="button" onClick={() => setConfirmReset(false)}>Keep playing</button>

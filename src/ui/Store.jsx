@@ -194,7 +194,8 @@ function BuildingCard({ state, id, unit, share, keyName, spot }) {
 function Buildings({ state, sps, mode, onBuy }) {
   const [pointed, setPointed] = useState(null);
   const point = useCallback((id, row, tapped = false) => {
-    if (!id) { setPointed(null); return; }
+    // What was tapped stays until the next touch: the button it was on has let go of the focus already.
+    if (!id) { setPointed(now => (now?.spot.tapped ? now : null)); return; }
     const { left, top, bottom, width } = row.getBoundingClientRect();
     // Beside the store only where there is room for it.
     setPointed(tapped || left > 340 ? { id, spot: { left, top, bottom, width, tapped } } : null);

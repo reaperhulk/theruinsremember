@@ -14,6 +14,7 @@ import { Icon } from './icons.jsx';
 import { Lessons } from './Lessons.jsx';
 import { Options } from './Options.jsx';
 import { Relics } from './Relics.jsx';
+import { uncover } from './uncover.js';
 import { savePostcard } from './postcard.js';
 import { Stats } from './Stats.jsx';
 import { formatAmount, formatNumber, formatTime } from './format.js';
@@ -242,9 +243,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
     if (!confirming) return;
     const box = confirm.current;
     box.focus({ preventScroll: true });
-    // On a phone the scene stays put above the page, and may be covering it.
-    const { left, top, bottom } = box.getBoundingClientRect();
-    if ([top, bottom].some((y, i) => !box.contains(document.elementFromPoint(left + 9, y + (i ? -9 : 9))))) box.scrollIntoView({ block: 'end' });
+    uncover(box);
   }, [confirming]);
   const vow = VOW_BY_ID[chosen];
   const pending = getPendingMemories(state);
