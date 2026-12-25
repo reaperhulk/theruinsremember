@@ -643,6 +643,10 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .rate { font-size: 0.8rem; }
   .ruins-stage { aspect-ratio: auto; height: calc(100dvh - 8rem); max-height: 20rem; }
   .ticker { font-size: 0.75rem; min-height: 0; }
+  .toasts { left: 0.6rem; bottom: 0.4rem; max-width: calc(55% - 1.8rem); font-size: 0.72rem; line-height: 1.3; }
+  .toast { padding: 0.35em 0.7em; }
+  .toast.with-icon { grid-template-columns: 30px 1fr; }
+  .toast.with-icon .icon { width: 30px; height: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
