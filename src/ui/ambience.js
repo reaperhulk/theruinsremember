@@ -1,6 +1,7 @@
 // The sound of each place, under the music: a steady bed of air and hum, and
 // small sounds that come and go on their own time.
 import { createVoices } from './effects.js';
+import { isNewYear } from './scenes/midwinter.js';
 import { weatherAt } from './scenes/weather.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -103,6 +104,13 @@ export const PLACES = {
   },
 };
 
+// A long way off, on the night the year turns: a thud, then the crackle.
+const FIREWORKS = [[0.9, 2.6], v => {
+  const pan = side();
+  v.tone(between(80, 110), { length: 0.3, gain: 0.05, to: 42, pan, echo: 1.2 });
+  for (let i = 0; i < 7; i++) v.hiss(between(2200, 4200), { at: 0.25 + i * between(0.05, 0.1), length: 0.03, gain: between(0.004, 0.012), q: 0.8, pan });
+}];
+
 // What the weather of each place sounds like. On the Moon it makes no sound.
 const WEATHER_AIR = {
   1: [{ frequency: 5200, q: 0.35, gain: 0.05, sway: 0.25, rate: 0.13 }, { frequency: 850, q: 0.5, gain: 0.07, sway: 0.3, rate: 0.21 }],
@@ -133,7 +141,8 @@ export function createAmbience(ctx, destination) {
       osc.connect(amount); amount.connect(param); osc.start();
       running.push(osc);
     };
-    const { air = [], hum = [], sounds = [] } = PLACES[id] || PLACES[1];
+    const { air = [], hum = [], sounds: usual = [] } = PLACES[id] || PLACES[1];
+    const sounds = isNewYear() ? [...usual, FIREWORKS] : usual;
     const weather = ctx.createGain();
     weather.gain.value = 0;
     weather.connect(out);

@@ -7,7 +7,7 @@ import { H, W } from './kit.js';
 import { crewAt, crewSize, drawCrew, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
-import { drawMidwinter, isMidwinter } from './midwinter.js';
+import { drawFireworks, drawMidwinter, isMidwinter, isNewYear } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawSight, sightAt } from './sights.js';
 import { VEILS, drawVowed } from './vowed.js';
@@ -40,7 +40,7 @@ export function sceneCounts(state, era = state.era) {
 
 export function createSceneRenderer() {
   const layers = { back: null, front: null, key: '' };
-  const midwinter = isMidwinter();
+  const midwinter = isMidwinter(), newYear = isNewYear();
   // What the last repaint added, as light: the two paintings' difference.
   const fresh = { canvas: null, at: -Infinity };
   let shape = null;
@@ -95,6 +95,7 @@ export function createSceneRenderer() {
     ctx.drawImage(layers.back, ...place(0.25));
     live(ctx, width, height, scale, place(0.25), layers.back);
     scene.liveBack?.(ctx, t, counts);
+    if (newYear && !calm) drawFireworks(ctx, t);
     drawSight(ctx, t, counts.era, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layers.front, ...place(0.9));

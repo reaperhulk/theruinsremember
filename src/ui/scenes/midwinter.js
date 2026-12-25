@@ -1,10 +1,44 @@
 // The last days of the year: lamps strung between the old columns of every
 // era, and snow where there is weather. Nothing but the look of it changes.
-import { H, W, disc, glow, line, seeded, wrap } from './kit.js';
+import { H, W, disc, glow, line, rgba, seeded, wrap } from './kit.js';
 
 export function isMidwinter(date = new Date()) {
   const month = date.getMonth(), day = date.getDate();
   return (month === 11 && day >= 18) || (month === 0 && day <= 3);
+}
+
+// The night the year turns, and the night after.
+export function isNewYear(date = new Date()) {
+  return (date.getMonth() === 11 && date.getDate() === 31) || (date.getMonth() === 0 && date.getDate() === 1);
+}
+
+const FIRE = ['#ffd27a', '#ff8f9e', '#8fe0ff', '#b8f0a0', '#d9b0ff'];
+const ROCKET = 1.1, BURST = 2.2, BETWEEN = 1.2;
+
+// Fireworks over the horizon. Each one climbs, opens, and falls away.
+export function drawFireworks(ctx, t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let n = Math.floor(t / BETWEEN) - 2; n <= t / BETWEEN; n++) {
+    const rng = seeded(n * 7 + 3), age = t - n * BETWEEN;
+    const x = 24 + rng() * (W - 48), y = 18 + rng() * 42, color = FIRE[Math.floor(rng() * FIRE.length)], sparks = 18 + Math.floor(rng() * 14), reach = 22 + rng() * 20;
+    if (age < ROCKET) {
+      const p = age / ROCKET, up = H * 0.62 + (y - H * 0.62) * (1 - (1 - p) ** 2);
+      glow(ctx, x + (1 - p) * 4, up, 2.6, '#ffe9c0', 0.9);
+      continue;
+    }
+    const p = (age - ROCKET) / BURST;
+    if (p >= 1) continue;
+    const open = 1 - (1 - p) ** 3, fade = 1 - p * p;
+    glow(ctx, x, y, reach * 1.5, color, 0.5 * (1 - p) ** 3);
+    for (let i = 0; i < sparks; i++) {
+      const angle = i / sparks * Math.PI * 2, far = reach * (i % 2 ? 1 : 0.62) * open;
+      const sx = x + Math.cos(angle) * far, sy = y + Math.sin(angle) * far + p * p * 13;
+      line(ctx, [[x + (sx - x) * (0.55 + p * 0.4), y + (sy - y) * (0.55 + p * 0.4)], [sx, sy]], rgba(color, fade * 0.6), 0.5);
+      glow(ctx, sx, sy, 2.7, i % 2 ? color : '#fff4d8', fade * (p > 0.6 ? 0.5 + 0.5 * Math.sin(t * 30 + i * 2) : 1));
+    }
+  }
+  ctx.restore();
 }
 
 const LAMPS = ['#ffd27a', '#ff9a6a', '#fff0c8', '#9fd8c8'];

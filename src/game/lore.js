@@ -547,6 +547,7 @@ export const MESSAGE_DISCOVERIES = {
 
 // For the last days of the year, when lamps hang between the columns.
 export const MIDWINTER_LINES = [
+  'They count down to the new year. Everyone in the ruins already knows when to start.',
   'Someone has hung lamps between the old columns. Nobody will say who.',
   'The hooks for the lamps were already in the stone, at the right height.',
   'It is the longest night of the year here. The digging stops early, and nobody minds.',
