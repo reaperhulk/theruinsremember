@@ -1,6 +1,8 @@
 // Something passes behind the ruins now and then: one sight for each era,
-// about once a minute and a half. `p` runs from 0 to 1 while it crosses.
+// and another in `strangers.js`, about once a minute and a half. `p` runs from 0 to 1 while it crosses.
+import { getSightId } from '../../game/engine.js';
 import { H, W, disc, glow, line, poly, rgba } from './kit.js';
+import { STRANGERS } from './strangers.js';
 
 const TAU = Math.PI * 2;
 const EVERY = 85;
@@ -174,28 +176,34 @@ function begins(slot) {
   return slot * EVERY + 18 + (spread - Math.floor(spread)) * 28;
 }
 
-// How far along the current sight is, or null while nothing passes.
-function progress(t, era) {
-  const p = (t - begins(Math.floor(t / EVERY))) / LASTS[era];
-  return p > 0 && p < 1 ? p : null;
+// What is passing and how far along it is, or null while nothing is. Every
+// other time, whoever has been here before sees something else.
+function passing(t, era, again) {
+  const slot = Math.floor(t / EVERY), later = again && slot % 2 === 1;
+  const p = (t - begins(slot)) / (later ? STRANGERS[era].lasts : LASTS[era]);
+  return p > 0 && p < 1 ? { p, later } : null;
 }
 
 // With `calm`, it holds still in the middle of its path instead of crossing.
 const pose = (t, p, calm) => (calm ? [0, 0.45] : [t, p]);
 
-export function drawSight(ctx, t, era, calm = false) {
-  const p = progress(t, era);
-  if (p === null) return;
+export function drawSight(ctx, t, era, again, calm = false) {
+  const sight = passing(t, era, again);
+  if (!sight) return;
+  const [when, p] = pose(t, sight.p, calm);
   ctx.save();
   ctx.beginPath(); ctx.rect(-20, -20, W + 40, H + 40); ctx.clip();
-  SIGHTS[era](ctx, ...pose(t, p, calm));
+  if (sight.later) {
+    const [x, y] = STRANGERS[era].path(when, p);
+    STRANGERS[era].draw(ctx, when, x, y, rise(p), p);
+  } else SIGHTS[era](ctx, when, p);
   ctx.restore();
 }
 
 // The passer-by in scene units, or null while there is nothing to see.
-export function sightAt(t, era, calm = false) {
-  const p = progress(t, era);
-  if (p === null || p < 0.06 || p > 0.94) return null;
-  const [x, y, reach] = PATHS[era](...pose(t, p, calm));
-  return x < 0 || x > W || y < 0 ? null : { x, y, reach };
+export function sightAt(t, era, again, calm = false) {
+  const sight = passing(t, era, again);
+  if (!sight || sight.p < 0.06 || sight.p > 0.94) return null;
+  const [x, y, reach] = (sight.later ? STRANGERS[era].path : PATHS[era])(...pose(t, sight.p, calm));
+  return x < 0 || x > W || y < 0 ? null : { x, y, reach, id: getSightId(era, sight.later) };
 }

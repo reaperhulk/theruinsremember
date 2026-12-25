@@ -38,7 +38,7 @@ export function sceneCounts(state, era = state.era) {
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
   // Whoever is here at midwinter finds a parcel, and wears what was in it.
   const year = midwinterOf();
-  return { past, era, crew, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -99,7 +99,7 @@ export function createSceneRenderer() {
     live(ctx, width, height, scale, place(0.25), layers.back);
     scene.liveBack?.(ctx, t, counts);
     if (newYear && !calm) drawFireworks(ctx, t);
-    drawSight(ctx, t, counts.era, calm);
+    drawSight(ctx, t, counts.era, counts.again, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layers.front, ...place(0.9));
     const age = (t - fresh.at) / NEW_GLOW;
@@ -123,7 +123,7 @@ export function createSceneRenderer() {
 }
 
 // Where the passer-by or the visitor appears in a view of this size, and how near counts.
-export const sightInView = (width, height, t, era, calm) => inView(width, height, sightAt(t, era, calm));
+export const sightInView = (width, height, t, era, again, calm) => inView(width, height, sightAt(t, era, again, calm));
 export const visitorInView = (width, height, t, cameAt, calm, stays) => inView(width, height, visitorAt(t, cameAt, calm, stays));
 export const parcelInView = (width, height) => inView(width, height, parcelAt());
 export const crewInView = (width, height, t, counts, calm) => crewAt(t, counts, calm).map(someone => inView(width, height, someone));

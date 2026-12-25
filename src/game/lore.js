@@ -119,7 +119,21 @@ export const SIGHTS = {
   8: { name: 'The procession', text: 'Twelve lights on their way to a vote. The first is always a little brighter, so that the last can find the way.' },
   9: { name: 'The swimmer', text: 'It has no name for itself. It slows down as it passes you, and you have the feeling of being remembered.' },
   10: { name: 'The falling ship', text: 'In another sky, somebody is about to count the survivors twice.' },
+  // And what only those who have turned the cycle see.
+  11: { name: 'The kite', text: 'Somebody is flying it from behind the hill. You have walked around the hill twice, and there is only the string.' },
+  12: { name: 'The night train', text: 'The viaduct came down before any of you were born. The train is on time.' },
+  13: { name: 'The hand', text: 'The survey drones were told to go home. On the way they agreed on something, and waved.' },
+  14: { name: 'The old satellite', text: 'It has been asking the same question for four thousand years. The question is “still there?”, and it is answered by return.' },
+  15: { name: 'The balloons', text: 'There is a fair on the next world over, and these three have missed it by some distance. They seem to be having a better one.' },
+  16: { name: 'The slow ship', text: 'It left long before the gate and will arrive long after. They have been offered a lift. They are in the middle of a book.' },
+  17: { name: 'The bird', text: 'Forty collectors left their posts to do this. The swarm reports no loss of power, and will not be drawn on the subject.' },
+  18: { name: 'The city that never stops', text: 'It has no address, only a timetable. People get on when they are sad, and get off somewhere else.' },
+  19: { name: 'The door', text: 'The hall light is on and there is a coat on the hook. It is your size. The door does not stop, but it does slow down.' },
+  20: { name: 'The other ring', text: 'Somebody is digging there, the other way up. Every so often they stop and wave. You had thought it was you who started it.' },
 };
+// The passer-by a log entry speaks of. (This file can't ask `data.js` how many
+// eras there are, because that one is built from this one.)
+export const getSight = ({ era, later }) => SIGHTS[later ? era + Object.keys(CHAPTERS).length : era];
 
 // What the people around the ring say when they are pointed at, in the order
 // they join. At the end, the ones who come back say what they said before.

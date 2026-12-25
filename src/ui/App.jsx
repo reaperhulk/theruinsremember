@@ -4,7 +4,7 @@ import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, leaveMessage, noticeSight, openParcel, takeRoad, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, SIGHTS, pickDiscovery, pickVoice } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, getSight, pickDiscovery, pickVoice } from '../game/lore.js';
 import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -206,7 +206,7 @@ export function App() {
       } else if (entry.kind === 'whole') {
         setTimeout(() => setLastPage(true), 2500);
       } else if (entry.kind === 'sight') {
-        toast('discovery', SIGHTS[entry.era].name, SIGHTS[entry.era].text, { icon: 'sight', era: entry.era });
+        toast('discovery', getSight(entry).name, getSight(entry).text, { icon: 'sight', era: entry.era });
         playDiscovery();
       } else if (entry.kind === 'parcel') {
         toast('discovery', 'A parcel, left by the ring', `Scarves for everyone, one in your size, and ${formatAmount(entry.amount)} salvage. The label is in your handwriting.`, { icon: 'chronicle', era: here });
@@ -321,7 +321,7 @@ export function App() {
   const onBuyMemory = useCallback(id => { update(s => { playImprove(here); return buyMemoryUpgrade(s, id); }); }, [update, here]);
 
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
-  const onSight = useCallback(era => update(s => noticeSight(s, era)), [update]);
+  const onSight = useCallback(id => update(s => noticeSight(s, id)), [update]);
   const onParcel = useCallback(() => update(s => openParcel(s, midwinterOf())), [update]);
   const onTakeRoad = useCallback((era, which) => { update(s => takeRoad(s, era, which)); playImprove(here); setDeciding(false); }, [update, here]);
   // Point at the visitor and she says what she would do in your place.

@@ -4,7 +4,7 @@ import {
   areVowsKnown, getUnfound, getPlansOnOffer, getAvailableMemories, getNextMemoryAt,
   canLeaveMessage, getMemoryMultiplier, getInheritanceRate, getPendingMemories, getSps, getTotalMemories,
 } from '../game/engine.js';
-import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS } from '../game/lore.js';
+import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS, getSight } from '../game/lore.js';
 import { CROSSROADS } from '../game/roads.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID, SHELVES } from '../game/relics.js';
@@ -44,7 +44,7 @@ function logText(entry) {
     case 'visitor': return `Someone was here. The chapter has a new passage: ${CHAPTERS[entry.era]?.title}.`;
     case 'parcel': return `Opened the midwinter parcel: a scarf for everyone, and ${formatAmount(entry.amount)} salvage.`;
     case 'road': return `At the crossroads: ${CROSSROADS[entry.era]?.roads[entry.which]?.name}. ${CROSSROADS[entry.era]?.roads[entry.which]?.effect ?? ''}`;
-    case 'sight': return `Seen passing: ${SIGHTS[entry.era]?.name}. ${SIGHTS[entry.era]?.text ?? ''}`;
+    case 'sight': return `Seen passing: ${getSight(entry).name}. ${getSight(entry).text}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
     case 'shelf': return `Shelf complete: ${SHELVES[entry.era]?.name}. ${SHELVES[entry.era]?.text ?? ''}`;
     case 'message': return `You left a message for the next civilization: “${MESSAGES[entry.id]?.text}”`;
@@ -119,6 +119,8 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
         {state.roads[page] !== undefined && <p className="sighting"><strong>{CROSSROADS[page].roads[state.roads[page]].name}.</strong> {CROSSROADS[page].roads[state.roads[page]].effect}</p>}
         {state.sights[page] ? <p className="sighting"><strong>{SIGHTS[page].name}.</strong> {SIGHTS[page].text}</p>
           : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. Point at it when it does.</p>}
+        {state.sights[page + ERA_COUNT] && <p className="sighting"><strong>{SIGHTS[page + ERA_COUNT].name}.</strong> {SIGHTS[page + ERA_COUNT].text}</p>}
+        {state.sights[page] && !state.sights[page + ERA_COUNT] && state.cycles > 0 && <p className="sighting muted">Something else has started to pass here, now that you have been before.</p>}
         {page !== state.era ? (
           <span className="back">
             {page !== here && <button type="button" onClick={() => onVisit(page)}>Go back there</button>}

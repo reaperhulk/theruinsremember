@@ -1,5 +1,5 @@
 // Saving, loading, and carrying players over from the original game.
-import { MESSAGES } from './lore.js';
+import { MESSAGES, SIGHTS } from './lore.js';
 import { CROSSROADS } from './roads.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
@@ -73,7 +73,7 @@ export function parseSave(text) {
   if (Number.isSafeInteger(saved.depth) && saved.depth > 0) {
     while (state.depth < saved.depth && budget >= getDepthCost(state.depth)) budget -= getDepthCost(state.depth++);
   }
-  state.sights = flags(saved.sights, ERA_NAMES);
+  state.sights = flags(saved.sights, SIGHTS);
   state.vows = flags(saved.vows, VOW_BY_ID);
   state.vow = VOW_BY_ID[saved.vow] && !state.vows[saved.vow] ? saved.vow : null;
   state.plans = BUILDING_BY_ID[saved.plans] ? saved.plans : null;

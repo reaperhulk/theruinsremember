@@ -4,7 +4,7 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, openParcel, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, SIGHT_COUNT, openParcel, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
 } from '../engine.js';
 import { VOWS } from '../vows.js';
 import { VOICES, pickVoice } from '../lore.js';
@@ -191,7 +191,7 @@ describe('the people around the ring', () => {
 describe('everything found', () => {
   it('is noticed once, when nothing at all is left', () => {
     const all = list => Object.fromEntries(list.map(key => [key, 1]));
-    const almost = { ...createState(0), era: 10, highestEra: 10, relics: all(RELICS.map(r => r.id)), vows: all(VOWS.map(v => v.id)), message: 'warn', sights: all([1, 2, 3, 4, 5, 6, 7, 8, 9]) };
+    const almost = { ...createState(0), era: 10, highestEra: 10, relics: all(RELICS.map(r => r.id)), vows: all(VOWS.map(v => v.id)), message: 'warn', cycles: 1, sights: all(Array.from({ length: SIGHT_COUNT }, (_, i) => i + 1).filter(id => id !== 10)) };
     expect(tick(almost, 1, () => 0.5).whole).toBe(false);
     expect(getUnfound(almost)).toEqual({ relics: 0, sights: 1, vows: 0, message: 0 });
     const found = tick(noticeSight(almost, 10), 1, () => 0.5);

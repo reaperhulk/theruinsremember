@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, pickDiscovery, pickVoice } from '../lore.js';
+import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, getSight, pickDiscovery, pickVoice } from '../lore.js';
 import { CROSSROADS } from '../roads.js';
-import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, leaveMessage, noticeSight, turnCycle } from '../engine.js';
+import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, SIGHT_COUNT, leaveMessage, noticeSight, turnCycle } from '../engine.js';
 import { parseSave, serializeSave } from '../save.js';
 
 const sequence = (...values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -46,7 +46,14 @@ describe('sights', () => {
     expect(noticeSight(seen, 2)).toBe(seen);
     expect(parseSave(serializeSave(seen)).sights).toEqual({ 2: true });
     expect(turnCycle({ ...seen, runEarned: 1e13, totalEarned: 1e13 }).sights).toEqual({ 2: true });
-    for (let era = 1; era <= 10; era++) expect(SIGHTS[era].name && SIGHTS[era].text).toBeTruthy();
+    for (let id = 1; id <= SIGHT_COUNT; id++) expect(SIGHTS[id].name && SIGHTS[id].text).toBeTruthy();
+    // Each era's second passer-by is only there for those who have been before.
+    expect(noticeSight(seen, 12)).toBe(seen);
+    const again = noticeSight({ ...seen, cycles: 1 }, 12);
+    expect(again.sights).toEqual({ 2: true, 12: true });
+    expect(getSight(again.log.find(entry => entry.later))).toBe(SIGHTS[12]);
+    expect(parseSave(serializeSave(again)).sights).toEqual(again.sights);
+    expect(noticeSight({ ...seen, cycles: 1 }, 15)).toEqual({ ...seen, cycles: 1 });
   });
 });
 

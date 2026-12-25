@@ -36,9 +36,9 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Come to a crossroads.** From the second cycle on, each era asks a question with two answers: keep the furnaces burning all night, or send everyone home for supper. Each gives something and costs something, and the road you leave is closed until the cycle turns.
 - **Take a vow.** Once you have turned the cycle twice and learned the Starter Kit, you can live a cycle under a rule: no improvements, no salvage from digging, twenty minutes on the clock. Keep one of the eight vows until its goal era and it changes every cycle after.
 - **Remember.** After the first cycle the ruins become personal: the camp is where you left it, the notes are in your handwriting, the last cycle's buildings stand half buried in the scene, and every place is seen in a different light. Each era tells you how much sooner you got there. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins. The Stats tab keeps a cut through the ground, with a layer for every civilization so far. There is one more page for whoever finds everything.
-- **Talk to people.** Point at anyone around the ring and they say something. An old woman comes by every few minutes; point at her and she tells you what she would build next.
+- **Talk to people.** Point at anyone around the ring and they say something. An old woman comes by every few minutes; point at her and she tells you what she would build next. Look up, too: things pass behind the ruins, and stranger ones once you have been here before.
 - **Sit a while.** The ruins can fill the window, with their weather, their music and nothing to do, or wander through every age you have reached. Press Z, or use the button in the Chronicle.
-- **Achievements.** 182 of them, each worth +1% production.
+- **Achievements.** 183 of them, each worth +1% production.
 
 A first cycle takes a few hours of active play. The later eras take many cycles over days, and the Multiverse is a long-term goal.
 

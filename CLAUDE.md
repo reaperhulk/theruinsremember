@@ -19,7 +19,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `scenes/` — one scene per era: `back` and `front` layers painted once (repainted when building counts change) and
     `live` parts drawn every frame. `kit.js` has the shared brushes and the ring of ruins every era keeps. Draw static
     detail in a layer, never in `live`. Later cycles wash the layers in another light (`LIGHTS`). `moods.js` paints glimmer effects over any scene,
-    `sights.js` sends a rare passer-by behind the ruins (pointing at one notices it, `noticeSight`), and `remnants.js` leaves the last cycle's buildings half buried.
+    `sights.js` sends a rare passer-by behind the ruins (pointing at one notices it, `noticeSight`), and from the second cycle a stranger one from `strangers.js`, and `remnants.js` leaves the last cycle's buildings half buried.
     `crew.js` stands a few people around the ring, dressed for the era, who swing, look up and cheer with the player, and porters who carry off what is dug,
     and the visitor, who comes by every few minutes and gives advice (`getAdvice`) when pointed at.
     Pointing at any of the others puts what they say (`VOICES`) in the ticker.

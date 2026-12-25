@@ -189,7 +189,8 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     const { width, height } = wrapRef.current.getBoundingClientRect();
     const t = performance.now() / 1000;
     const seen = place => place && place.x >= 0 && place.x <= width && (x == null || Math.hypot(x - place.x, y - place.y) <= place.reach);
-    if (!state.sights[era] && seen(sightInView(width, height, t, era, calmRef.current))) onSight(era);
+    const sight = sightInView(width, height, t, era, sceneRef.current.again, calmRef.current);
+    if (sight && !state.sights[sight.id] && seen(sight)) onSight(sight.id);
     if (sceneRef.current.parcel && seen(parcelInView(width, height))) { doingRef.current.freedAt = t; onParcel(); }
     // The visitor speaks once each time she comes.
     const visitor = sceneRef.current.visited && visitorInView(width, height, t, doingRef.current.cameAt, calmRef.current, sceneRef.current.whole);

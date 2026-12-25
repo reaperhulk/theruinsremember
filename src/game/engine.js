@@ -478,7 +478,7 @@ export function getEraMiddle(era) {
 export function getUnfound(state) {
   return {
     relics: RELICS.length - getRelicsFound(state),
-    sights: ERA_COUNT - Object.keys(state.sights).length,
+    sights: SIGHT_COUNT - Object.keys(state.sights).length,
     vows: VOWS.length - Object.keys(state.vows).length,
     message: state.message ? 0 : 1,
   };
@@ -522,10 +522,18 @@ function checkVow(state) {
   return addLog({ ...state, vow: null, vows: { ...state.vows, [vow.id]: true } }, { kind: 'vow', id: vow.id });
 }
 
-// Notice what is passing behind the ruins of an era you have reached.
-export function noticeSight(state, era) {
-  if (!ERA_NAMES[era] || era > state.highestEra || state.sights[era]) return state;
-  return refresh(addLog({ ...state, sights: { ...state.sights, [era]: true } }, { kind: 'sight', era }));
+// Two things pass behind the ruins of each era: one from the first, and one
+// that only those who have turned the cycle see. The second kind are numbered
+// after all of the first.
+export const SIGHT_COUNT = ERA_COUNT * 2;
+export const getSightId = (era, later) => (later ? era + ERA_COUNT : era);
+
+// Notice one of them, in an era you have reached.
+export function noticeSight(state, id) {
+  if (!Number.isInteger(id) || id < 1 || id > SIGHT_COUNT || state.sights[id]) return state;
+  const later = id > ERA_COUNT, era = later ? id - ERA_COUNT : id;
+  if (era > state.highestEra || (later && !state.cycles)) return state;
+  return refresh(addLog({ ...state, sights: { ...state.sights, [id]: true } }, { kind: 'sight', era, ...(later && { later }) }));
 }
 
 // What is in the parcel somebody leaves by the ring each midwinter.
