@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, getSight, pickDiscovery, pickVoice } from '../lore.js';
+import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, LATER_VOICES, VOICES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, getSight, pickDiscovery, pickVoice } from '../lore.js';
 import { CROSSROADS } from '../roads.js';
 import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, SIGHT_COUNT, leaveMessage, noticeSight, turnCycle } from '../engine.js';
 import { parseSave, serializeSave } from '../save.js';
@@ -99,6 +99,16 @@ describe('the ending', () => {
 });
 
 describe('voices', () => {
+  it('move on once the cycle has turned, everyone in their own words', () => {
+    for (const era of Object.keys(VOICES)) expect(LATER_VOICES[era]).toHaveLength(VOICES[era].length);
+    const lines = Object.values(LATER_VOICES).flat();
+    expect(new Set(lines).size).toBe(lines.length);
+    expect(pickVoice({ era: 1, who: 2 }, () => 0.1)).toBe(VOICES[1][2]);
+    expect(pickVoice({ era: 1, who: 2, cycles: 1 }, () => 0.1)).toBe(`Bo: “${LATER_VOICES[1][2]}”`);
+    expect(pickVoice({ era: 1, who: 2, cycles: 1 }, sequence(0.5, 0.9))).toBe(VOICES[1][2]);
+  });
+
+
   it('bring up the roads people were sent down', () => {
     const { voices } = CROSSROADS[2].roads[1];
     const said = pickVoice({ era: 3, who: 1, cycles: 1, roads: { 2: 1 } }, sequence(0.5, 0, 0.9));

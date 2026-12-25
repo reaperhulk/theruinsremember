@@ -212,6 +212,82 @@ export const VOICES = {
   ],
 };
 
+// What the same people say once the cycle has turned, taking up from there.
+export const LATER_VOICES = {
+  1: [
+    'The moss has stopped looking surprised. I think it’s being polite.',
+    'I tried the other side today. My shovel walked back.',
+    'I found the left boot. It was on my foot. I’d like to know since when.',
+    'I’ve stopped counting. We keep coming out the same, and one of us is always you.',
+    'I added salt. Everyone said it tasted the way it used to.',
+    'I’m still seven and three quarters. I’m starting to think it’s on purpose.',
+  ],
+  2: [
+    'The boiler was in tune when I lit it. It must have been practicing without us.',
+    'The stone and I have an understanding. I swing, and it tells me where.',
+    'I got up two minutes early, to catch the others out. They’d put the kettle on.',
+    'The floor has put in a complaint about me. It’s in my own handwriting.',
+    'There was a letter in the coat this time. It says to dress warm, and it says my name.',
+    'I’ve finished wondering. It’s all in the safety manual, if you read it aloud.',
+  ],
+  3: [
+    'I put the variable back. The lights stayed on. I don’t think it was me.',
+    'I reached tomorrow, and the notes stop there. The last one says, ‘Good. You try.’',
+    'I went first. It was very decent about it.',
+    'The sensor has started saying ‘nothing yet’.',
+    'There are four copies now. The new one has corrections.',
+    'I took the array off mute to say sorry. It said, ‘You always do this.’',
+  ],
+  4: [
+    'It’s one heartbeat now. I couldn’t tell you which of us stopped to listen.',
+    'The wrench came round with a ribbon on it. I’ve no idea who else is up here.',
+    'I had it right the first time. They’re both home. One’s just later.',
+    'I put my boot in the print. It fits. I’m trying not to look at where they go.',
+    'They’ve told me there’ll be no digging at the next place, either.',
+    'I looked inside the collar. Under my name there’s a tally. I added one.',
+  ],
+  5: [
+    'My daughter has drawn the next house. We’re looking for the neighbours.',
+    'My grandson can’t eat white bread. He says that it tastes of nowhere.',
+    'Somebody finally asked me the rest of the sentence. I said, ‘And I was before.’',
+    'We tried to take the door down once. The house came too.',
+    'One of the moons blinked. I’ve told nobody, because you’d all look.',
+    'They came up. All weeds, in rows, and every one of them labelled.',
+  ],
+  6: [
+    'Ten stars, now. The tenth had the ring and no conversation. I started one.',
+    'I met myself again on the way back. We’ve agreed to write.',
+    'We got somewhere on time last week. Nobody knew what to do.',
+    'Beacon six went dark, so the crew sang it back on. I hadn’t known they knew the words.',
+    'The postcard came. It says, ‘Don’t wait up.’',
+    'I walked a road out to where nobody uses it. It was so pleased.',
+  ],
+  7: [
+    'I stopped for one day, to see. By evening there was a queue of people asking if I was well.',
+    'My shadow left me a note. It’s taken the week off.',
+    'We turned the lamp off for a night, and the star came up to the window.',
+    'I wrote my name in the hat, before I lost it. I’d like that noted.',
+    'The chair was pulled out this morning. We’ve bought a second one, for company.',
+    'I had lunch at noon. I’ve been having it ever since.',
+  ],
+  8: [
+    'We have forgiven you. It took nine generations and a vote.',
+    'I voted, once. They’ve named a harbor after it, and nobody will moor there.',
+    'I have a twelfth word now. It means ‘the one they are still building’. You may use it.',
+    'They have started agreeing. I may have to let the children go to a cheaper school.',
+    'I checked those minutes. They have me down as asking about the minutes.',
+    'We’ve been re-elected. We’d like it known that we still don’t exist.',
+  ],
+  9: [
+    'I let go of the thread, once, to see. You came back anyway.',
+    'There it is again. You have a very light step, for somebody so late.',
+    'I’ve planed the door. It doesn’t stick now, and nobody trusts it.',
+    'It has a voice of its own these days. It would like to hear something new.',
+    'I started again. I have the proof. It’s the same length as the walk here.',
+    'I’ve been to the near bank now. Somebody there told me that nobody’s seen us.',
+  ],
+};
+
 // Some of what they say belongs to nobody in particular: what they make of the
 // vow they are living under, and, once the cycle has turned, of you.
 const VOWED_VOICES = {
@@ -243,7 +319,9 @@ export function pickVoice({ era, who, vow = null, cycles = 0, roads = {} }, rng 
   const own = VOICES[era][who], roll = rng();
   const taken = Object.entries(roads);
   const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : taken.length && roll > 0.4 ? roadVoices(taken[Math.floor(rng() * taken.length)]) : null;
-  return shared ? `${own.slice(0, own.indexOf(':'))}: “${shared[Math.floor(rng() * shared.length)]}”` : own;
+  // The cycles have not been lost on anybody, whether they know it or not.
+  const line = shared ? shared[Math.floor(rng() * shared.length)] : cycles && rng() < 0.6 ? LATER_VOICES[era][who] : null;
+  return line ? `${own.slice(0, own.indexOf(':'))}: “${line}”` : own;
 }
 
 export const DISCOVERIES = {
