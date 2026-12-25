@@ -229,6 +229,7 @@ describe('building improvements', () => {
     const list = UPGRADES.filter(u => u.kind === 'building');
     expect(list.filter(u => !u.name || !u.text)).toEqual([]);
     expect(new Set(UPGRADES.map(u => u.name)).size).toBe(UPGRADES.length);
+    expect(new Set(ACHIEVEMENTS.map(a => a.name)).size).toBe(ACHIEVEMENTS.length);
   });
 });
 

@@ -314,6 +314,30 @@ export const MEMORY_UPGRADES = [
 export const DEPTH = { name: 'The Long Memory', requires: 'resonance', cost: 5000, scale: 2.5, bonus: 1.1 };
 export const MEMORY_UPGRADE_BY_ID = Object.fromEntries(MEMORY_UPGRADES.map(u => [u.id, u]));
 
+// What owning 50, 100, 150 and 200 of a building is called.
+const COLLECTION_NAMES = {
+  scavenger: ['Many Hands', 'A Hundred Pairs of Boots', 'Nothing Left Unturned', 'The Whole Village'],
+  camp: ['Tent City', 'Smoke on Every Hill', 'Kettles in Chorus', 'One Long Supper'],
+  foundry: ['The Sky Is Orange', 'Margaret’s Sisters', 'Iron Weather', 'Never Gone Out'],
+  railyard: ['Mind the Trains', 'All Change', 'Every Town but One', 'The Line Has No End'],
+  serverFarm: ['Warm Aisles', 'Herb Garden', 'Out of Names', 'Uptime Eternal'],
+  neuralLab: ['Second Thoughts', 'Eleven Million Spoons', 'A Roomful of Opinions', 'It Understood the Joke'],
+  launchPad: ['Rush Hour', 'Peanuts for Everyone', 'A Hole in Every Cloud', 'Up Is Crowded'],
+  orbitalStation: ['New Constellations', 'The Bean Festival', 'Visible by Day', 'A Second Sky'],
+  asteroidMine: ['Goodbye, Big Alan', 'The Belt Is Loose', 'Mushroom Season', 'Rock Bottom'],
+  colony: ['Nice to Have Neighbors', 'A Hundred Harvests', 'Everyone’s Tuesday Rain', 'Grandchildren of Dust'],
+  warpGate: ['Doors Everywhere', 'Left the Gate Open', 'Nowhere Is Far', 'Already There'],
+  seedShip: ['A Handful of Seeds', 'All the Ship’s Cats', 'Windblown', 'Orchards in the Dark'],
+  dysonSwarm: ['Partly Cloudy', 'Bring a Lamp', 'More Mirror Than Sky', 'A Star of One’s Own'],
+  stellarForge: ['Sun Smiths', 'Heavy Metal', 'Too Hot to Name', 'The Night Is Under Repair'],
+  hyperlane: ['Scenic Route', 'Are We Nearly There', 'All Roads', 'The Road Home'],
+  galacticArchive: ['Quiet, Everyone', 'Overdue', 'It Is Written', 'The Last Shelf'],
+  voidBridge: ['Halfway', 'Pie at the Midpoint', 'No Far Side', 'The Void Is Mostly Bridge'],
+  cosmicLoom: ['Loose Threads', 'A Blanket for Everything', 'The Color of Thursday', 'Sewn Shut'],
+  realityEngine: ['Plausible', 'More Birds Still', 'All of the Above', 'Reality, Revised'],
+  echo: ['Plenty of Company', 'A Hundred of You', 'Everyone Here Is You', 'All Together Now'],
+};
+
 // Achievements add 1% to all production each.
 // Each achievement measures something and is earned when it reaches its goal.
 function buildAchievements() {
@@ -323,15 +347,15 @@ function buildAchievements() {
   const earned = [[1, 'First Find'], [1e3, 'A Useful Pile'], [1e5, 'Salvage Economy'], [1e6, 'Millionaire of Rubble'], [1e9, 'Billions Buried'],
     [1e12, 'Trillion-Year Midden'], [1e15, 'Deep Strata'], [1e18, 'Geological Record'], [1e21, 'Stellar Inventory'], [1e24, 'Galactic Ledger'], [1e27, 'Everything, Twice']];
   for (const [amount, name] of earned) add('salvage', `earned:${amount}`, amount, name, `Recover ${amount.toLocaleString('en-US')} salvage in total.`, s => s.totalEarned);
-  const rates = [[1, 'Trickle'], [10, 'Stream'], [100, 'River'], [1e3, 'Flood'], [1e5, 'Industry'], [1e7, 'Planetary'], [1e9, 'Stellar'], [1e11, 'Galactic'], [1e13, 'Cosmic'], [1e15, 'Recursive']];
+  const rates = [[1, 'Trickle'], [10, 'Stream'], [100, 'River'], [1e3, 'Flood'], [1e5, 'Industry'], [1e7, 'Planetary'], [1e9, 'Stellar'], [1e11, 'Galaxy-Wide'], [1e13, 'Cosmic'], [1e15, 'Recursive']];
   for (const [amount, name] of rates) add('salvage', `rate:${amount}`, amount, name, `Reach ${amount.toLocaleString('en-US')} salvage per second.`, (s, stats) => stats.sps);
   const clicks = [[1, 'Dig'], [100, 'Keep Digging'], [1000, 'Blistered'], [10000, 'Unrelenting'], [100000, 'The Hand Remembers']];
   for (const [amount, name] of clicks) add('digging', `clicks:${amount}`, amount, name, `Dig by hand ${plural(amount, 'time')}.`, s => s.clicks);
   const clickEarned = [[1e3, 'Handful'], [1e6, 'Armful'], [1e9, 'Landslide'], [1e12, 'Hands of the Cycle']];
   for (const [amount, name] of clickEarned) add('digging', `clickEarned:${amount}`, amount, name, `Dig up ${amount.toLocaleString('en-US')} salvage by hand.`, s => s.clickEarned);
   for (const building of BUILDINGS) {
-    for (const count of [1, 50, 100, 150, 200]) {
-      add('buildings', `own:${building.id}:${count}`, count, count === 1 ? `First ${building.name}` : `${count} ${building.plural}`, `Own ${count} ${count === 1 ? building.name : building.plural}.`, s => s.buildings[building.id] || 0);
+    for (const [index, count] of [1, 50, 100, 150, 200].entries()) {
+      add('buildings', `own:${building.id}:${count}`, count, count === 1 ? `First ${building.name}` : COLLECTION_NAMES[building.id][index - 1], `Own ${count} ${count === 1 ? building.name : building.plural}.`, s => s.buildings[building.id] || 0);
     }
   }
   for (const count of [100, 500, 1000, 2000]) add('building', `buildings:${count}`, count, `${count} Structures`, `Own ${count} buildings at once.`, (s, stats) => stats.buildingCount);

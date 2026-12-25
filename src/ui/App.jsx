@@ -25,7 +25,7 @@ import { formatAmount, formatNumber, formatTime, setScientific } from './format.
 import { useShortcuts } from './useShortcuts.js';
 
 // Notices that carry a line of story stay long enough to read it.
-const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 3500 };
+const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 4500 };
 
 // A slow ticker of things found in the ruins, from every era reached so far.
 // Phones have room for two lines, so they get the short ones.
@@ -227,13 +227,12 @@ export function App() {
       // Achievements often arrive together; they share one notice.
       const open = kind === 'achievement' && list.find(t => t.kind === kind);
       if (!open) {
-        const notice = { id, kind, title, text, count: 1, ...art };
+        const notice = { id, kind, title, text, names: [title], ...art };
         return kind === 'achievement' ? [notice, ...list] : [...list.slice(-1), notice];
       }
-      const count = open.count + 1;
-      const names = [...open.text.split(' · ').filter(name => !name.startsWith('and ')), text];
-      const shown = names.slice(0, 3);
-      return [{ id, kind, title: `${count} achievements`, text: count > 3 ? `${shown.join(' · ')} · and ${count - 3} more` : shown.join(' · '), count }, ...list.filter(t => t !== open)];
+      const names = [...open.names, title];
+      const more = names.length > 3 ? ` · and ${names.length - 3} more` : '';
+      return [{ id, kind, title: `${names.length} achievements`, text: names.slice(0, 3).join(' · ') + more, names }, ...list.filter(t => t !== open)];
     });
     setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), TOAST_TIME[kind] || 5000);
   }, []);
@@ -271,7 +270,8 @@ export function App() {
         // Let the old world finish falling before the words arrive.
         setTimeout(() => setStory('firstCycle'), 2300);
       } else if (entry.kind === 'achievement') {
-        toast('achievement', 'Achievement', ACHIEVEMENT_BY_ID[entry.id]?.name);
+        const achievement = ACHIEVEMENT_BY_ID[entry.id];
+        toast('achievement', achievement.name, `Achievement. ${achievement.description}`);
         playAchievement(here);
       }
     }
