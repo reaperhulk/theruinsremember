@@ -10,7 +10,7 @@ const withEcho = () => buyBuilding({ ...createState(0), salvage: 1e30, runEarned
 describe('the story', () => {
   it('has a chapter, discoveries and personal cycle lines for every era', () => {
     for (let era = 1; era <= 10; era++) {
-      expect(CHAPTERS[era].title).toBeTruthy();
+      expect(CHAPTERS[era].title && CHAPTERS[era].entry && CHAPTERS[era].leaving).toBeTruthy();
       expect(DISCOVERIES[era].length).toBeGreaterThan(0);
       expect(CYCLE_DISCOVERIES[era].length).toBeGreaterThanOrEqual(3);
     }

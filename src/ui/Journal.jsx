@@ -91,7 +91,9 @@ function Chronicle({ state, here, onVisit, onRewriteMessage, onOpenCycle }) {
           )}
         </div>
         <h3>{chapter.title}</h3>
-        <p>{chapter.discovery}</p>
+        <p className="chapter-discovery">{chapter.discovery}</p>
+        <p>{chapter.entry}</p>
+        {(page < ERA_COUNT ? state.highestEra > page : Boolean(state.message)) && <p>{chapter.leaving}</p>}
         {page !== state.era ? (
           <span className="back">
             {page !== here && <button type="button" onClick={() => onVisit(page)}>Go back there</button>}
