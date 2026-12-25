@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
   areVowsKnown, getUnfound, getPlansOnOffer, getAvailableMemories, getNextMemoryAt,
-  canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories,
+  canLeaveMessage, getMemoryMultiplier, getInheritanceRate, getPendingMemories, getSps, getTotalMemories,
 } from '../game/engine.js';
 import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS } from '../game/lore.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
@@ -30,7 +30,10 @@ const eraTitle = era => `the ${ERA_NAMES[era].replace(/ Era$/, '')} era`;
 function logText(entry) {
   switch (entry.kind) {
     case 'era': return `Era ${entry.era}: ${ERA_NAMES[entry.era]}. ${CHAPTERS[entry.era].title}.${entry.sooner >= 1 ? ` ${formatTime(entry.sooner)} sooner than last cycle.` : ''}`;
-    case 'echo': return entry.effect === 'cache' ? `Glimmer caught: a cache of ${formatAmount(entry.amount)} salvage.` : `Glimmer caught: ${ECHO_EFFECTS[entry.effect]?.name}. ${ECHO_EFFECTS[entry.effect]?.description}`;
+    case 'echo': {
+      const { name, short } = ECHO_EFFECTS[entry.effect] || {};
+      return `Glimmer caught: ${entry.effect === 'cache' ? `a cache of ${formatAmount(entry.amount)} salvage` : short ? `${name}, ${short}` : name}.`;
+    }
     case 'cycle': return `The cycle turned (${entry.cycle}). ${formatAmount(entry.memories)} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.${VOW_BY_ID[entry.vow] ? ` You took the ${VOW_BY_ID[entry.vow].name}.` : ''}${BUILDING_BY_ID[entry.plans] ? ` The plans for the ${BUILDING_BY_ID[entry.plans].name} went into the ground first.` : ''}`;
     case 'beyond': return `Further than last time. ${BEYOND_TEXT}`;
     case 'vow': return `${VOW_BY_ID[entry.id]?.name} kept. ${VOW_BY_ID[entry.id]?.reward}`;
@@ -90,6 +93,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
   const nextEra = state.era < ERA_COUNT ? state.era + 1 : null;
   const target = nextEra ? ERA_THRESHOLDS[nextEra] : null;
   const progress = target ? Math.min(1, Math.log10(1 + state.runEarned) / Math.log10(1 + target)) : 1;
+  const eraWait = target ? Math.max(0, target - state.runEarned) / getSps(state) : 0;
   const chapter = CHAPTERS[page];
   return (
     <div className="chronicle">
@@ -120,7 +124,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
             <div className="bar" role="progressbar" aria-label={`Progress to ${ERA_NAMES[nextEra]}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
               <span style={{ width: `${progress * 100}%` }} />
             </div>
-            <small>{ERA_NAMES[nextEra]} is revealed after {formatAmount(target)} salvage this cycle ({formatAmount(state.runEarned)} so far).</small>
+            <small>{ERA_NAMES[nextEra]} is revealed after {formatAmount(target)} salvage this cycle ({formatAmount(state.runEarned)} so far){eraWait < 86400 ? `, in ${formatTime(Math.ceil(eraWait))} at this rate` : ''}.</small>
           </div>
         ) : <small>{state.message ? stillKept(state) : 'Build the Echo of Yourself to choose what the ruins will say.'}</small>}
         {state.highestEra > 1 && (
@@ -210,14 +214,18 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const vow = VOW_BY_ID[chosen];
   const pending = getPendingMemories(state);
   const total = getTotalMemories(state);
+  const next = getNextMemoryAt(state) - state.totalEarned;
+  const wait = next / getSps(state);
+  const inherited = Math.floor(state.runEarned * getInheritanceRate(state));
   return (
     <div className="cycle">
-      <p>Every civilization reaches this point. When you let the cycle turn, your buildings, improvements and salvage return to the ruins. What you recovered becomes <strong>memories</strong>. They multiply all production, forever: the first few count the most. They can also be spent once on the lessons below, and spending them never lowers that bonus.</p>
+      {state.cycles > 1 ? <p>Let the cycle turn, and your buildings, improvements and salvage return to the ruins. What you recovered becomes <strong>memories</strong>, and spending them never lowers what they add.</p> : <p>Every civilization reaches this point. When you let the cycle turn, your buildings, improvements and salvage return to the ruins. What you recovered becomes <strong>memories</strong>. They multiply all production, forever: the first few count the most. They can also be spent once on the lessons below, and spending them never lowers that bonus.</p>}
       <dl className="stat-list">
         <dt>Memories</dt><dd>{formatAmount(total)} (production ×{formatNumber(getMemoryMultiplier(state))})</dd>
         <dt>Unspent</dt><dd>{formatAmount(getAvailableMemories(state))}</dd>
         <dt>Turning now gives</dt><dd>{formatAmount(pending)}{pending > 0 ? ` (production ×${formatNumber(getMemoryMultiplier(state))} → ×${formatNumber(getMemoryMultiplier(state, total + pending))})` : ''}</dd>
-        <dt>Next memory in</dt><dd>{formatAmount(getNextMemoryAt(state) - state.totalEarned)} more salvage</dd>
+        <dt>Next memory in</dt><dd>{formatAmount(next)} more salvage{wait < 86400 ? ` · ${formatTime(Math.ceil(wait))}` : ''}</dd>
+        {pending > 0 && inherited >= 1 && <><dt>You would begin with</dt><dd>{vow ? 'nothing, under a vow' : `${formatAmount(inherited)} salvage`}</dd></>}
       </dl>
       {confirming ? (
         <div className="confirm" ref={confirm}>
