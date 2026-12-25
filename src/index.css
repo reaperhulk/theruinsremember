@@ -255,6 +255,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .detail-buy { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .detail-buy button { padding: 0.25em 1em; }
 @media (hover: hover) { .detail-buy button { display: none; } }
+.upgrade-detail .gain { color: var(--good); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .upgrade-detail .cost { color: var(--danger); font-variant-numeric: tabular-nums; }
 .upgrade-detail .cost.ok { color: var(--good); }
 

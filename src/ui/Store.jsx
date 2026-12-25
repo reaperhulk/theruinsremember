@@ -1,8 +1,8 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { BUILDINGS, BUILDING_BY_ID, ERA_NAMES } from '../game/data.js';
 import {
-  getAvailableUpgrades, getBuildingCost, getBuildingRoom, getBuildingUnitSps, getMaxAffordable, getNextTier, getSps,
-  getUpgradeCost, isBuildingRevealed,
+  getAvailableUpgrades, getBuildingCost, getBuildingRoom, getBuildingUnitSps, getClickValue, getMaxAffordable, getNextTier, getSps,
+  getUpgradeCost, isBuildingRevealed, previewUpgrade,
 } from '../game/engine.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
 import { upgradeIcon } from './iconArt.js';
@@ -47,6 +47,12 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
   const chosen = available.find(u => u.id === selected);
   const focus = chosen || (taught && available[0]) || null;
   const focusCost = focus ? getUpgradeCost(state, focus.id) : 0;
+  // What it would add right now, once that is more than a rounding error.
+  const gain = focus && (() => {
+    const next = previewUpgrade(state, focus.id);
+    const more = getSps(next) - sps, dig = getClickValue(next) - getClickValue(state);
+    return more > sps * 1e-6 ? `+${formatNumber(more)}/s` : dig > 0 ? `+${formatNumber(dig)}/dig` : null;
+  })();
   const wait = focus && timeToAfford(focusCost, state, sps);
   return (
     <>
@@ -97,7 +103,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
                 {/* A discovery keeps its story until it is made. */}
                 {focus.text && focus.kind !== 'discovery' && <em>{focus.text}</em>}
                 <span className="detail-buy">
-                  <span>{focus.description}</span>
+                  <span>{focus.description}{gain && <small className="gain"> {gain}</small>}</span>
                   <button type="button" className="primary" disabled={focusCost > state.salvage}
                     onClick={() => { onBuy(focus.id); setSelected(null); }}>Buy</button>
                 </span>

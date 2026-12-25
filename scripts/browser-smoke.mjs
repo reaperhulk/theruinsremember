@@ -251,13 +251,17 @@ async function sideways() {
   await s.close();
 }
 
+// Two at a time: every one has its own profile, and more would crowd a small machine.
+const phone = { isMobile: true, hasTouch: true };
+const runs = [
+  () => play('desktop', { width: 1366, height: 768 }),
+  () => play('tablet', { width: 900, height: 1100, ...phone }),
+  () => play('phone', { width: 375, height: 812, ...phone }),
+  story, legacy, sideways,
+];
+const lane = async () => { while (runs.length) await runs.shift()(); };
 try {
-  await play('desktop', { width: 1366, height: 768 });
-  await play('tablet', { width: 900, height: 1100, isMobile: true, hasTouch: true });
-  await play('phone', { width: 375, height: 812, isMobile: true, hasTouch: true });
-  await legacy();
-  await story();
-  await sideways();
+  await Promise.all([lane(), lane()]);
 } catch (error) {
   failures.push(`crashed: ${error.stack}`);
 }
