@@ -6,6 +6,8 @@ import { MEMORY_MOTIF, SCORE } from './score.js';
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 const MINOR = [0, 3, 5, 7, 10];
 const MAJOR = [0, 2, 4, 7, 9];
+// Nothing should pierce, or climb out of hearing: past here a note comes down an octave.
+const HIGHEST = 8000;
 
 // The two raw sounds everything is made of, tones and noise, in a short, dark room.
 export function createVoices(ctx, bus) {
@@ -39,6 +41,7 @@ export function createVoices(ctx, bus) {
   }
 
   function tone(frequency, { at = 0, length = 0.3, gain = 0.05, type = 'sine', attack = 0.004, to, echo = 0.4, pan = 0 }) {
+    while (frequency > HIGHEST) { frequency /= 2; if (to) to /= 2; }
     const start = ctx.currentTime + at;
     const osc = ctx.createOscillator(), envelope = ctx.createGain();
     osc.type = type;
@@ -139,7 +142,7 @@ export function createEffects(ctx, bus) {
     dig(era, progress, geode) {
       const note = key(era);
       // Crystal answers high up, and goes on ringing.
-      if (geode) [0, 2, 4].forEach((degree, i) => tone(note(Math.floor(progress * 10) + degree + (Math.random() < 0.5 ? 1 : 0), 5), { at: i * 0.035, length: 0.9 - i * 0.15, gain: 0.016 / (1 + i * 0.4), echo: 1.4 }));
+      if (geode) [0, 2, 4].forEach((degree, i) => tone(note(Math.floor(progress * 5) + degree + (Math.random() < 0.5 ? 1 : 0), 4), { at: i * 0.035, length: 0.9 - i * 0.15, gain: 0.016 / (1 + i * 0.4), echo: 1.4 }));
       const loose = 0.92 + Math.random() * 0.16;
       const { scrape: [pitch, q, length], thud: [from, to], ring, wave, last } = GROUND[era] || GROUND[1];
       hiss(pitch * loose, { length, gain: 0.13 + q * 0.03, q, echo: 0.15 });
