@@ -199,6 +199,7 @@ async function story() {
   // The epilogue follows: the message's ending, a look back, and the last turn.
   await page.waitForSelector('.epilogue-message');
   const epilogue = await page.$eval('.modal.story', el => el.textContent);
+  check(epilogue.split('turns on purpose').length === 2, 'story: the epilogue repeats itself');
   check(/What the ruins will say/.test(epilogue) && /Time in the ruins/.test(epilogue), `story: epilogue showed "${epilogue.slice(0, 80)}"`);
   await s.shot('epilogue');
   const cycles = (await s.state()).cycles;

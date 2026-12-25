@@ -429,6 +429,22 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .modal > button { align-self: flex-end; }
 .modal.story { max-width: 560px; }
 .modal.story > p { line-height: 1.6; }
+.modal.story h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 1.7rem; letter-spacing: 0.04em; text-align: center; }
+.modal.story > * { flex: none; }
+.modal.story > p, .modal.story .epilogue-message, .message-choices { animation: page-in 900ms ease-out both; }
+.modal.story > p:nth-of-type(1) { animation-delay: 300ms; }
+.modal.story > p:nth-of-type(2) { animation-delay: 900ms; }
+.modal.story > p:nth-of-type(n + 3), .message-choices { animation-delay: 1500ms; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
+.story-art { display: block; align-self: stretch; width: calc(100% + 2.4rem); height: auto; aspect-ratio: 560 / 230; margin: -1.2rem -1.2rem 0; border-radius: var(--radius) var(--radius) 0 0; }
+.art-star { fill: #fff; animation: art-star 4s ease-in-out infinite; }
+@keyframes art-star { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
+.art-breathe { transform-box: fill-box; transform-origin: center; animation: art-breathe 4.5s ease-in-out infinite; }
+@keyframes art-breathe { 50% { transform: scale(1.09); opacity: 0.8; } }
+.art-turn { transform-origin: 280px 112px; animation: art-turn 60s linear infinite; }
+@keyframes art-turn { to { transform: rotate(-360deg); } }
+.art-fall { animation: art-fall 9s ease-in infinite; }
+@keyframes art-fall { from { transform: translate(120px, -20px); opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } to { transform: translate(430px, 128px); opacity: 0; } }
 .message-choices { display: flex; flex-direction: column; gap: 0.5rem; }
 .message-choices button { text-align: left; display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.8rem; }
 .message-choices button span { font-style: italic; }
@@ -506,6 +522,6 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .floater, .echo-orb, .echo-orb::before, .echo-orb::after, .toast, .plot-icons .icon, .upgrade-tile, .upgrade-tile.affordable::after, .building-owned, .chapter-card, .star { animation: none; }
+  .floater, .echo-orb, .echo-orb::before, .echo-orb::after, .toast, .plot-icons .icon, .upgrade-tile, .upgrade-tile.affordable::after, .building-owned, .chapter-card, .star, .modal.story *, .modal.story > p { animation: none; }
   .dig-target { transition: none; }
 }

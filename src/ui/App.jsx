@@ -9,13 +9,14 @@ import { RELIC_BY_ID } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playStrike, playTrail,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playStory, playStrike, playTrail,
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
 import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
 import { BUY_MODES, useSettings } from './settings.js';
+import { StoryArt } from './StoryArt.jsx';
 import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
@@ -98,10 +99,13 @@ function Toasts({ toasts }) {
 }
 
 // A chapter of the story: the first cycle, and the ending with its choice.
-function StoryModal({ story, children, onClose, action, secondary }) {
+function StoryModal({ id, children, onClose, action, secondary }) {
+  const story = STORY[id];
+  useEffect(() => { playStory(); }, [id]);
   return (
-    <Modal title={story.title} onClose={onClose} action={action} secondary={secondary} className="story">
-      {story.paragraphs.map(text => <p key={text}>{text}</p>)}
+    <Modal art={<StoryArt id={id} />} title={story.title} onClose={onClose} action={action} secondary={secondary} className="story">
+      {/* The epilogue sets its own page, with the chosen message first. */}
+      {id !== 'epilogue' && story.paragraphs.map(text => <p key={text}>{text}</p>)}
       {children}
     </Modal>
   );
@@ -145,7 +149,7 @@ function Epilogue({ state }) {
   );
 }
 
-function Modal({ title, children, onClose, action = 'Continue', secondary, className = '' }) {
+function Modal({ art, title, children, onClose, action = 'Continue', secondary, className = '' }) {
   const ref = useRef(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = secondary?.onClick || onClose; });
@@ -168,6 +172,7 @@ function Modal({ title, children, onClose, action = 'Continue', secondary, class
   return (
     <div className="modal-backdrop" role="presentation">
       <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title}>
+        {art}
         <h2>{title}</h2>
         {children}
         {secondary ? (
@@ -396,12 +401,12 @@ export function App() {
         </Modal>
       )}
       {story === 'firstCycle' && !game.welcome && (
-        <StoryModal story={STORY.firstCycle} onClose={() => setStory(null)}>
+        <StoryModal id="firstCycle" onClose={() => setStory(null)}>
           <p className="muted">Spend your memories in The Cycle tab of the journal.</p>
         </StoryModal>
       )}
       {!game.welcome && !game.away && (story === 'ending' || (canLeaveMessage(state) && !state.message && !endingDeferred && !story)) && (
-        <StoryModal story={STORY.ending} action={state.message ? 'Keep it' : 'Not yet'}
+        <StoryModal id="ending" action={state.message ? 'Keep it' : 'Not yet'}
           onClose={() => { setStory(null); setEndingDeferred(true); }}>
           <EndingChoice current={state.message} onChoose={id => {
             update(s => leaveMessage(s, id));
@@ -411,13 +416,13 @@ export function App() {
       )}
       {story === 'epilogue' && state.message && (
         getPendingMemories(state) > 0 ? (
-          <StoryModal story={STORY.epilogue} action={`Let the cycle turn (+${formatAmount(getPendingMemories(state))} memories)`}
+          <StoryModal id="epilogue" action={`Let the cycle turn (+${formatAmount(getPendingMemories(state))} memories)`}
             onClose={() => { setStory(null); onTurn(null); toast('era', 'The cycle turns', 'Your message waits in the ruins for whoever comes next.'); }}
             secondary={{ label: 'Stay a while', onClick: () => setStory(null) }}>
             <Epilogue state={state} />
           </StoryModal>
         ) : (
-          <StoryModal story={STORY.epilogue} action="Stay a while" onClose={() => setStory(null)}>
+          <StoryModal id="epilogue" action="Stay a while" onClose={() => setStory(null)}>
             <Epilogue state={state} />
           </StoryModal>
         )

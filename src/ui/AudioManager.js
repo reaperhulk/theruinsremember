@@ -61,6 +61,7 @@ export const playFaded = era => cue('faded', 1000, era);
 export const playAchievement = era => cue('achievement', 2500, era);
 export const playDiscovery = () => cue('discovery', 2500);
 export const playEra = era => cue('era', 2500, era);
+export const playStory = () => cue('story', 1500);
 export const playCycle = () => cue('cycle', 2500);
 
 function getCtx() {

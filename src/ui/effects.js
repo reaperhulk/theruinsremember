@@ -149,6 +149,11 @@ export function createEffects(ctx, bus) {
       tone(note(0, 0), { length: 2.6, gain: 0.14, attack: 0.25, type: 'triangle', echo: 0.8 });
       [0, 2, 3, 5, 7, 10].forEach((degree, i) => tone(note(degree, 2), { at: 0.75 + i * 0.09, length: 2.2, gain: 0.035, attack: 0.02, type: 'triangle', echo: 1.2 }));
     },
+    // A page of the story turns: the old motif, slowly, over an open chord.
+    story() {
+      [45, 52, 57, 64].forEach((midi, i) => tone(hz(midi), { at: i * 0.12, length: 4.5, gain: 0.035, attack: 1.1, type: 'triangle', echo: 0.8 }));
+      MEMORY_MOTIF.forEach((step, i) => tone(hz(69 + step), { at: 0.9 + i * 0.55, length: 2.2, gain: 0.035, attack: 0.03, echo: 1.5 }));
+    },
     // Everything falls back into the ground, and one ember is left.
     cycle() {
       const note = key(1);
