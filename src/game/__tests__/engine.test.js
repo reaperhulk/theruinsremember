@@ -710,6 +710,17 @@ describe('the midwinter parcel', () => {
   });
 });
 
+describe('a civilization with a name', () => {
+  it('is remembered by it, tidied, in the ground and in saves', () => {
+    const ended = { ...createState(0), totalEarned: 2e13, runEarned: 2e13, buildings: { camp: 3 } };
+    const named = turnCycle(ended, null, null, '  The  Goat\nPeople of the Far Too Long Name ');
+    expect(named.strata[0].name).toBe('The Goat People of the Far T');
+    expect(parseSave(JSON.stringify(named)).strata).toEqual(named.strata);
+    expect(turnCycle(ended, null, null, '   ').strata[0]).not.toHaveProperty('name');
+    expect(parseSave(JSON.stringify({ ...named, strata: [{ ...named.strata[0], name: { evil: 1 } }] })).strata[0]).not.toHaveProperty('name');
+  });
+});
+
 describe('the dog and the cat', () => {
   it('are befriended once, for good', () => {
     const met = petAnimal(createState(0), 'dog');

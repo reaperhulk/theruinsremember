@@ -92,8 +92,14 @@ export function getBestBuilding(state) {
   return best;
 }
 
+// What a civilization asked to be called, tidied, or null.
+export const NAME_LENGTH = 28;
+export function cleanName(name) {
+  return typeof name === 'string' ? name.replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, NAME_LENGTH).trim() || null : null;
+}
+
 // A fresh cycle keeps everything the ruins remember and nothing else.
-function startCycle(state, vow = null, plans = null) {
+function startCycle(state, vow = null, plans = null, name = null) {
   const fresh = createState(state.lastSaved);
   const buildings = state.memoryUpgrades.starterKit ? { scavenger: 10, camp: 10, foundry: 5 } : {};
   if (vow === 'onePath') delete buildings.camp;
@@ -131,7 +137,7 @@ function startCycle(state, vow = null, plans = null) {
     vows: state.vows,
     cycles: state.cycles,
     last: { buildings: state.buildings, roads: state.roads, eraTimes: state.eraTimes, earned: state.runEarned, time: state.runTime },
-    strata: [...state.strata, { era: state.era, time: state.runTime, earned: state.runEarned, best: getBestBuilding(state) }].slice(-STRATA_KEPT),
+    strata: [...state.strata, { era: state.era, time: state.runTime, earned: state.runEarned, best: getBestBuilding(state), ...(name && { name }) }].slice(-STRATA_KEPT),
     message: state.message,
     totalTime: state.totalTime,
     log: state.log,
@@ -865,11 +871,12 @@ export function getPlansOnOffer(state) {
 
 // Turn the cycle, living the next one under a vow if one is named, or with the
 // plans for one building if some were left. A vow leaves no room for plans.
-export function turnCycle(state, vow = null, plans = null) {
+// `name` is what the civilization that ends here wants to be remembered as.
+export function turnCycle(state, vow = null, plans = null, name = null) {
   if (vow !== null && (!VOW_BY_ID[vow] || state.vows[vow] || !areVowsKnown(state))) vow = null;
   if (vow || !getPlansOnOffer(state).includes(plans)) plans = null;
   const pending = getPendingMemories(state);
-  const next = startCycle({ ...state, memories: state.memories + pending, cycles: state.cycles + 1 }, vow, plans);
+  const next = startCycle({ ...state, memories: state.memories + pending, cycles: state.cycles + 1 }, vow, plans, cleanName(name));
   return refresh(addLog(next, { kind: 'cycle', memories: pending, cycle: next.cycles, ...(vow && { vow }), ...(plans && { plans }) }));
 }
 

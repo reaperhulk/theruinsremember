@@ -110,7 +110,8 @@ describe('voices', () => {
 
 
   it('come from the last civilization while it is back', () => {
-    expect(pickVoice({ era: 6, who: 8, cycles: 1, back: true }, sequence(0))).toMatch(/^Someone from before: “.+”$/);
+    expect(pickVoice({ era: 6, who: 8, cycles: 1, back: { best: 'cosmicLoom' } }, sequence(0))).toMatch(/^One of the Weavers: “.+”$/);
+    expect(pickVoice({ era: 6, who: 8, cycles: 1, back: { best: 'camp', name: 'Lowtown' } }, sequence(0))).toMatch(/^Someone from Lowtown: “.+”$/);
   });
 
   it('bring up the roads people were sent down', () => {

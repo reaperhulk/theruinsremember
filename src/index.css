@@ -377,7 +377,10 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 
 .cycle { display: flex; flex-direction: column; gap: 0.8rem; }
 .confirm { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem; border: 1px solid var(--chapter); border-radius: 8px; }
-.confirm p { flex-basis: 100%; }
+.confirm :is(p, .name) { flex-basis: 100%; }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+/* Sixteen pixels, or phones zoom in on it. */
+.name input { flex: 1; min-width: 11rem; font: inherit; font-size: max(1rem, 16px); padding: 0.35em 0.6em; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
 .plans { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0 0.4rem; border-top: 1px dashed var(--line); font-size: 0.9rem; }
 .plans-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .plans-row button { width: 44px; height: 44px; padding: 6px; border-color: color-mix(in srgb, var(--tile) 45%, var(--line)); background: color-mix(in srgb, var(--tile) 10%, var(--panel-2)); }

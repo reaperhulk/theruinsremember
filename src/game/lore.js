@@ -107,6 +107,9 @@ export const PEOPLES = {
   voidBridge: 'The Bridge People', cosmicLoom: 'The Weavers', realityEngine: 'The People Who Decided', echo: 'The People Who Were You',
 };
 
+// What the ruins call a civilization: the name it asked for, or what it was known for.
+export const peopleOf = ({ name, best }) => name ?? PEOPLES[best] ?? 'Nobody Knows';
+
 // What passes behind the ruins of each era now and then, for whoever looks up.
 export const SIGHTS = {
   1: { name: 'The flock', text: 'Nine birds, going home. They turn where the old tower must have stood.' },
@@ -331,8 +334,8 @@ const roadVoices = ([era, which]) => CROSSROADS[era].roads[which].voices;
 
 // What someone says when pointed at: usually what is on their own mind.
 // Otherwise the vow they live under, a road they were sent down, or you.
-export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back = false }, rng = Math.random) {
-  if (back) return `Someone from before: “${BACK_VOICES[Math.floor(rng() * BACK_VOICES.length)]}”`;
+export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back = null }, rng = Math.random) {
+  if (back) return `${back.name ? `Someone from ${back.name}` : back.best ? `One of ${PEOPLES[back.best].replace(/^The /, 'the ')}` : 'Someone from before'}: “${BACK_VOICES[Math.floor(rng() * BACK_VOICES.length)]}”`;
   const own = VOICES[era][who], roll = rng();
   const taken = Object.entries(roads);
   const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : taken.length && roll > 0.4 ? roadVoices(taken[Math.floor(rng() * taken.length)]) : null;
@@ -764,7 +767,17 @@ export const REMNANT_LINES = [
   'The dust lies thinner where {n} {buildings} used to be.',
 ];
 
-export function pickDiscovery({ era, cycles = 0, message = null, remnants = [], midwinter = false }, rng = Math.random) {
+// For civilizations the player gave a name.
+export const NAME_LINES = [
+  'Scratched inside a cooking pot: property of {name}. Please return.',
+  'The children have a skipping rhyme about {name}. Nobody taught it to them.',
+  'An old road sign says {name}. The arrow points straight down.',
+  'The oldest map anybody has found has one name on it: {name}.',
+  'Somebody has written {name} in the wet cement. The cement is four thousand years old.',
+  'A doorstep says {name}, worn almost smooth. People have been reading it with their feet.',
+];
+
+export function pickDiscovery({ era, cycles = 0, message = null, remnants = [], names = [], midwinter = false }, rng = Math.random) {
   const pick = lines => lines[Math.floor(rng() * lines.length)];
   const roll = rng();
   if (midwinter && roll > 0.85) return pick(MIDWINTER_LINES);
@@ -776,6 +789,7 @@ export function pickDiscovery({ era, cycles = 0, message = null, remnants = [], 
     const { owned, plural } = pick(remnants);
     return pick(REMNANT_LINES).replace('{n}', owned.toLocaleString('en-US')).replace('{buildings}', plural.toLowerCase());
   }
+  if (names.length && roll < 0.33) return pick(NAME_LINES).replace('{name}', () => pick(names));
   if (cycles > 0 && roll < 0.45) return pick(CYCLE_DISCOVERIES[era]);
   if (roll < 0.75) return pick(DISCOVERIES[era]);
   const earlier = Object.entries(DISCOVERIES).filter(([e]) => Number(e) <= era);

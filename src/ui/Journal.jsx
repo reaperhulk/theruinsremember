@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  areVowsKnown, getUnfound, getPlansOnOffer, getAvailableMemories, getNextMemoryAt,
+  NAME_LENGTH, areVowsKnown, getBestBuilding, getUnfound, getPlansOnOffer, getAvailableMemories, getNextMemoryAt,
   canLeaveMessage, getMemoryMultiplier, getInheritanceRate, getPendingMemories, getSps, getTotalMemories,
 } from '../game/engine.js';
-import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS, getSight } from '../game/lore.js';
+import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS, getSight, peopleOf } from '../game/lore.js';
 import { CROSSROADS } from '../game/roads.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID, SHELVES } from '../game/relics.js';
@@ -215,6 +215,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const [confirming, setConfirming] = useState(false);
   const [chosen, setChosen] = useState(null);
   const [plans, setPlans] = useState(null);
+  const [name, setName] = useState('');
   const confirm = useRef(null);
   // A vow is chosen far below the button that turns the cycle, so bring the
   // question into view when it is asked from there.
@@ -239,7 +240,10 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
         <div className="confirm" ref={confirm}>
           <p>Return everything to the ruins and begin again with {formatAmount(total + pending)} memories{vow ? <>, under the <strong>{vow.name}</strong></> : ''}?</p>
           {!vow && <Plans state={state} chosen={plans} onChoose={setPlans} />}
-          <button type="button" className="primary" onClick={() => { setConfirming(false); setChosen(null); setPlans(null); onTurn(chosen, plans); }}>Let the cycle turn</button>
+          <label className="name">What should you be remembered as?
+            <input type="text" value={name} maxLength={NAME_LENGTH} placeholder={peopleOf({ best: getBestBuilding(state) })} autoComplete="off" onChange={event => setName(event.target.value)} />
+          </label>
+          <button type="button" className="primary" onClick={() => { setConfirming(false); setChosen(null); setPlans(null); setName(''); onTurn(chosen, plans, name); }}>Let the cycle turn</button>
           <button type="button" onClick={() => setConfirming(false)}>Not yet</button>
         </div>
       ) : (

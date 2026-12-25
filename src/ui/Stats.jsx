@@ -4,7 +4,7 @@ import {
   SIGHT_COUNT,
   getBuildingCount, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMultiplierParts, getOfflineEfficiency, getRelicDigBonus, getSps,
 } from '../game/engine.js';
-import { CHAPTERS, PEOPLES } from '../game/lore.js';
+import { CHAPTERS, peopleOf } from '../game/lore.js';
 import { RELICS } from '../game/relics.js';
 import { ROADS } from '../game/roads.js';
 import { VOWS } from '../game/vows.js';
@@ -117,10 +117,10 @@ function Strata({ state }) {
     <section>
       <h3>Under your feet</h3>
       <ol className="strata" reversed>
-        {shown.map(({ n, era, time, earned, best }) => (
+        {shown.map(({ n, era, time, earned, best, name }) => (
           <li key={n} style={{ '--chapter': CHAPTERS[era].color }}>
             {best && <Icon id={best} />}
-            <strong>{PEOPLES[best] ?? 'Nobody Knows'}</strong>
+            <strong>{peopleOf({ best, name })}</strong>
             <span>Cycle {n} · {ERA_NAMES[era]} · {formatTime(time)} · {formatAmount(earned)} salvage</span>
           </li>
         ))}

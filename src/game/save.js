@@ -4,7 +4,7 @@ import { CROSSROADS, ROADS } from './roads.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
-import { ANIMALS, SAVE_VERSION, createBuff, createState, getDepthCost, getEraForEarned, getLeft } from './engine.js';
+import { ANIMALS, SAVE_VERSION, cleanName, createBuff, createState, getDepthCost, getEraForEarned, getLeft } from './engine.js';
 
 export const SAVE_KEY = 'the-ruins-remember-save';
 export const BACKUP_KEY = `${SAVE_KEY}-backup`;
@@ -103,7 +103,7 @@ export function parseSave(text) {
   // No more layers than cycles turned.
   if (state.cycles && Array.isArray(saved.strata)) {
     state.strata = saved.strata.filter(layer => isObject(layer) && ERA_NAMES[layer.era] && amount(layer.time) && amount(layer.earned)).slice(-state.cycles)
-      .map(({ era, time, earned, best }) => ({ era, time, earned, best: BUILDING_BY_ID[best] ? best : null }));
+      .map(({ era, time, earned, best, name }) => ({ era, time, earned, best: BUILDING_BY_ID[best] ? best : null, ...(cleanName(name) && { name: cleanName(name) }) }));
   }
   state.message = MESSAGES[saved.message] ? saved.message : null;
   state.log = Array.isArray(saved.log) ? saved.log.filter(entry => isObject(entry) && (ERA_NAMES[entry.era] || !NAMES_ERA.has(entry.kind))).slice(-40) : [];

@@ -4,7 +4,7 @@ import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, getWaitingRoads, leaveMessage, noticeSight, openParcel, petAnimal, takeRoad, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, getSight, pickDiscovery, pickPetLine, pickVoice } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, getSight, peopleOf, pickDiscovery, pickPetLine, pickVoice } from '../game/lore.js';
 import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -44,13 +44,13 @@ const TICKER_MEMORY = 14;
 // Stands in for the last thing announced when a save has just been imported.
 const IMPORTED = {};
 
-function Ticker({ era, cycles, message, last, voice }) {
+function Ticker({ era, cycles, message, last, strata, voice }) {
   const [line, setLine] = useState(() => DISCOVERIES[1][0]);
   const recent = useRef([DISCOVERIES[1][0]]);
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 700px)');
     const remnants = BUILDINGS.map(b => ({ owned: last?.buildings[b.id] || 0, plural: b.plural })).filter(b => b.owned > 1);
-    const found = { era, cycles, message, remnants, midwinter: isMidwinter() };
+    const found = { era, cycles, message, remnants, names: strata.filter(layer => layer.name).map(layer => layer.name), midwinter: isMidwinter() };
     const fits = text => !recent.current.includes(text) && !(narrow.matches && text.length > TICKER_SHORT);
     const pick = () => {
       let next = pickDiscovery(found);
@@ -63,7 +63,7 @@ function Ticker({ era, cycles, message, last, voice }) {
     else if (era > 1 || cycles) pick();
     const timer = setInterval(pick, 20000);
     return () => clearInterval(timer);
-  }, [era, cycles, message, last, voice]);
+  }, [era, cycles, message, last, strata, voice]);
   return <p className="ticker" aria-live="off">{line}</p>;
 }
 
@@ -86,8 +86,8 @@ const eraCard = ({ era, sooner }) => ({
 });
 
 // Whoever just went into the ground, and what this cycle starts with.
-const cycleCard = ({ cycle, memories, vow, plans }, { time, best }) => ({
-  small: `Cycle ${cycle + 1} begins, over`, title: PEOPLES[best] ?? 'Nobody Knows', text: `They had ${formatTime(time)} here. ${BURIALS[cycle % BURIALS.length]}`,
+const cycleCard = ({ cycle, memories, vow, plans }, layer) => ({
+  small: `Cycle ${cycle + 1} begins, over`, title: peopleOf(layer), text: `They had ${formatTime(layer.time)} here. ${BURIALS[cycle % BURIALS.length]}`,
   note: vow ? `${VOW_BY_ID[vow].name}: ${VOW_BY_ID[vow].rule}` : plans ? `You know where the plans for the ${BUILDING_BY_ID[plans].name} are.` : `${formatAmount(memories)} memor${memories === 1 ? 'y' : 'ies'} carried forward`,
 });
 
@@ -347,7 +347,7 @@ export function App() {
   }, [update]);
   const onBuyUpgrade = useCallback(id => { update(s => { playImprove(here); return buyUpgrade(s, id); }); }, [update, here]);
   const onBuyAll = useCallback(() => { update(s => { playImprove(here); return buyAffordableUpgrades(s); }); }, [update, here]);
-  const onTurn = useCallback((vow = null, plans = null) => { update(s => turnCycle(s, vow, plans)); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
+  const onTurn = useCallback((vow = null, plans = null, name = null) => { update(s => turnCycle(s, vow, plans, name)); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
   const onBuyMemory = useCallback(id => { update(s => { playImprove(here); return buyMemoryUpgrade(s, id); }); }, [update, here]);
 
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
@@ -373,8 +373,8 @@ export function App() {
   }, [toast, here]);
   const [voice, setVoice] = useState(null);
   const onVoice = useCallback((age, i, back) => {
-    const { vow, cycles, roads } = present.current;
-    const text = pickVoice({ era: age, who: i, vow, cycles, roads, back });
+    const { vow, cycles, roads, strata } = present.current;
+    const text = pickVoice({ era: age, who: i, vow, cycles, roads, back: back ? strata.at(-1) ?? {} : null });
     setVoice({ era: here, text });
     playSpeak(here, i, text.slice(text.indexOf('“') + 1));
   }, [here]);
@@ -466,7 +466,7 @@ export function App() {
           )}
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
-          <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} voice={voice?.era === here ? voice : null} />
+          <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} strata={state.strata} voice={voice?.era === here ? voice : null} />
           {phone && <Toasts toasts={toasts} />}
           <Settlement buildings={state.buildings} together={state.buffs.find(buff => buff.building)?.building} />
         </section>
