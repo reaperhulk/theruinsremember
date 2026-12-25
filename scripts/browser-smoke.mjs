@@ -102,7 +102,8 @@ async function play(name, viewport) {
   await page.waitForSelector('.echo-orb');
   await page.click('.echo-orb');
   state = await s.state();
-  check(state.echoesCaught === 1 && !state.echo.active, `${name}: the echo was not caught`);
+  // One glimmer in fourteen starts a trail, which lights the next one at once.
+  check(state.echoesCaught === 1 && (!state.echo.active || state.echo.active.trail === 1), `${name}: the echo was not caught (${JSON.stringify([state.echoesCaught, state.echo])})`);
   await s.shot('playing');
 
   // Every journal tab opens without errors.
