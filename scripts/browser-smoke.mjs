@@ -374,6 +374,20 @@ async function unsaved() {
   await s.close();
 }
 
+// A computer that slept with the game open: the date moves on, the page's own clock doesn't.
+async function asleep() {
+  const s = await session('asleep', { width: 1280, height: 800 }, () => {
+    const now = Date.now.bind(Date);
+    window.__slept = 0;
+    Date.now = () => now() + window.__slept;
+  });
+  const { page } = s;
+  await page.evaluate(() => { window.__game.setState(state => ({ ...state, buildings: { scavenger: 50 } })); window.__slept = 8 * 3600e3; });
+  await page.waitForFunction(() => /8h 0m/.test(document.querySelector('.away')?.textContent), { timeout: 3000 }).catch(() => failures.push('asleep: nothing was made while the computer slept'));
+  check(s.errors.length === 0, `asleep: console errors: ${s.errors.join(' | ')}`);
+  await s.close();
+}
+
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
 // Fonts differ from one machine to the next, so the narrowest layout is tried
@@ -387,7 +401,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }, wideFont),
-  story, legacy, sideways, people, comforts, unsaved,
+  story, legacy, sideways, people, comforts, unsaved, asleep,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {

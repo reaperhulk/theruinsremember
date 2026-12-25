@@ -87,13 +87,16 @@ export function useGame() {
     if (loaded.state && !caughtUp.current) catchUp(Math.max(0, (loaded.loadedAt - loaded.state.lastSaved) / 1000));
     caughtUp.current = true;
 
-    let last = performance.now();
+    let last = performance.now(), lastDate = Date.now();
     let raf;
     const advance = () => {
-      const now = performance.now();
-      const elapsed = (now - last) / 1000;
+      const now = performance.now(), date = Date.now();
+      let elapsed = (now - last) / 1000;
       if (elapsed < 0.05) return;
-      last = now;
+      // On many computers the page's own clock stops while they sleep. The date doesn't.
+      const slept = (date - lastDate) / 1000;
+      if (slept - elapsed > AWAY_AFTER) elapsed = slept;
+      last = now; lastDate = date;
       if (blocked.current) return;
       if (elapsed > AWAY_AFTER) catchUp(elapsed);
       else commit(tick(stateRef.current, elapsed * speed.current));
