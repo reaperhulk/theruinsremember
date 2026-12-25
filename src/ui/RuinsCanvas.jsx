@@ -97,7 +97,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
 
   useEffect(() => {
     const finds = Object.values(state.relics).reduce((sum, n) => sum + n, 0);
-    updateDigSite(siteRef.current, { relic: state.dig.relic, finds, progress: Math.min(1, state.dig.progress / getRelicDigs(state)), seam: state.dig.seam }, performance.now() / 1000);
+    updateDigSite(siteRef.current, { relic: state.dig.relic, geode: state.dig.geode, finds, progress: Math.min(1, state.dig.progress / getRelicDigs(state)), seam: state.dig.seam }, performance.now() / 1000);
   }, [state.dig, state.relics]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

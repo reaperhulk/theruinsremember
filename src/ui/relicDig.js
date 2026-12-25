@@ -132,6 +132,15 @@ const GRAIN = {
     trace(ctx, inset(piece, 0.9)); ctx.fillStyle = 'rgba(12,8,36,0.55)'; ctx.fill();
     inset(piece, 0.55).forEach(([x, y], i) => dot(ctx, x, y, 0.008 + i % 3 * 0.006, i % 2 ? '#d8d0ff' : '#fff6d8'));
   },
+  // A geode, whichever era it is found in: amethyst, blue at one side and rose at the other.
+  geode(ctx, piece) {
+    const [x, y] = piece.speck, hue = 262 + (piece.x * 0.9 + piece.y * 0.6) * 50;
+    for (const [i, corner] of piece.points.entries()) {
+      const next = piece.points[(i + 1) % piece.points.length];
+      trace(ctx, [[x, y], corner, next]); ctx.fillStyle = `hsla(${hue + (i % 3 - 1) * 14},62%,${[84, 60, 72, 50, 66][i % 5]}%,0.7)`; ctx.fill();
+    }
+    dot(ctx, x, y, 0.022, '#fff');
+  },
   // A little of everything that came before.
   10(ctx, piece, tone) { GRAIN[1 + Math.floor(Math.abs(piece.speck[0] * 977 + piece.speck[1] * 613)) % 9](ctx, piece, tone); },
 };
@@ -166,7 +175,9 @@ function crustImage(site, pieces, gone, tone, radius) {
 
 const hex = c => `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`;
 const tones = new Map();
-function stoneTone(era) {
+const GEODE = { era: 'geode', dark: '#5b4a92', light: '#e6dcff', crack: '#2c2350' };
+function stoneTone(era, geode) {
+  if (geode) return GEODE;
   if (!tones.has(era)) {
     const base = CHAPTERS[era].color;
     tones.set(era, { era, dark: hex(mix(base, '#1d1b20', 0.8)), light: hex(mix(base, '#b7ada0', 0.55)), crack: '#17141a' });
@@ -175,24 +186,24 @@ function stoneTone(era) {
 }
 
 export function createDigSite() {
-  return { relic: null, finds: 0, progress: 0, hitAt: -10, hitX: 0, bornAt: -10, freed: null, falling: [], seam: null, struck: [] };
+  return { relic: null, geode: false, finds: 0, progress: 0, hitAt: -10, hitX: 0, bornAt: -10, freed: null, falling: [], seam: null, struck: [] };
 }
 
 // Tell the dig site what the game now says. Returns nothing; the drawing
 // catches up over the next frames.
-export function updateDigSite(site, { relic, finds, progress, seam }, now) {
+export function updateDigSite(site, { relic, geode = false, finds, progress, seam }, now) {
   if (site.relic !== null && finds !== site.finds) {
     site.freed = { id: site.relic, at: now };
-    site.falling.push(...crust(site.finds + 1).slice(Math.floor(site.progress * PIECES)).map(piece => ({ piece, at: now, burst: true })));
+    site.falling.push(...crust(site.finds + 1).slice(Math.floor(site.progress * PIECES)).map(piece => ({ piece, at: now, burst: true, geode: site.geode })));
     site.bornAt = now + 0.55;
   } else if (progress > site.progress) {
     const pieces = crust(finds + 1);
-    for (let i = Math.floor(site.progress * PIECES); i < Math.floor(progress * PIECES); i++) if (pieces[i]) site.falling.push({ piece: pieces[i], at: now });
+    for (let i = Math.floor(site.progress * PIECES); i < Math.floor(progress * PIECES); i++) if (pieces[i]) site.falling.push({ piece: pieces[i], at: now, geode });
   }
   // The game ages the seam in steps; the drawing keeps its own smoother clock.
   if (!seam) site.seam = null;
   else if (site.seam?.x !== seam.x || site.seam.y !== seam.y) site.seam = { x: seam.x, y: seam.y, at: now - seam.age };
-  Object.assign(site, { relic, finds, progress });
+  Object.assign(site, { relic, geode, finds, progress });
 }
 const PIECES = 12;
 
@@ -246,11 +257,22 @@ function drawSeam(ctx, seam, t, calm) {
   ctx.restore();
 }
 
+// Points of light that come and go over a geode's corners.
+function drawSparkle(ctx, pieces, gone, t, calm) {
+  ctx.fillStyle = '#fff';
+  for (let i = gone; i < pieces.length; i++) {
+    const [x, y] = pieces[i].points[i % 4], size = 0.16 * (calm ? 0.5 : Math.max(0, Math.sin(t * 1.9 + i * 2.4)) ** 4);
+    if (size < 0.01) continue;
+    trace(ctx, [[x, y - size], [x + size * 0.14, y - size * 0.14], [x + size, y], [x + size * 0.14, y + size * 0.14], [x, y + size], [x - size * 0.14, y + size * 0.14], [x - size, y], [x - size * 0.14, y - size * 0.14]]);
+    ctx.fill();
+  }
+}
+
 export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
   if (!site.relic) return;
   const { x, y, radius } = shape(w, h);
   const chapter = CHAPTERS[era].color;
-  const tone = stoneTone(era);
+  const tone = stoneTone(era, site.geode);
   const hit = calm ? 0 : Math.max(0, 1 - (t - site.hitAt) / 0.16);
   const bob = calm ? 0 : Math.sin(t * 1.3) * radius * 0.03;
 
@@ -282,6 +304,7 @@ export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
       ctx.lineJoin = 'round'; ctx.lineWidth = 0.024; ctx.strokeStyle = rgb(mix(tone.crack, '#fff0c0', heat), 0.6 + heat * 0.4);
       for (let i = gone; i < pieces.length; i++) { trace(ctx, pieces[i].points); ctx.stroke(); }
     }
+    if (site.geode) drawSparkle(ctx, pieces, gone, t, calm);
     if (site.seam) drawSeam(ctx, site.seam, t, calm);
     ctx.restore();
   }
@@ -305,7 +328,7 @@ export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
 
   // Pieces that have broken off.
   for (let i = site.falling.length - 1; i >= 0; i--) {
-    const { piece, at, burst } = site.falling[i];
+    const { piece, at, burst, geode } = site.falling[i];
     const age = (t - at) / FALL_TIME;
     if (age >= 1) { site.falling.splice(i, 1); continue; }
     if (age < 0) continue;
@@ -314,7 +337,7 @@ export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
     ctx.translate(x + piece.x * radius * push * age, y + radius * ((burst ? piece.y * 1.1 - 0.5 : -0.3) * age + 2.4 * age * age));
     ctx.scale(radius, radius);
     ctx.translate(piece.x, piece.y); ctx.rotate(piece.x * age * 4); ctx.translate(-piece.x, -piece.y);
-    drawPiece(ctx, piece, tone, 1 - age * age);
+    drawPiece(ctx, piece, stoneTone(era, geode), 1 - age * age);
     ctx.restore();
   }
 

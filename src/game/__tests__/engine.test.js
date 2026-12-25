@@ -530,6 +530,25 @@ describe('echoes', () => {
     expect(tick(hands, 30, () => 0.5).buffs).toEqual([]);
   });
 
+  it('a geode only ever holds a relic already found, and some production with it', () => {
+    let state = { ...rich(createState(0)), era: 3, clicks: 100, buildings: { camp: 20 } };
+    let seed = 7;
+    const noise = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let opened = 0;
+    for (let n = 0; n < 6000; n++) {
+      const { relic, geode } = state.dig;
+      if (geode) expect(state.relics[relic]).toBeGreaterThan(0);
+      const reward = getRelicReward(state), plain = getRelicReward({ ...state, dig: { ...state.dig, geode: false } });
+      expect(reward - plain).toBeCloseTo(geode ? 90 * getBaseSps(state) : 0, 0);
+      const { geodes } = state;
+      state = click(state, 1, noise);
+      if (state.geodes > geodes) { opened++; expect(geode).toBe(true); }
+    }
+    expect(state.geodes).toBe(opened);
+    expect(opened).toBeGreaterThan(0);
+    expect(turnCycle(state).geodes).toBe(opened);
+  });
+
   it('Good Company follows how many of one building there are, up to a point', () => {
     const lone = { ...rich(createState(0)), era: 3, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5, pair: ['goodCompany', 'cache'] } }, buildings: { scavenger: 14, camp: 20 } };
     const { state, effect } = catchEcho(lone, rng(0));

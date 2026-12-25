@@ -375,6 +375,7 @@ function buildAchievements() {
   for (const [count, name] of [[1, 'A Clean Strike'], [100, 'A Good Eye'], [1000, 'Every Fault Line']]) {
     add('digging', `strikes:${count}`, count, name, `Strike ${count === 1 ? 'a bright seam' : `${count.toLocaleString('en-US')} bright seams`} in the crust.`, s => s.strikes);
   }
+  add('digging', 'geode', 1, 'Light All the Way In', 'Open a geode.', s => s.geodes);
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
     add('cycle', `cycles:${count}`, count, name, `Let the cycle turn ${plural(count, 'time')}.`, s => s.cycles);
   }

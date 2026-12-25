@@ -49,7 +49,7 @@ function cue(id, interval, ...args) {
   if (!allowCue(id, interval)) return;
   try { getCtx(); effects[id](...args); } catch { /* sound is optional */ }
 }
-export const playDig = (era, progress) => cue('dig', 45, era, progress);
+export const playDig = (era, progress, geode) => cue('dig', 45, era, progress, geode);
 export const playRelic = (era, first) => cue('relic', 300, era, first);
 export const playStrike = (era, chain) => cue('strike', 60, era, chain);
 export const playBuild = (era, owned) => cue('build', 70, era, owned);

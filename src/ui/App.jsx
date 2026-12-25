@@ -262,17 +262,18 @@ export function App() {
       const hit = aimed && s.dig.seam;
       const next = hit ? strikeSeam(s) : click(s);
       if (hit) { strike = { digs: getStrikeDigs(s), amount: next.clickEarned - s.clickEarned }; playStrike(here, s.dig.chain); }
-      if (next.relics !== s.relics) freed = { id: s.dig.relic, first: !s.relics[s.dig.relic], amount: getRelicReward(s) };
-      playDig(here, s.dig.progress / getRelicDigs(s));
+      if (next.relics !== s.relics) freed = { id: s.dig.relic, first: !s.relics[s.dig.relic], amount: getRelicReward(s), geode: s.dig.geode };
+      playDig(here, s.dig.progress / getRelicDigs(s), s.dig.geode);
       if (freed) {
         if (strike) strike.amount -= freed.amount;
-        playRelic(here, freed.first);
+        playRelic(here, freed.first || freed.geode);
       }
       return next;
     });
     if (canVibrate && settings.vibration && (freed || strike)) navigator.vibrate(freed ? [15, 40, 45] : 14);
+    if (freed?.geode) toast('discovery', 'A geode', `Crystal all the way through. With the relic, it held +${formatAmount(freed.amount)} salvage.`, { icon: 'discovery', era: here });
     return { freed, strike };
-  }, [update, here, settings.vibration]);
+  }, [update, toast, here, settings.vibration]);
   // A glimmer makes a sound when it surfaces, and a smaller one if it fades.
   const glimmer = !!state.echo.active;
   // The tab says so too, for whoever is reading something else.

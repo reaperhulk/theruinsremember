@@ -15,7 +15,7 @@ export function Relics({ state }) {
   return (
     <div className="relics">
       <p>{getRelicsFound(state)} of {RELICS.length} relics found. Only digging by hand frees them. Each different one makes every dig {Math.round(RELIC_DIG_BONUS * 100)}% stronger, forever (now +{Math.round((getRelicDigBonus(state) - 1) * 100)}%). With a shelf full, finding its relics again is worth ×{SHELF_BONUS}.</p>
-      <p className="muted">Something is buried here: {left} more {left === 1 ? 'dig' : 'digs'}.</p>
+      <p className="muted">{state.dig.geode ? 'Something is buried in a geode' : 'Something is buried here'}: {left} more {left === 1 ? 'dig' : 'digs'}.</p>
       <div className="relic-detail" aria-live="polite">
         {relic ? <><strong>{relic.name}</strong><span>{relic.text}</span><small className="muted">{ERA_NAMES[relic.era]} · found {state.relics[relic.id]} {state.relics[relic.id] === 1 ? 'time' : 'times'}</small></>
           : <span className="muted">Choose a relic to look at it again.</span>}

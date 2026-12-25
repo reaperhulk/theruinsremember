@@ -7,7 +7,7 @@ import { ERA_NAMES,
 } from './data.js';
 import { MESSAGES } from './lore.js';
 import { VOW_BUILDING_LIMIT, VOWS, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
-import { RELICS, RELIC_BY_ID, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS, SHELF_BONUS } from './relics.js';
+import { GEODE_CHANCE, GEODE_SECONDS, RELICS, RELIC_BY_ID, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS, SHELF_BONUS } from './relics.js';
 
 export const SAVE_VERSION = 1;
 
@@ -36,9 +36,10 @@ export function createState(now = Date.now()) {
     echoesCaught: 0,
     trails: 0,
     // The relic being dug out, and every one freed so far.
-    dig: { relic: RELICS[0].id, progress: 0, seam: null, chain: 0 },
+    dig: { relic: RELICS[0].id, geode: false, progress: 0, seam: null, chain: 0 },
     relics: {},
     strikes: 0,
+    geodes: 0,
     // The passers-by noticed, by era.
     sights: {},
     // The latest era in which the visitor has been seen, about halfway through.
@@ -105,6 +106,7 @@ function startCycle(state, vow = null, plans = null) {
     dig: state.dig,
     relics: state.relics,
     strikes: state.strikes,
+    geodes: state.geodes,
     sights: state.sights,
     visitor: state.visitor,
     whole: state.whole,
@@ -579,11 +581,12 @@ export function getRelicReward(state) {
   const { id, era } = RELIC_BY_ID[state.dig.relic];
   const digs = getClickValue(withoutBuffs(state)) * RELIC_REWARD_DIGS;
   if (!state.relics[id]) return digs + getBaseSps(state) * RELIC_REWARD_SECONDS;
-  return digs * (getFullShelves(state).has(era) ? SHELF_BONUS : 1);
+  return digs * (getFullShelves(state).has(era) ? SHELF_BONUS : 1) + (state.dig.geode ? getBaseSps(state) * GEODE_SECONDS : 0);
 }
 
 // The next relic comes from an era this civilization has reached: sometimes
-// one nobody has found yet, the newest eras first, and otherwise a familiar one.
+// one nobody has found yet, the newest eras first, and otherwise a familiar
+// one, which may lie in a geode.
 function buryRelic(state, rng) {
   const reached = RELICS.filter(relic => relic.era <= state.era);
   const unfound = reached.filter(relic => !state.relics[relic.id]);
@@ -591,7 +594,8 @@ function buryRelic(state, rng) {
   const known = reached.filter(relic => state.relics[relic.id]);
   const fresh = newest.length && (known.length < RELIC_EASY_FINDS || rng() < RELIC_NEW_CHANCE);
   const pool = fresh ? newest : known;
-  return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))].id;
+  const relic = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))].id;
+  return { relic, geode: !fresh && rng() < GEODE_CHANCE };
 }
 
 function freeRelic(state, rng) {
@@ -602,7 +606,7 @@ function freeRelic(state, rng) {
   if (first) next = addLog(next, { kind: 'relic', id, amount });
   const { era } = RELIC_BY_ID[id];
   if (first && getFullShelves(next).has(era)) next = addLog(next, { kind: 'shelf', era });
-  return { ...next, dig: { ...next.dig, relic: buryRelic(next, rng), progress: 0, seam: null } };
+  return { ...next, geodes: next.geodes + (state.dig.geode ? 1 : 0), dig: { ...next.dig, ...buryRelic(next, rng), progress: 0, seam: null } };
 }
 
 // --- Echoes ----------------------------------------------------------------

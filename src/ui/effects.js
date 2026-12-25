@@ -99,8 +99,10 @@ export function createEffects(ctx, bus) {
 
   return {
     // A pick on stone. The ring climbs as the relic comes loose.
-    dig(era, progress) {
+    dig(era, progress, geode) {
       const note = key(era);
+      // Crystal answers high up, and goes on ringing.
+      if (geode) [0, 2, 4].forEach((degree, i) => tone(note(Math.floor(progress * 10) + degree + (Math.random() < 0.5 ? 1 : 0), 5), { at: i * 0.035, length: 0.9 - i * 0.15, gain: 0.016 / (1 + i * 0.4), echo: 1.4 }));
       const loose = 0.92 + Math.random() * 0.16;
       const { scrape: [pitch, q, length], thud: [from, to], ring, wave, last } = GROUND[era] || GROUND[1];
       hiss(pitch * loose, { length, gain: 0.13 + q * 0.03, q, echo: 0.15 });

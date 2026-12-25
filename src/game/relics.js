@@ -61,6 +61,10 @@ export const RELIC_NEW_CHANCE = 0.35;
 // Freeing one is worth this many digs, plus this much production the first time.
 export const RELIC_REWARD_DIGS = 15;
 export const RELIC_REWARD_SECONDS = 30;
+// Now and then a familiar relic lies in a geode: crystal all the way through,
+// with this much production inside as well.
+export const GEODE_CHANCE = 1 / 15;
+export const GEODE_SECONDS = 90;
 // Every different relic found makes digging this much stronger, forever.
 export const RELIC_DIG_BONUS = 0.02;
 
