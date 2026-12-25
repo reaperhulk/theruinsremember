@@ -221,15 +221,25 @@ function buffMultiplier(buffs, key) {
   return buffs.reduce((mult, buff) => mult * (buff[key] || 1), 1);
 }
 
-// Salvage per second from buildings before echo buffs.
-export function getBaseSps(state) {
-  const global = getGlobalMultiplier(state);
-  let sps = 0;
+// What all the buildings make together, before global multipliers. Digging
+// asks for this many times between purchases, so the last answer is kept.
+const outputCache = new WeakMap();
+function getOutput(state) {
+  const { buildings, upgrades, era, vow, vows } = state;
+  const known = outputCache.get(buildings);
+  if (known && known.upgrades === upgrades && known.era === era && known.vow === vow && known.vows === vows) return known.output;
+  let output = 0;
   for (const building of BUILDINGS) {
     const owned = count(state, building.id);
-    if (owned) sps += owned * building.sps * getBuildingMultiplier(state, building.id);
+    if (owned) output += owned * building.sps * getBuildingMultiplier(state, building.id);
   }
-  return sps * global;
+  outputCache.set(buildings, { upgrades, era, vow, vows, output });
+  return output;
+}
+
+// Salvage per second from buildings before echo buffs.
+export function getBaseSps(state) {
+  return getOutput(state) * getGlobalMultiplier(state);
 }
 
 // One building of this kind produces this much per second, before buffs.
