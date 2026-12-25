@@ -1,5 +1,6 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
-import { BUILDINGS, BUILDING_BY_ID, ERA_NAMES } from '../game/data.js';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { BUILDINGS, BUILDING_BY_ID, ERA_NAMES, UPGRADES } from '../game/data.js';
 import {
   getAvailableUpgrades, getBuildingCost, getBuildingRoom, getBuildingUnitSps, getClickValue, getMaxAffordable, getNextTier, getSps,
   getUpgradeCost, isBuildingRevealed, previewUpgrade,
@@ -126,14 +127,16 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
 
 // Only strings and numbers go in, so a row renders again only when something
 // it shows has changed.
-const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, payback, tier, tierProgress, planned, together, onBuy }) {
+const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, payback, tier, tierProgress, planned, together, onBuy, onPoint }) {
   const building = BUILDING_BY_ID[id];
   return (
     <li>
       <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}${together ? ' together' : ''}`}
         aria-disabled={!affordable}
         onClick={event => (affordable ? onBuy(id, amount) : refuse(event.currentTarget.querySelector('.building-cost')))}
-        title={`${building.description}\nEach produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share}% of total).` : ''}${tier ? `\nThe next improvement needs ${tier} owned.` : ''}`}>
+        onPointerEnter={event => event.pointerType === 'mouse' && onPoint(id, event.currentTarget)} onPointerLeave={() => onPoint(null)}
+        onFocus={event => event.currentTarget.matches(':focus-visible') && onPoint(id, event.currentTarget)} onBlur={() => onPoint(null)}
+        aria-description={`${building.description} Each produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share}% of total).` : ''}${tier ? ` The next improvement needs ${tier} owned.` : ''}`}>
         <span className="building-icon"><Icon id={id} /></span>
         <span className="building-name">
           {building.name}
@@ -148,10 +151,46 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
   );
 });
 
+// Everything there is to say about a building, beside the store for as long as
+// it is pointed at.
+function BuildingCard({ state, id, unit, share, keyName, spot }) {
+  const building = BUILDING_BY_ID[id];
+  const owned = state.buildings[id] || 0;
+  const tier = getNextTier(state, id);
+  const kin = UPGRADES.filter(u => u.kind === 'kin' && u.pair.includes(id) && state.upgrades[u.id]);
+  return createPortal(
+    <aside className={`building-card era-${building.era}`} aria-hidden="true" style={{ right: window.innerWidth - spot.left + 12, ...(spot.top < window.innerHeight / 2 ? { top: Math.max(8, spot.top) } : { bottom: Math.max(8, window.innerHeight - spot.bottom) }) }}>
+      <header><Icon id={id} /><div><strong>{building.name}</strong><small>{ERA_NAMES[building.era]}</small></div></header>
+      <p>{building.description}</p>
+      <dl>
+        <dt>Each makes</dt><dd>{formatNumber(unit)}/s</dd>
+        {owned > 0 && <><dt>{owned === 1 ? 'Yours makes' : `Your ${owned} make`}</dt><dd>{formatNumber(owned * unit)}/s · {share.toFixed(1)}%</dd></>}
+        {tier && <><dt>Next improvement</dt><dd>at {tier.next}{owned > 0 ? `, ${tier.next - owned} more` : ''}</dd></>}
+        {kin.map(u => <Fragment key={u.id}><dt>{u.name}</dt><dd>with {BUILDING_BY_ID[u.pair.find(other => other !== id)].plural}</dd></Fragment>)}
+        {keyName && <><dt>Buy it with</dt><dd><kbd>{keyName}</kbd></dd></>}
+      </dl>
+    </aside>, document.body);
+}
+
 function Buildings({ state, sps, mode, onBuy }) {
+  const [pointed, setPointed] = useState(null);
+  const point = useCallback((id, row) => {
+    const spot = id && row.getBoundingClientRect();
+    // Only where there is room for it beside the store.
+    setPointed(spot && spot.left > 320 ? { id, spot } : null);
+  }, []);
+  useEffect(() => {
+    if (!pointed) return undefined;
+    const hide = () => setPointed(null);
+    window.addEventListener('scroll', hide, { capture: true, passive: true });
+    return () => window.removeEventListener('scroll', hide, { capture: true });
+  }, [pointed]);
   // Newest first: what's worth buying next should never need scrolling to.
   const revealed = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse();
   const next = BUILDINGS.find(b => !isBuildingRevealed(state, b.id));
+  const buffed = state.buffs.reduce((mult, buff) => mult * (buff.production || 1), 1);
+  const shareOf = (owned, unit) => (sps > 0 ? owned * unit * buffed / sps * 100 : 0);
+  const at = pointed ? revealed.findIndex(b => b.id === pointed.id) : -1;
   return (
     <ul className="buildings">
       {next && (
@@ -170,15 +209,16 @@ function Buildings({ state, sps, mode, onBuy }) {
         const full = getBuildingRoom(state, building.id) < amount;
         const cost = getBuildingCost(state, building.id, amount);
         const unit = getBuildingUnitSps(state, building.id);
-        const buffed = state.buffs.reduce((mult, buff) => mult * (buff.production || 1), 1);
         const tier = getNextTier(state, building.id);
         return (
           <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? (state.vow === 'onePath' ? 'Not on this path' : 'No more under this vow') : formatAmount(cost)} affordable={cost <= state.salvage}
-            unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={(sps > 0 ? owned * unit * buffed / sps * 100 : 0).toFixed(1)}
+            unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={shareOf(owned, unit).toFixed(1)}
             wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next} planned={state.plans === building.id} together={state.buffs.some(buff => buff.building === building.id)}
-            tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />
+            tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} onPoint={point} />
         );
       })}
+      {at >= 0 && <BuildingCard state={state} id={pointed.id} spot={pointed.spot} keyName={at < 10 ? String((at + 1) % 10) : null}
+        unit={getBuildingUnitSps(state, pointed.id)} share={shareOf(state.buildings[pointed.id] || 0, getBuildingUnitSps(state, pointed.id))} />}
     </ul>
   );
 }
