@@ -1,7 +1,7 @@
 // The people of the dig. A few of them stand around the ring in every era,
 // dressed for it, more as the settlement grows. They swing when the player
 // digs, look up at a glimmer, and throw their arms up when a relic comes free.
-import { DAIS, disc, glow, line, poly, wrap } from './kit.js';
+import { DAIS, W, disc, glow, line, poly, wrap } from './kit.js';
 
 // How many buildings it takes for each of them to join.
 const JOINS = [5, 15, 40, 90, 170, 300];
@@ -100,9 +100,8 @@ function tool(ctx, dress, x, y, angle) {
 const SCARVES = ['#d8473c', '#3f9a6b', '#e8b440', '#4f86d0', '#c65a94', '#e07a3a'];
 
 // pose: swing and cheer run from 0 to 1 and back; up is how far they look up.
-function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf }) {
-  const facing = x < DAIS.x ? 1 : -1;
-  const lift = cheer * Math.abs(Math.sin(t * 9 + i * 1.7)) * 3;
+function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf, facing = x < DAIS.x ? 1 : -1, stride = 0, load }) {
+  const lift = cheer * Math.abs(Math.sin(t * 9 + i * 1.7)) * 3 + (stride ? Math.abs(Math.sin(stride)) * 0.5 : 0);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(x, y + 0.3, 3.8 * size, 1 * size, 0, 0, Math.PI * 2); ctx.fill();
   ctx.save();
@@ -111,7 +110,8 @@ function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf }
   const cloth = dress.cloth[i % dress.cloth.length], staff = dress.tool === 'staff';
   const bend = staff ? 0 : swing * 1.3, breath = Math.sin(t * 1.5 + i * 2) * 0.12;
   if (dress.legs) {
-    line(ctx, [[-1.3, 0], [0, -4.6]], dress.legs, 1.5); line(ctx, [[1.5, 0], [0.2, -4.6]], dress.legs, 1.5);
+    const step = stride ? Math.sin(stride) * 2.1 : 1.4;
+    line(ctx, [[-step, 0], [0, -4.6]], dress.legs, 1.5); line(ctx, [[step, 0], [0.2, -4.6]], dress.legs, 1.5);
     if (dress.head === 'helmet') { ctx.fillStyle = '#8f98a5'; ctx.fillRect(-3.3, -10, 2.2, 5); }
     line(ctx, [[0, -4.6], [bend * 0.6, -9.2 + breath]], cloth, 3.6);
   } else {
@@ -128,6 +128,14 @@ function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf }
   // The far arm rises with the near one only to cheer.
   // A staff is lifted; everything else comes down on the stone.
   const reach = staff ? [3.8, -6.4 - swing * 2.6 + breath] : [3.1 + swing * 0.9, -5.9 + swing * 0.5 + breath];
+  if (load) {
+    // Full to the top, and shining a little.
+    glow(ctx, 4.5, -10.4 + breath, 6, '#ffdf9a', 0.6);
+    poly(ctx, [[2.2, -9.6 + breath], [4, -11.4 + breath], [5.4, -10.2 + breath], [6.4, -11 + breath], [7.2, -9.6 + breath]], '#ffe2a0');
+    ctx.fillStyle = load; ctx.fillRect(1.6, -9.7 + breath, 6, 4.8);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(1.6, -7.6 + breath, 6, 0.6);
+    ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(1.6, -9.7 + breath, 6, 0.8);
+  }
   const hand = [reach[0] + (2 - reach[0]) * cheer, reach[1] + (-15 - reach[1]) * cheer];
   if (cheer > 0.02) line(ctx, [[-0.8, -9], [-0.8 - 1.8 * cheer, -9 - 5.5 * cheer]], cloth, 1.3);
   if (!empty) tool(ctx, dress, hand[0], hand[1], (staff ? 0.04 : 0.42 + swing * 1.1) * (1 - cheer));
@@ -162,6 +170,28 @@ function drawVisitor(ctx, t, doing, calm, stays, scarf) {
   ctx.globalAlpha = 1;
 }
 
+// Those who carry off what is dug up: out past the edge with a full crate, and
+// back for another. Nobody walks off the side of the bridge between galaxies.
+const CRATES = { 1: '#9a7248', 2: '#96643f', 3: '#3f8f8a', 4: '#a3adbb', 5: '#c58058', 6: '#7f7ad0', 7: '#c88c38', 8: '#b57cc6', 10: '#a08fa8' };
+const PACE = 11;
+
+function drawPorters(ctx, t, { era, crew, scarves }) {
+  if (!CRATES[era]) return;
+  for (let j = 0; j < crew >> 1; j++) {
+    const side = j % 2 ? 1 : -1, from = DAIS.x + side * 44, to = side > 0 ? W + 10 : -10;
+    // Out, a while out of sight, back, and a moment to fill the crate.
+    const walk = Math.abs(to - from) / PACE, away = 5 + j * 4, round = walk * 2 + away + 3;
+    const into = wrap(t + j * 17, round);
+    const out = into < walk, back = into - walk - away;
+    if (!out && (back < 0 || back > walk)) continue;
+    const x = out ? from + (to - from) * into / walk : to + (from - to) * back / walk;
+    const near = Math.min(1, Math.abs(x - from) / 5);
+    ctx.globalAlpha = era === 10 ? near * 0.6 : near;
+    person(ctx, DRESS[ageOf(era, j + 1, t)], j + 2, x, 148 + j, 0.82, t, { swing: 0, cheer: 0, up: 0, empty: true, scarf: scarves, facing: out ? side : -side, stride: t * 7 + j, load: out ? CRATES[era] : null });
+    ctx.globalAlpha = 1;
+  }
+}
+
 // Who each of them is at this moment: at the end they keep changing.
 const ageOf = (era, i, clock) => (era === 10 ? 1 + (i * 2 + Math.floor((clock + i * 11) / GHOST_TIME)) % 9 : era);
 
@@ -173,6 +203,7 @@ export function crewAt(t, { era, crew }, calm) {
 // doing: { digs, hitAt, freedAt, glimmer, cameAt, spoke: { i, at } }
 export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm, whole, scarves);
+  if (!calm) drawPorters(ctx, t, { era, crew, scarves });
   const freed = t - doing.freedAt;
   for (let i = crew - 1; i >= 0; i--) {
     const [x, y, size] = SPOTS[i];
