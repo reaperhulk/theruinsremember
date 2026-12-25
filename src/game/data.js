@@ -123,9 +123,9 @@ const KINSHIPS = [
 ];
 
 const CLICK_DOUBLERS = [
-  { id: 'callousedHands', name: 'Calloused Hands', cost: 100, clicks: 1, description: 'Clicking is twice as effective.' },
-  { id: 'steadyGrip', name: 'Steady Grip', cost: 500, clicks: 50, description: 'Clicking is twice as effective.' },
-  { id: 'practicedEye', name: 'Practiced Eye', cost: 10000, clicks: 250, description: 'Clicking is twice as effective.' },
+  { id: 'callousedHands', name: 'Calloused Hands', cost: 100, clicks: 1, description: 'Digging is twice as effective.' },
+  { id: 'steadyGrip', name: 'Steady Grip', cost: 500, clicks: 50, description: 'Digging is twice as effective.' },
+  { id: 'practicedEye', name: 'Practiced Eye', cost: 10000, clicks: 250, description: 'Digging is twice as effective.' },
 ];
 // Late click upgrades add a share of production to every click, so clicking
 // keeps pace with the economy instead of fading into a rounding error.
@@ -209,7 +209,7 @@ function buildUpgrades() {
     list.push({ id: doubler.id, kind: 'clickDouble', name: doubler.name, cost: doubler.cost, description: doubler.description, requires: { clicks: doubler.clicks } });
   }
   for (const [id, name, cost] of CLICK_SHARES) {
-    list.push({ id, kind: 'clickShare', name, cost, description: 'Each click also recovers 1% of your salvage per second.', requires: { earned: cost / 5 } });
+    list.push({ id, kind: 'clickShare', name, cost, description: 'Each dig also recovers 1% of your salvage per second.', requires: { earned: cost / 5 } });
   }
   for (const [era, names] of Object.entries(CHRONICLE_NAMES)) {
     const base = BUILDINGS.find(b => b.era === Number(era)).cost;
@@ -297,14 +297,14 @@ export const MEMORY_UPGRADES = [
   { id: 'patientRuins', name: 'Patient Ruins', cost: 1, description: 'While you are away, the ruins keep producing at 25% instead of 10%.' },
   { id: 'starterKit', name: 'Starter Kit', cost: 3, description: 'Each cycle begins with 10 Scavengers, 10 Salvage Camps and 5 Foundries.' },
   { id: 'headStart', name: 'Head Start', cost: 5, description: 'Each cycle begins with 0.1% of the salvage your last cycle recovered, so the opening eras fly by.' },
-  { id: 'rememberedHands', name: 'Remembered Hands', cost: 8, description: 'Clicking is twice as effective, and every click also recovers 1% of your salvage per second.' },
+  { id: 'rememberedHands', name: 'Remembered Hands', cost: 8, description: 'Digging is twice as effective, and every dig also recovers 1% of your salvage per second.' },
   { id: 'echoSense', name: 'Glimmer Sense', cost: 10, description: 'Glimmers appear 50% more often.' },
   { id: 'ancestralDiscount', name: 'Ancestral Discount', cost: 25, description: 'Buildings cost 10% less.' },
-  { id: 'rememberedBlueprints', name: 'Remembered Blueprints', cost: 50, description: 'Building upgrades cost half as much.' },
+  { id: 'rememberedBlueprints', name: 'Remembered Blueprints', cost: 50, description: 'Building improvements cost half as much.' },
   { id: 'lingeringEcho', name: 'Lingering Glimmer', cost: 100, description: 'Glimmer effects last 50% longer.', requires: 'echoSense' },
   { id: 'ruinsWait', name: 'The Ruins Wait', cost: 150, description: 'While you are away, production continues at 50%.', requires: 'patientRuins' },
   { id: 'deepMemory', name: 'Deep Memory', cost: 300, description: 'Memories are 50% more powerful.' },
-  { id: 'thePattern', name: 'The Pattern', cost: 500, description: 'All upgrades cost 25% less.', requires: 'ancestralDiscount' },
+  { id: 'thePattern', name: 'The Pattern', cost: 500, description: 'All improvements cost 25% less.', requires: 'ancestralDiscount' },
   { id: 'resonance', name: 'Resonance', cost: 1000, description: 'Each achievement adds 2% to production instead of 1%.' },
   { id: 'unbrokenChain', name: 'Unbroken Chain', cost: 2000, description: 'All production +50%.' },
   { id: 'inheritance', name: 'Inheritance', cost: 2000, description: 'Each cycle begins with 1% of the salvage your last cycle recovered instead of 0.1%.', requires: 'headStart' },
@@ -362,7 +362,7 @@ function buildAchievements() {
     }
   }
   for (const count of [100, 500, 1000, 2000]) add('building', `buildings:${count}`, count, `${count} Structures`, `Own ${count} buildings at once.`, (s, stats) => stats.buildingCount);
-  for (const count of [20, 50, 100, 150]) add('building', `upgrades:${count}`, count, `${count} Improvements`, `Own ${count} upgrades at once.`, s => Object.keys(s.upgrades).length);
+  for (const count of [20, 50, 100, 150]) add('building', `upgrades:${count}`, count, `${count} Improvements`, `Own ${count} improvements at once.`, s => Object.keys(s.upgrades).length);
   for (const [era, name] of Object.entries(ERA_NAMES)) {
     if (era !== '1') add('eras', `era:${era}`, Number(era), name, `Reach the ${name} era.`, s => s.highestEra);
   }
@@ -386,6 +386,7 @@ function buildAchievements() {
   add('moments', 'chain:25', 25, 'The Stone Leads', 'Strike 25 seams in a row without letting one close.', s => s.dig.chain);
   add('moments', 'gifts:2', 2, 'Everything at Once', 'Have two glimmer effects at the same time.', s => s.buffs.length);
   add('moments', 'gifts:3', 3, 'All the Light There Is', 'Have three glimmer effects at the same time.', s => s.buffs.length);
+  add('moments', 'company', 80, 'The More the Merrier', 'Have 80 of one building in good company.', s => (s.buffs.some(buff => buff.building) ? Math.max(...s.buffs.map(buff => s.buildings[buff.building] || 0)) : 0));
   add('moments', 'beyond', 1, 'Further Than Before', 'Recover more in a cycle than the cycle before it.', s => (s.last?.passed ? 1 : 0));
   add('moments', 'swift:5', 1, 'The Short Way', `Reach the ${ERA_NAMES[5]} era within 15 minutes of the cycle turning.`, s => (s.eraTimes[5] <= 900 ? 1 : 0));
   add('moments', 'swift:8', 1, 'You Know the Road', `Reach the ${ERA_NAMES[8]} era within an hour of the cycle turning.`, s => (s.eraTimes[8] <= 3600 ? 1 : 0));

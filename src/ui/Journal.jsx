@@ -212,7 +212,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const total = getTotalMemories(state);
   return (
     <div className="cycle">
-      <p>Every civilization reaches this point. When you let the cycle turn, your buildings, upgrades and salvage return to the ruins. What you recovered becomes <strong>memories</strong>. They multiply all production, forever: the first few count the most. They can also be spent once on the lessons below, and spending them never lowers that bonus.</p>
+      <p>Every civilization reaches this point. When you let the cycle turn, your buildings, improvements and salvage return to the ruins. What you recovered becomes <strong>memories</strong>. They multiply all production, forever: the first few count the most. They can also be spent once on the lessons below, and spending them never lowers that bonus.</p>
       <dl className="stat-list">
         <dt>Memories</dt><dd>{formatAmount(total)} (production ×{formatNumber(getMemoryMultiplier(state))})</dd>
         <dt>Unspent</dt><dd>{formatAmount(getAvailableMemories(state))}</dd>
