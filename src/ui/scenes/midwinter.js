@@ -10,6 +10,11 @@ export function isMidwinter(date = new Date()) {
 // The year this midwinter began in, or null at any other time.
 export const midwinterOf = (date = new Date()) => (isMidwinter(date) ? date.getFullYear() - (date.getMonth() === 0 ? 1 : 0) : null);
 
+// Two days of feasting, when everyone by the ring wears a paper crown.
+export function isFeast(date = new Date()) {
+  return date.getMonth() === 11 && (date.getDate() === 25 || date.getDate() === 26);
+}
+
 // The night the year turns, and the night after.
 export function isNewYear(date = new Date()) {
   return (date.getMonth() === 11 && date.getDate() === 31) || (date.getMonth() === 0 && date.getDate() === 1);

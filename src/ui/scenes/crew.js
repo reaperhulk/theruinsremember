@@ -105,8 +105,16 @@ function tool(ctx, dress, x, y, angle) {
 // Knitted by somebody, one each.
 const SCARVES = ['#d8473c', '#3f9a6b', '#e8b440', '#4f86d0', '#c65a94', '#e07a3a'];
 
+// Paper crowns, for the two days of the feast. They go on over anything.
+const CROWNS = ['#e8b440', '#d8473c', '#3f9a6b', '#c65a94', '#4f86d0', '#e07a3a'];
+const TOPS = { helmet: -14.4, veil: -14.2, sunhat: -14.6, hood: -14.1, hardhat: -14.3 };
+function crownOn(ctx, dress, i) {
+  const y = TOPS[dress.head] ?? -13.6, x = dress.head === 'helmet' || dress.head === 'veil' ? 0.3 : 0.5;
+  poly(ctx, [[x - 2, y + 0.9], [x - 2.3, y - 1.9], [x - 1.1, y - 0.7], [x, y - 2.3], [x + 1.1, y - 0.7], [x + 2.3, y - 1.9], [x + 2, y + 0.9]], CROWNS[i % CROWNS.length]);
+}
+
 // pose: swing and cheer run from 0 to 1 and back; up is how far they look up.
-function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf, point = 0, facing = x < DAIS.x ? 1 : -1, stride = 0, load }) {
+function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf, crown, point = 0, facing = x < DAIS.x ? 1 : -1, stride = 0, load }) {
   const lift = cheer * Math.abs(Math.sin(t * 9 + i * 1.7)) * 3 + (stride ? Math.abs(Math.sin(stride)) * 0.5 : 0);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(x, y + 0.3, 3.8 * size, 1 * size, 0, 0, Math.PI * 2); ctx.fill();
@@ -125,6 +133,7 @@ function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf, 
     poly(ctx, [[0.4 + bend * 0.4, -10.2 + breath], [1.6 + bend * 0.4, -10.4 + breath], [3, 0], [1.2, 0]], 'rgba(255,255,255,0.16)');
   }
   ctx.save(); ctx.translate(bend * 0.8, bend * 0.3 + breath); head(ctx, dress, i, up);
+  if (crown) crownOn(ctx, dress, i);
   if (scarf) {
     const color = SCARVES[i % SCARVES.length], blown = Math.sin(t * 2.1 + i * 1.3) * 0.6;
     line(ctx, [[-0.8, -10], [-2.6, -8.4 + blown * 0.4], [-4.2, -7.6 + blown]], color, 1.2);
@@ -183,7 +192,7 @@ function drawVisitor(ctx, t, doing, calm, stays, scarf) {
 const CRATES = { 1: '#9a7248', 2: '#96643f', 3: '#3f8f8a', 4: '#a3adbb', 5: '#c58058', 6: '#7f7ad0', 7: '#c88c38', 8: '#b57cc6', 10: '#a08fa8' };
 const PACE = 11;
 
-function drawPorters(ctx, t, { era, crew, scarves }) {
+function drawPorters(ctx, t, { era, crew, scarves, crowns }) {
   if (!CRATES[era]) return;
   for (let j = 0; j < crew >> 1; j++) {
     const side = j % 2 ? 1 : -1, from = DAIS.x + side * 44, to = side > 0 ? W + 10 : -10;
@@ -195,7 +204,7 @@ function drawPorters(ctx, t, { era, crew, scarves }) {
     const x = out ? from + (to - from) * into / walk : to + (from - to) * back / walk;
     const near = Math.min(1, Math.abs(x - from) / 5);
     ctx.globalAlpha = era === 10 ? near * 0.6 : near;
-    person(ctx, DRESS[ageOf(era, j + 1, t)], j + 2, x, 148 + j, 0.82, t, { swing: 0, cheer: 0, up: 0, empty: true, scarf: scarves, facing: out ? side : -side, stride: t * 7 + j, load: out ? CRATES[era] : null });
+    person(ctx, DRESS[ageOf(era, j + 1, t)], j + 2, x, 148 + j, 0.82, t, { swing: 0, cheer: 0, up: 0, empty: true, scarf: scarves, crown: crowns, facing: out ? side : -side, stride: t * 7 + j, load: out ? CRATES[era] : null });
     ctx.globalAlpha = 1;
   }
 }
@@ -231,9 +240,9 @@ export function drawLastCrew(ctx, t, level, before) {
 }
 
 // doing: { digs, hitAt, freedAt, glimmer, cameAt, spoke: { i, at } }
-export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves, again, shown }, doing, calm) {
+export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves, crowns, again, shown }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm, whole, scarves);
-  if (!calm) drawPorters(ctx, t, { era, crew, scarves });
+  if (!calm) drawPorters(ctx, t, { era, crew, scarves, crowns });
   const freed = t - doing.freedAt;
   const sight = calm ? null : sightAt(t, era, again);
   for (let i = crew - 1; i >= 0; i--) {
@@ -246,7 +255,7 @@ export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves, agai
     // Whoever is spoken to raises a hand.
     const greeted = doing.spoke?.i === i ? t - doing.spoke.at : -1;
     const wave = greeted >= 0 && greeted < 1.2 ? Math.min(1, greeted * 6, (1.2 - greeted) * 3) * 0.8 : 0;
-    const pose = { swing: cheer || wave ? 0 : swing, cheer: Math.max(cheer, wave), up: doing.glimmer ? 1 : 0, empty: vow === 'bareHands', scarf: scarves };
+    const pose = { swing: cheer || wave ? 0 : swing, cheer: Math.max(cheer, wave), up: doing.glimmer ? 1 : 0, empty: vow === 'bareHands', scarf: scarves, crown: crowns };
     // Something passing turns every head at first, and a few for as long as it
     // lasts. Somebody always points it out to the rest.
     if (sight && !swing && !pose.cheer && (sight.p < LOOKED_AT || i % 3 === 0)) {

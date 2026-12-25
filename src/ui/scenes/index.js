@@ -9,7 +9,7 @@ import { animalsAt, drawAnimal } from './animals.js';
 import { crewAt, crewSize, drawCrew, lastCrewAt, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
-import { drawFireworks, drawMidwinter, drawParcel, isMidwinter, isNewYear, midwinterOf, parcelAt } from './midwinter.js';
+import { drawFireworks, drawMidwinter, drawParcel, isFeast, isMidwinter, isNewYear, midwinterOf, parcelAt } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawRoadside } from './roadside.js';
 import { drawShown, shownAt } from '../relicDig.js';
@@ -43,7 +43,7 @@ export function sceneCounts(state, era = state.era) {
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
   // Whoever is here at midwinter finds a parcel, and wears what was in it.
   const year = midwinterOf();
-  return { past, era, crew, animals: everyone > 0, coat: state.cycles, before: state.strata.at(-1)?.era ?? 1, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, shown: state.shown, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, animals: everyone > 0, coat: state.cycles, before: state.strata.at(-1)?.era ?? 1, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, crowns: isFeast(), light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, shown: state.shown, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {

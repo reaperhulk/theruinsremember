@@ -887,6 +887,7 @@ export const MIDWINTER_LINES = [
   'Somebody has been knitting by the fire for a week. Everyone pretends not to have noticed.',
   'They sing on the old steps tonight. The ruins are very good at the low part.',
   'There is one more place at the table than there are people. It is like that every year.',
+  'Somebody is folding paper crowns under the table. There is one for everyone, and they all fit.',
 ];
 
 // The smaller festivals, one for each of the other seasons.
