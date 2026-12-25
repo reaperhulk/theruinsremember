@@ -41,6 +41,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `ambience.js` — each era's place sounds, and `sightSounds.js` what passes by; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`
     and retells its theme on every 32-bar pass, on another instrument each cycle. Every pitched note stays in the chord under it (a unit test checks this).
   - `useBack.js` — Android's Back closes what is open instead of leaving the game
+  - `uncover.js` — scrolls a question into view on phones when it opens below the fold
   - `settings.js`, `useShortcuts.js` — device settings and keyboard shortcuts (listed in Options)
 - `public/sw.js` — offline play: the page from the network first, its hashed files from the cache. Production builds only.
 - `scripts/pacing.mjs` + `scripts/sim/` — persona simulator, pacing contract, before/after impact.

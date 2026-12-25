@@ -698,6 +698,13 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .toast { padding: 0.35em 0.7em; }
   .toast.with-icon { grid-template-columns: 30px 1fr; }
   .toast.with-icon .icon { width: 30px; height: 30px; }
+  .buy-mode { gap: 0.15rem; }
+  .buy-mode button { padding: 0.25em 0.42em; font-size: 0.75rem; }
+  /* One row that slides here too, or no building would be in sight. */
+  .upgrade-grid { display: flex; overflow-x: auto; margin: 0 -0.9rem; padding: 2px 0.9rem 4px; scrollbar-width: none; }
+  .upgrade-grid > * { flex: none; width: 46px; }
+  .building:not(.affordable) .building-story, .upgrade-detail.idle { display: none; }
+  .upgrade-detail { min-height: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
