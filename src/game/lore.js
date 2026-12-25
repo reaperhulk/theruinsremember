@@ -78,6 +78,15 @@ export const CHAPTERS = {
 };
 
 // What passes behind the ruins of each era now and then, for whoever looks up.
+// What the ones who dig them up call each civilization, after what it built best.
+export const PEOPLES = {
+  scavenger: 'The Barefoot People', camp: 'The Tent People', foundry: 'The Smoke People', railyard: 'The Timetable People',
+  serverFarm: 'The Listening People', neuralLab: 'The People Who Asked', launchPad: 'The Impatient People', orbitalStation: 'The Window People',
+  asteroidMine: 'The Belt People', colony: 'The Garden People', warpGate: 'The Doorway People', seedShip: 'The Scattered People',
+  dysonSwarm: 'The Shade People', stellarForge: 'The Sun Smiths', hyperlane: 'The Road People', galacticArchive: 'The Quiet People',
+  voidBridge: 'The Bridge People', cosmicLoom: 'The Weavers', realityEngine: 'The People Who Decided', echo: 'The People Who Were You',
+};
+
 export const SIGHTS = {
   1: { name: 'The flock', text: 'Nine birds, going home. They turn where the old tower must have stood.' },
   2: { name: 'The freight airship', text: 'No depot has it on the books. The crew wave, and someone waves back before asking who they were.' },

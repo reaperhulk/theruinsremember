@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { ACHIEVEMENTS, BUILDINGS, ERA_NAMES, UPGRADES } from '../game/data.js';
 import {
   getBuildingCount, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMultiplierParts, getOfflineEfficiency, getRelicDigBonus, getSps,
 } from '../game/engine.js';
+import { CHAPTERS, PEOPLES } from '../game/lore.js';
 import { RELICS } from '../game/relics.js';
 import { VOWS } from '../game/vows.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
@@ -66,6 +68,35 @@ function Pace({ state }) {
   );
 }
 
+// Every civilization so far, one on top of another, as a cut through the ground.
+const LAYERS_SHOWN = 8;
+function Strata({ state }) {
+  const [all, setAll] = useState(false);
+  const { strata, cycles } = state;
+  if (!cycles) return null;
+  const first = cycles - strata.length;
+  const layers = strata.map((layer, i) => ({ ...layer, n: first + i + 1 })).reverse();
+  const shown = all ? layers : layers.slice(0, LAYERS_SHOWN);
+  const below = all ? first : cycles - shown.length;
+  return (
+    <section>
+      <h3>Under your feet</h3>
+      <ol className="strata" reversed>
+        {shown.map(({ n, era, time, earned, best }) => (
+          <li key={n} style={{ '--chapter': CHAPTERS[era].color }}>
+            {best && <Icon id={best} />}
+            <strong>{PEOPLES[best] ?? 'Nobody Knows'}</strong>
+            <span>Cycle {n} · {ERA_NAMES[era]} · {formatTime(time)} · {formatAmount(earned)} salvage</span>
+          </li>
+        ))}
+        {below > 0 && all && <li className="deep"><span>{below} more below, pressed too thin to read.</span></li>}
+        <li className="deep"><span>{below > 0 && !all ? `${below} more below that.` : 'And under that, more. Nobody has counted.'}</span></li>
+      </ol>
+      {layers.length > LAYERS_SHOWN && <button type="button" onClick={() => setAll(v => !v)}>{all ? 'Fill it in again' : 'Dig deeper'}</button>}
+    </section>
+  );
+}
+
 export function Stats({ state }) {
   const parts = Object.entries(getMultiplierParts(state)).filter(([, value]) => value > 1.0001);
   return (
@@ -80,6 +111,7 @@ export function Stats({ state }) {
         ['Improvements', `${Object.keys(state.upgrades).length} of ${UPGRADES.length}`],
       ]} />
       <Pace state={state} />
+      <Strata state={state} />
       <Production state={state} />
       {parts.length > 0 && (
         <section>

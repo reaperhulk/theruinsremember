@@ -84,6 +84,11 @@ export function parseSave(text) {
       eraTimes: eraTimes(saved.last.eraTimes), earned, time, ...(passed === true && { passed }),
     };
   }
+  // No more layers than cycles turned.
+  if (state.cycles && Array.isArray(saved.strata)) {
+    state.strata = saved.strata.filter(layer => isObject(layer) && ERA_NAMES[layer.era] && amount(layer.time) && amount(layer.earned)).slice(-state.cycles)
+      .map(({ era, time, earned, best }) => ({ era, time, earned, best: BUILDING_BY_ID[best] ? best : null }));
+  }
   state.message = MESSAGES[saved.message] ? saved.message : null;
   state.log = Array.isArray(saved.log) ? saved.log.filter(isObject).slice(-40) : [];
   return state;

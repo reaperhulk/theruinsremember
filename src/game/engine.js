@@ -55,6 +55,8 @@ export function createState(now = Date.now()) {
     // When this cycle reached each era, and what the last one left behind.
     eraTimes: {},
     last: null,
+    // One layer for each civilization already in the ground, oldest first.
+    strata: [],
     // The message left for the next civilization, chosen at the ending.
     message: null,
     runTime: 0,
@@ -62,6 +64,18 @@ export function createState(now = Date.now()) {
     log: [],
     lastSaved: now,
   };
+}
+
+const STRATA_KEPT = 100;
+
+// The building that made the most, which is what a civilization is known for.
+export function getBestBuilding(state) {
+  let best = null, most = 0;
+  for (const { id } of BUILDINGS) {
+    const made = count(state, id) * getBuildingUnitSps(state, id);
+    if (made > most) { best = id; most = made; }
+  }
+  return best;
 }
 
 // A fresh cycle keeps everything the ruins remember and nothing else.
@@ -97,6 +111,7 @@ function startCycle(state, vow = null, plans = null) {
     vows: state.vows,
     cycles: state.cycles,
     last: { buildings: state.buildings, eraTimes: state.eraTimes, earned: state.runEarned, time: state.runTime },
+    strata: [...state.strata, { era: state.era, time: state.runTime, earned: state.runEarned, best: getBestBuilding(state) }].slice(-STRATA_KEPT),
     message: state.message,
     totalTime: state.totalTime,
     log: state.log,

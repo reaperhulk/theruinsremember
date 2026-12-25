@@ -172,6 +172,14 @@ describe('the long memory', () => {
   });
 });
 
+describe('the layers underneath', () => {
+  it('keep one for each civilization, known for what it built best', () => {
+    const first = turnCycle({ ...rich(createState(0), 1e13), era: 5, runTime: 900, buildings: { camp: 30, foundry: 12 } });
+    expect(first.strata).toEqual([{ era: 5, time: 900, earned: 1e13, best: 'foundry' }]);
+    expect(turnCycle({ ...rich(first, 1e15), buildings: {} }).strata.map(layer => layer.best)).toEqual(['foundry', null]);
+  });
+});
+
 describe('plans for the next civilization', () => {
   const ready = { ...rich(createState(0), 1e13), cycles: 1, buildings: { camp: 30, foundry: 4 } };
   it('halve the price of one building for a single cycle, from the second turn on', () => {
