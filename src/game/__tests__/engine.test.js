@@ -6,6 +6,7 @@ import {
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
   createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, strikeSeam,
 } from '../engine.js';
+import { VOICES } from '../lore.js';
 import { RELICS, RELIC_DIG_BONUS, SHELF_BONUS } from '../relics.js';
 
 const rng = (...values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -169,6 +170,15 @@ describe('the long memory', () => {
     expect(getGlobalMultiplier(state)).toBeCloseTo(before * 1.21);
     expect(buyDepth(state)).toBe(state);
     expect(buyDepth({ ...createState(0), memories: 1e6 }).depth).toBe(0);
+  });
+});
+
+describe('the people around the ring', () => {
+  it('have something to say in every era, short enough for a phone', () => {
+    for (let era = 1; era <= 9; era++) {
+      expect(VOICES[era]).toHaveLength(6);
+      for (const line of VOICES[era]) expect(line.length).toBeLessThanOrEqual(104);
+    }
   });
 });
 

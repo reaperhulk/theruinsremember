@@ -232,7 +232,13 @@ export function Journal({ state, here, onVisit, onSit, tab, onTab, onTurn, onBuy
   const pending = getPendingMemories(state);
   return (
     <section className="journal" aria-label="Journal">
-      <div className="tabs" role="tablist">
+      <div className="tabs" role="tablist" onKeyDown={event => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+        if (!step) return;
+        const at = (TABS.findIndex(([id]) => id === tab) + step + TABS.length) % TABS.length;
+        onTab(TABS[at][0]);
+        event.currentTarget.children[at].focus();
+      }}>
         {TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => onTab(id)}>
             {id === 'options' ? <><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.6 1h2.8l.5 2.4 1.7.7 2-1.3 2 2-1.300 2 .7 1.700L19.400 9v2.800l-2.400.5-.7 1.700 1.300 2-2 2-2-1.300-1.700.7-.5 2.400H8.600l-.5-2.400-1.700-.7-2 1.300-2-2 1.300-2-.7-1.700L.6 11.800V9L3 8.500l.7-1.700-1.300-2 2-2 2 1.300 1.700-.7zM10 7a3.400 3.400 0 100 6.800A3.400 3.400 0 0010 7z" fillRule="evenodd" /></svg><span className="sr-only">{label}</span></> : label}{id === 'cycle' && pending > 0 ? <span className="badge">{formatAmount(pending)}</span> : null}

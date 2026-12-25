@@ -4,7 +4,7 @@
 // the most the scene has room for.
 import { BUILDINGS } from '../../game/data.js';
 import { H, W } from './kit.js';
-import { crewSize, drawCrew, visitorAt } from './crew.js';
+import { crewAt, crewSize, drawCrew, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
 import { drawMidwinter, isMidwinter } from './midwinter.js';
@@ -97,6 +97,7 @@ export function createSceneRenderer() {
 // Where the passer-by or the visitor appears in a view of this size, and how near counts.
 export const sightInView = (width, height, t, era, calm) => inView(width, height, sightAt(t, era, calm));
 export const visitorInView = (width, height, t, cameAt, calm) => inView(width, height, visitorAt(t, cameAt, calm));
+export const crewInView = (width, height, t, counts, calm) => crewAt(t, counts, calm).map(someone => inView(width, height, someone));
 
 // Nothing asks for a steadier hand than this, in CSS pixels.
 const FINGER = 22;

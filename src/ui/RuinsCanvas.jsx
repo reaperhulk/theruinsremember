@@ -5,7 +5,7 @@ import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDi
 import { CHAPTERS } from '../game/lore.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
-import { createSceneRenderer, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
+import { createSceneRenderer, crewInView, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
 import { Icon } from './icons.jsx';
 import { formatAmount, formatNumber } from './format.js';
 
@@ -18,7 +18,7 @@ const SEAM_REACH = 30;
 // Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
 const FALL = { 4: 0.22, 5: 0.45, 6: 0.6, 9: 0.06 };
 
-export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, onVoice, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -30,6 +30,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   const buffsRef = useRef([]);
   // What the crew around the ring can see happening.
   const doingRef = useRef({ digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false, cameAt: -Infinity });
+  const pointedRef = useRef(null);
   const heardRef = useRef(null);
   const visitorRef = useRef(state.visitor);
   const [floaters, setFloaters] = useState([]);
@@ -136,7 +137,13 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     // The visitor speaks once each time she comes.
     const visitor = sceneRef.current.visited && visitorInView(width, height, t, doingRef.current.cameAt, calmRef.current);
     if (visitor && visitor.id !== heardRef.current && seen(visitor)) { heardRef.current = visitor.id; onVisitor(); }
-  }, [state.sights, era, onSight, onVisitor]);
+    // So does anyone else, each time they are pointed at.
+    if (x == null) return;
+    const near = place => Math.hypot(x - place.x, y - place.y);
+    const [someone] = crewInView(width, height, t, sceneRef.current, calmRef.current).filter(seen).sort((a, b) => near(a) - near(b));
+    if (someone && someone.i !== pointedRef.current) onVoice(someone.era, someone.i);
+    pointedRef.current = someone?.i ?? null;
+  }, [state.sights, era, onSight, onVisitor, onVoice]);
   useEffect(() => { lookRef.current = look; }, [lookRef, look]);
 
   const dig = useCallback((clientX, clientY, aimed = false) => {

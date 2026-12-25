@@ -153,6 +153,14 @@ function drawVisitor(ctx, t, doing, calm) {
   ctx.globalAlpha = 1;
 }
 
+// Who each of them is at this moment: at the end they keep changing.
+const ageOf = (era, i, clock) => (era === 10 ? 1 + (i * 2 + Math.floor((clock + i * 11) / GHOST_TIME)) % 9 : era);
+
+// Everyone who can be pointed at, in scene units.
+export function crewAt(t, { era, crew }, calm) {
+  return SPOTS.slice(0, crew).map(([x, y, size], i) => ({ i, era: ageOf(era, i, calm ? 0 : t), x, y: y - 7 * size, reach: 8 }));
+}
+
 // doing: { digs, hitAt, freedAt, glimmer, cameAt }
 export function drawCrew(ctx, t, { era, crew, visited }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm);
@@ -169,9 +177,9 @@ export function drawCrew(ctx, t, { era, crew, visited }, doing, calm) {
     if (era === 10) {
       // At the end they come back from every age, not quite all here, each
       // fading out now and then to return as someone else.
-      const turn = clock + i * 11, left = turn % GHOST_TIME;
+      const left = (clock + i * 11) % GHOST_TIME;
       ctx.globalAlpha = (calm ? 0.7 : 0.62 + 0.14 * Math.sin(t * 0.9 + i * 1.3)) * (calm ? 1 : Math.min(1, left / 1.5, (GHOST_TIME - left) / 1.5));
-      person(ctx, DRESS[1 + (i * 2 + Math.floor(turn / GHOST_TIME)) % 9], i, x, y, size, clock, pose);
+      person(ctx, DRESS[ageOf(era, i, clock)], i, x, y, size, clock, pose);
       glow(ctx, x, y - 7, 11, '#fff0d0', 0.22);
       ctx.globalAlpha = 1;
     } else person(ctx, DRESS[era], i, x, y, size, clock, pose);

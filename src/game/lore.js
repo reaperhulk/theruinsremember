@@ -110,6 +110,83 @@ export const SIGHTS = {
   10: { name: 'The falling ship', text: 'In another sky, somebody is about to count the survivors twice.' },
 };
 
+// What the people around the ring say when they are pointed at, in the order
+// they join. At the end, the ones who come back say what they said before.
+export const VOICES = {
+  1: [
+    'Ines: “I was the ship’s botanist. The moss here is the only thing that looks surprised to see us.”',
+    'Tomas: “I dig on this side. I don’t know why. My shovel does.”',
+    'Bo: “If you find a left boot, it’s mine. If you find a right boot, that’s mine as well, somehow.”',
+    'Wen: “I counted us twice. Don’t tell anyone that I counted a third time.”',
+    'Old Marek: “It has been the same soup since we landed. I haven’t added anything.”',
+    'Pia: “I’m seven and three quarters. I know where the next one is. Nobody’s asked.”',
+  ],
+  2: [
+    'Hanna: “The boiler sings a little flat in the mornings. By noon it has learned the tune.”',
+    'Osk: “I’ve hit this stone with a hammer for a year. Yesterday it leaned in.”',
+    'Dru: “The whistle goes at six. I’m always up a minute before it. So is everyone.”',
+    'Foreman Achterberg: “No talking on shift. That includes the floor.”',
+    'Lili: “They gave me my grandmother’s locker. She never worked here. Her coat was in it.”',
+    'Sef: “Safety first, digging second. Wondering about it, on your own time.”',
+  ],
+  3: [
+    'Noor: “I renamed one variable and the lights came on in the tunnel.”',
+    'Kit: “My work from tomorrow has very good notes. I’m trying to deserve them.”',
+    'Ansel: “I asked the model what’s under here. It said, ‘You first.’”',
+    'Yun: “The sensor says there is nothing below. It says it very quickly.”',
+    'Ravi: “I back everything up twice. There are always three copies.”',
+    'Mina: “I’ve muted the array. It still knows when I’m on a call.”',
+  ],
+  4: [
+    'Sol: “Out here you can hear your own heart. I hear two. The doctor says one is mine.”',
+    'Juno: “I dropped a wrench on Monday. It came round again this morning and I caught it.”',
+    'Petrov: “Home is that bright one. No, the other bright one.”',
+    'Amara: “Dust keeps a footprint for a million years. So whose is this? It’s warm.”',
+    'Ike: “I was told there would be less digging in space.”',
+    'Vale: “Every suit has a name on the collar. Mine had mine before I joined.”',
+  ],
+  5: [
+    'Rosa: “My daughter drew the house before we built it. She drew the neighbours, too.”',
+    'Eitan: “The dust gets into the bread, so the bread is red. It’s very good bread.”',
+    'Suvi: “I’m from here. People wait for the rest of that sentence. That’s all of it.”',
+    'Obi: “We put up the door first. A house gathered round it, more or less.”',
+    'Carys: “You get used to two moons. You don’t get used to them both looking.”',
+    'Linus: “The seeds were labelled in my mother’s hand. She couldn’t grow a weed.”',
+  ],
+  6: [
+    'Thessaly: “I’ve been to nine stars. They all had this ring. Eight had this conversation.”',
+    'Corin: “They say you go out there to meet yourself. I did. We didn’t have much to say.”',
+    'Dace: “We don’t say ‘lost’ out here. We say ‘early’.”',
+    'Ilse: “The beacons blink a lullaby. My crew gets very calm around beacon six.”',
+    'Wren: “I sent a postcard home and got there before it did. I waited up for it.”',
+    'Abbas: “A road is only a ruin that people still use.”',
+  ],
+  7: [
+    'Halima: “I polish one mirror. There are nine billion. You’d still know if I stopped.”',
+    'Edo: “My shadow goes home before I do. I’m told that it’s better company.”',
+    'Sunniva: “We have all the light there is. My kids still want the lamp on.”',
+    'Bram: “I found a sun hat in the ruins. It’s my size. It has my name in it.”',
+    'Tove: “The star hums in the evenings. We leave a chair out for it.”',
+    'Rafi: “It’s always noon at work. That makes lunch very hard to plan.”',
+  ],
+  8: [
+    'The delegate from Osh: “Among my people, digging is a form of apology. Please, carry on.”',
+    'The delegate from Low Harbor: “I abstained. It was the boldest thing anyone did all year.”',
+    'Third Speaker Ummu: “I have eleven words for ruin. You are standing on the polite one.”',
+    'Interpreter Vey: “Both sides are saying the same thing. I’m paid by the hour.”',
+    'Clerk Pell: “The minutes of this meeting were here when we arrived.”',
+    'The delegate from Nowhere: “We sent our regrets, and they were elected.”',
+  ],
+  9: [
+    'The ninth weaver: “I have pulled this thread before. That is how I know your name.”',
+    'The listener: “Be quiet a moment. There. That was you, starting over.”',
+    'The doorkeeper: “I look after the way to the next one. It sticks. You have to lift it a little.”',
+    'The cantor: “We used to sing to keep the dark back. Then it learned the harmony.”',
+    'The mathematician: “It doesn’t repeat, it rhymes. I could prove it, but I’d have to start again.”',
+    'The apprentice: “They say nobody has seen the far bank. I have. We’re on it.”',
+  ],
+};
+
 export const DISCOVERIES = {
   1: [
     'The comms array picks up a repeating signal from deep underground. It matches no known encoding.',

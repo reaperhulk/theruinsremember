@@ -4,7 +4,7 @@ import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, SIGHTS, pickDiscovery } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, SIGHTS, VOICES, pickDiscovery } from '../game/lore.js';
 import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -32,7 +32,10 @@ const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 4500 
 const TICKER_SHORT = 104;
 // How many lines pass before one can come back.
 const TICKER_MEMORY = 14;
-function Ticker({ era, cycles, message, last }) {
+// Stands in for the last thing announced when a save has just been imported.
+const IMPORTED = {};
+
+function Ticker({ era, cycles, message, last, voice }) {
   const [line, setLine] = useState(() => DISCOVERIES[1][0]);
   const recent = useRef([DISCOVERIES[1][0]]);
   useEffect(() => {
@@ -46,11 +49,12 @@ function Ticker({ era, cycles, message, last }) {
       recent.current = [...recent.current.slice(-(TICKER_MEMORY - 1)), next];
       setLine(next);
     };
-    // A new game opens on the first line.
-    if (era > 1 || cycles) pick();
+    // A new game opens on the first line. Whoever is pointed at goes first.
+    if (voice) setLine(voice.text);
+    else if (era > 1 || cycles) pick();
     const timer = setInterval(pick, 20000);
     return () => clearInterval(timer);
-  }, [era, cycles, message, last]);
+  }, [era, cycles, message, last, voice]);
   return <p className="ticker" aria-live="off">{line}</p>;
 }
 
@@ -154,6 +158,8 @@ export function App() {
   // Announce whatever the engine logged since the last render.
   useEffect(() => {
     const log = state.log;
+    // Someone else's past, just imported, is not news.
+    if (seenLog.current === IMPORTED) { seenLog.current = log.at(-1) ?? null; return; }
     const start = seenLog.current ? log.lastIndexOf(seenLog.current) + 1 : 0;
     const fresh = log.slice(start);
     seenLog.current = log[log.length - 1] || null;
@@ -293,6 +299,9 @@ export function App() {
           : `“I would start with ${name}. It ${advice.payback < 5 ? 'will have paid for itself before I finish saying so' : `earns its keep in ${formatTime(Math.ceil(advice.payback))}`}.”`, { icon: 'chronicle', era: here });
     playTrail(here, 1);
   }, [toast, here]);
+  const [voice, setVoice] = useState(null);
+  const onVoice = useCallback((age, i) => setVoice({ era: here, text: VOICES[age][i] }), [here]);
+  const onImport = text => { game.importText(text); seenLog.current = IMPORTED; };
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
   const setBuyMode = useCallback(buyMode => changeSettings({ buyMode }), [changeSettings]);
@@ -333,14 +342,14 @@ export function App() {
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
             {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>
           {sitting && <button type="button" className="get-up" onClick={() => setSitting(false)}>Back to work</button>}
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
-          <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} />
+          <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} voice={voice?.era === here ? voice : null} />
           <Settlement buildings={state.buildings} />
         </section>
         <nav className="mobile-nav" aria-label="Sections">
@@ -351,7 +360,7 @@ export function App() {
         <Store state={state} mode={settings.buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
         <Journal state={state} here={here} onVisit={era => setVisit({ era, from: state.era, cycle: state.cycles })} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
-          onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}
+          onExport={() => exportSave(state)} onImport={onImport} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />
         <Toasts toasts={toasts} onDismiss={id => setToasts(list => list.filter(t => t.id !== id))} />
       </main>
