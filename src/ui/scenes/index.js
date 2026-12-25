@@ -120,8 +120,10 @@ export function createSceneRenderer() {
     // What lies on the ground goes under people's feet.
     if (counts.vow && !VEILS.has(counts.vow)) vowed();
     drawFestival?.(ctx, t, counts.era, calm);
-    drawAnimal(ctx, 'cat', t, counts, doing, calm);
+    // In the ring it lies under people's feet, and in a box before them.
+    if (!counts.scarves) drawAnimal(ctx, 'cat', t, counts, doing, calm);
     drawCrew(ctx, t, counts, doing, calm);
+    if (counts.scarves) drawAnimal(ctx, 'cat', t, counts, doing, calm);
     if (counts.parcel) drawParcel(ctx, t, calm);
     if (counts.shown) drawShown(ctx, t, counts.shown, calm);
     drawAnimal(ctx, 'dog', t, counts, doing, calm);

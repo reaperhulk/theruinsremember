@@ -1,5 +1,6 @@
 // The dog and the cat. The dog turns up with the first people and does its
 // rounds in front of the ring, which it will not cross. The cat sleeps in it.
+import { BOX, drawBox } from './midwinter.js';
 import { DAIS, disc, glow, line, mix, poly } from './kit.js';
 
 const TAU = Math.PI * 2;
@@ -11,6 +12,8 @@ const LEGS = ROUNDS.map(([x, y, rest, lies], i) => {
   return { fromX, fromY, x, y, lies, walk: Math.hypot(x - fromX, y - fromY) / TROT, rest };
 });
 const ROUND = LEGS.reduce((sum, leg) => sum + leg.walk + leg.rest, 0);
+// Once the midwinter parcel is open, there is a box.
+const catAt = boxed => (boxed ? BOX : CAT);
 const CAT = { x: DAIS.x - 16, y: DAIS.y + 11 };
 // How long either of them goes on about having been petted.
 const PLEASED = 2.4;
@@ -50,10 +53,10 @@ function dogNow(t) {
 }
 
 // Whoever is here to be petted, in scene units.
-export function animalsAt(t, { animals }, calm) {
+export function animalsAt(t, { animals, scarves }, calm) {
   if (!animals) return [];
   const dog = dogNow(calm ? 0 : t);
-  return [{ who: 'dog', x: dog.x, y: dog.y - 4, reach: 7.5, find: calm ? null : findNow(t) }, { who: 'cat', x: CAT.x, y: CAT.y - 2, reach: 7 }];
+  return [{ who: 'dog', x: dog.x, y: dog.y - 4, reach: 7.5, find: calm ? null : findNow(t) }, { who: 'cat', x: catAt(scarves).x, y: catAt(scarves).y - 2, reach: 7, find: scarves ? 'box' : null }];
 }
 
 // A bowl of glass, where there is nothing to breathe.
@@ -141,13 +144,15 @@ function drawDog(ctx, t, { coat, airless, scarf, pleased, sinceDig, sinceTune })
   if (happy) heart(ctx, x + facing * 3 + Math.sin(pleased * 3), y - 13 - pleased * 4, 1.5, Math.min(1, pleased * 5, (PLEASED - pleased) * 2));
 }
 
-function drawCat(ctx, t, { coat, airless, pleased, glimmer }) {
+function drawCat(ctx, t, { coat, airless, pleased, glimmer, scarf }) {
+  const at = catAt(scarf);
   const [fur, pale] = CATS[coat % CATS.length];
   const petted = pleased >= 0 && pleased < PLEASED;
   // It would not get up for much, but it will watch a light.
   const awake = petted || glimmer;
   const breath = Math.sin(t * 1.1) * 0.16;
-  ctx.save(); ctx.translate(CAT.x, CAT.y); ctx.lineCap = 'round';
+  if (scarf) drawBox(ctx, false);
+  ctx.save(); ctx.translate(at.x, at.y); ctx.lineCap = 'round';
   ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 0.3, 4.6, 1, 0, 0, TAU); ctx.fill();
   // A loaf, and a tail around it that has thoughts of its own.
   ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(0, -1.8, 4, 2 + breath, 0, 0, TAU); ctx.fill();
@@ -162,7 +167,8 @@ function drawCat(ctx, t, { coat, airless, pleased, glimmer }) {
   if (awake) disc(ctx, -2.5, y, 0.42, '#d7f08a'); else line(ctx, [[-2.8, y + 0.1], [-2.2, y]], '#1c1518', 0.35);
   if (airless) bowl(ctx, -3.1, y - 0.2, 3.1);
   ctx.restore();
-  if (petted && pleased > 0.7) heart(ctx, CAT.x - 2, CAT.y - 9 - pleased * 1.5, 0.95, Math.min(1, (pleased - 0.7) * 3, (PLEASED - pleased) * 2));
+  if (scarf) drawBox(ctx, true);
+  if (petted && pleased > 0.7) heart(ctx, at.x - 2, at.y - 9 - pleased * 1.5, 0.95, Math.min(1, (pleased - 0.7) * 3, (PLEASED - pleased) * 2));
 }
 
 const isAirless = era => era === 4 || era === 5;
@@ -171,6 +177,6 @@ const isAirless = era => era === 4 || era === 5;
 export function drawAnimal(ctx, who, t, { era, animals, coat, scarves }, doing, calm) {
   if (!animals) return;
   const how = { coat, airless: isAirless(era), scarf: scarves, glimmer: doing.glimmer, sinceDig: calm ? Infinity : t - doing.hitAt, sinceTune: calm ? Infinity : t - (doing.tuned ?? -Infinity), pleased: !calm && doing.petted?.who === who ? t - doing.petted.at : -1 };
-  if (era === 10) glow(ctx, who === 'cat' ? CAT.x : dogNow(calm ? 0 : t).x, who === 'cat' ? CAT.y : dogNow(calm ? 0 : t).y - 3, 9, '#fff0d0', 0.2);
+  if (era === 10) glow(ctx, who === 'cat' ? catAt(scarves).x : dogNow(calm ? 0 : t).x, who === 'cat' ? catAt(scarves).y : dogNow(calm ? 0 : t).y - 3, 9, '#fff0d0', 0.2);
   (who === 'cat' ? drawCat : drawDog)(ctx, calm ? 0 : t, how);
 }

@@ -446,11 +446,12 @@ const PET_LINES = {
     ['It is the same cat. Nobody has the nerve to mention it.', 'The cat saw the last ones out as well. It didn’t get up for that either.', 'The cat kept your place warm. That is what it will say, if anybody asks.'],
   ],
 };
-// And when the dog has something with it.
+// And when the dog has something with it, or the cat has moved into something.
 const FIND_LINES = {
   stick: ['The dog has a stick. It would like you to throw it, and it would like to keep it.', 'It is a very good stick. The dog went a long way for it.'],
   bone: ['The dog has a bone. The survey would like it back.', 'The dog has found a bone that is older than dogs. It isn’t sharing.'],
   boot: ['The dog has a boot. Somebody in camp is walking in circles.', 'It is one of yours. You are wearing both of yours.'],
+  box: ['The scarves were for everyone. The box was for the cat.', 'The cat fits the box exactly, and wants it known that this was planned.', 'There were other boxes. There have been other cats. The cat doesn’t discuss it.'],
   spoon: ['The dog has the cook’s good spoon. You have not seen the dog.', 'The dog puts down a spoon and looks at you. It is nearly supper.'],
 };
 // And when a tune is played with the dog in earshot.
@@ -462,7 +463,8 @@ export const HOWL_LINES = [
 ];
 
 export function pickPetLine(who, cycles = 0, find = null, rng = Math.random) {
-  if (find && rng() < 0.7) return FIND_LINES[find][Math.floor(rng() * 2)];
+  const found = FIND_LINES[find];
+  if (found && (who === 'cat' || rng() < 0.7)) return found[Math.floor(rng() * found.length)];
   const [first, later] = PET_LINES[who];
   const lines = cycles && rng() < 0.5 ? later : first;
   return lines[Math.floor(rng() * lines.length)];

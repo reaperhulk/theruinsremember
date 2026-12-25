@@ -53,6 +53,22 @@ const SNOWY = { 1: 70, 2: 50, 10: 60 };
 const PARCEL = { x: 113, y: 174 };
 export const parcelAt = () => ({ x: PARCEL.x, y: PARCEL.y - 4, reach: 8 });
 
+// What is left of it once opened, in front of and behind whoever has moved in.
+export const BOX = { x: PARCEL.x, y: PARCEL.y - 2.2 };
+export function drawBox(ctx, front) {
+  const { x, y } = PARCEL;
+  if (!front) {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x - 1, y + 0.3, 9, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6e2a2a'; ctx.fillRect(x - 5.4, y - 5.6, 10.8, 5);
+    // The lid, where it was dropped.
+    ctx.save(); ctx.translate(x - 8.4, y - 0.6); ctx.rotate(-1.15); ctx.fillStyle = '#c4574a'; ctx.fillRect(-1, -1, 10.6, 1.9); ctx.fillStyle = '#f0d9a0'; ctx.fillRect(3.6, -1, 1.6, 1.9); ctx.restore();
+    return;
+  }
+  ctx.fillStyle = '#a8433c'; ctx.fillRect(x - 5.4, y - 4.2, 10.8, 4.2);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x + 1.8, y - 4.2, 3.6, 4.2);
+  ctx.fillStyle = '#f0d9a0'; ctx.fillRect(x - 0.8, y - 4.2, 1.6, 4.2);
+}
+
 export function drawParcel(ctx, t, calm) {
   const { x, y } = PARCEL;
   const hop = calm ? 0 : Math.max(0, Math.sin(t * 1.4) - 0.93) * 14;
