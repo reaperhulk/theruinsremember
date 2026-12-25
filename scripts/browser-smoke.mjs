@@ -324,6 +324,8 @@ async function comforts() {
   await page.waitForSelector('.crossroads .message-choices button');
   await page.$eval('.crossroads .message-choices button', el => el.click());
   check((await s.state()).roads[2] === 0, 'comforts: the road was not taken');
+  await page.waitForFunction(() => /old machine|stay awake/.test(document.querySelector('.crossroads')?.textContent), { timeout: 5000 }).catch(() => check(false, 'comforts: the next question did not follow'));
+  await page.keyboard.press('Escape');
   check(await page.$('.signpost'), 'comforts: the next question is missing');
 
   await (await page.$$('[role=tab]'))[1].click();

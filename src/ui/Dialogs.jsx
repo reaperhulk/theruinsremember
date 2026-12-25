@@ -21,7 +21,7 @@ export function StoryModal({ id, children, onClose, action, secondary }) {
 }
 
 // A question the era asks, and its two answers.
-export function Crossroads({ era, cycles, last, walked, onTake, onClose }) {
+export function Crossroads({ era, more, cycles, last, walked, onTake, onClose }) {
   const { question, answers } = getQuestion(era, cycles);
   return (
     <Modal art={<StoryArt id="roads" />} title="A crossroads" className="crossroads" action="Not yet" onClose={onClose}>
@@ -35,7 +35,7 @@ export function Crossroads({ era, cycles, last, walked, onTake, onClose }) {
           </button>
         ))}
       </div>
-      <p className="muted">Whichever you leave is closed until the cycle turns.</p>
+      <p className="muted">Whichever you leave is closed until the cycle turns.{more > 0 && ` There ${more === 1 ? 'is another crossroads' : `are ${more} more crossroads`} after this one.`}</p>
     </Modal>
   );
 }

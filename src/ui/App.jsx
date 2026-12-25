@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, leaveMessage, noticeSight, openParcel, petAnimal, takeRoad, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, getWaitingRoads, leaveMessage, noticeSight, openParcel, petAnimal, takeRoad, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, getSight, pickDiscovery, pickPetLine, pickVoice } from '../game/lore.js';
@@ -162,7 +162,7 @@ export function App() {
   const here = visit?.from === state.era && visit.cycle === state.cycles ? visit.era : state.era;
   // At a crossroads, once the player has walked up to the signpost.
   const [deciding, setDeciding] = useState(false);
-  const crossroads = getCrossroads(state);
+  const waiting = getWaitingRoads(state), crossroads = waiting[0] ?? null;
   const [endingDeferred, setEndingDeferred] = useState(false);
   const seenLog = useRef(state.log.length ? state.log[state.log.length - 1] : null);
   const musicStatus = useSyncExternalStore(subscribeMusic, getMusicStatus);
@@ -329,7 +329,11 @@ export function App() {
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
   const onSight = useCallback(id => update(s => noticeSight(s, id)), [update]);
   const onParcel = useCallback(() => update(s => openParcel(s, midwinterOf())), [update]);
-  const onTakeRoad = useCallback((era, which) => { update(s => takeRoad(s, era, which)); playImprove(here); setDeciding(false); }, [update, here]);
+  const onTakeRoad = useCallback((era, which) => {
+    // Later cycles come to several at once, and answer them one after the other.
+    update(s => { const next = takeRoad(s, era, which); setDeciding(getCrossroads(next) !== null); return next; });
+    playImprove(here);
+  }, [update, here]);
   // Point at the visitor and she says what she would do in your place.
   const present = useRef(state);
   useEffect(() => { present.current = state; });
@@ -465,7 +469,7 @@ export function App() {
           {game.away.eraAfter > game.away.eraBefore && <p>Your civilization reached a new era: {ERA_NAMES[game.away.eraAfter]}.</p>}
         </Modal>
       )}
-      {deciding && crossroads && !story && !game.welcome && !game.away && <Crossroads key={crossroads} era={crossroads} cycles={state.cycles} last={state.last?.roads?.[crossroads]} walked={state.walked} onTake={onTakeRoad} onClose={() => setDeciding(false)} />}
+      {deciding && crossroads && !story && !game.welcome && !game.away && <Crossroads key={crossroads} era={crossroads} more={waiting.length - 1} cycles={state.cycles} last={state.last?.roads?.[crossroads]} walked={state.walked} onTake={onTakeRoad} onClose={() => setDeciding(false)} />}
       {story === 'firstCycle' && !game.welcome && (
         <StoryModal id="firstCycle" onClose={() => setStory(null)}>
           <p className="muted">Spend your memories in The Cycle tab of the journal.</p>

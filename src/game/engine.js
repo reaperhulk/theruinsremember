@@ -458,12 +458,13 @@ export function getBuyAmount(state, buildingId, mode) {
 
 // --- Crossroads ------------------------------------------------------------
 
-// The oldest question still waiting for an answer, by its era, or null.
-export function getCrossroads(state) {
-  if (!state.cycles) return null;
-  for (let era = 2; era <= state.era; era++) if (CROSSROADS[era] && state.roads[era] === undefined) return era;
-  return null;
+// The questions still waiting for an answer, by their eras, oldest first.
+export function getWaitingRoads(state) {
+  return state.cycles ? Object.keys(CROSSROADS).map(Number).filter(era => era <= state.era && state.roads[era] === undefined) : [];
 }
+
+// The oldest of them, or null.
+export const getCrossroads = state => getWaitingRoads(state)[0] ?? null;
 
 export function takeRoad(state, era, which) {
   if (!state.cycles || !CROSSROADS[era] || !getQuestion(era, state.cycles).answers.includes(which) || era > state.era || state.roads[era] !== undefined) return state;
