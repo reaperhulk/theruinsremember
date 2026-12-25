@@ -41,8 +41,8 @@ async function session(name, viewport, setup, setupArg) {
   return { page, errors, state, shot, overflow, close: () => context.close() };
 }
 
-async function play(name, viewport) {
-  const s = await session(name, viewport);
+async function play(name, viewport, setup) {
+  const s = await session(name, viewport, setup);
   const { page } = s;
   // Below 1100px the store and journal share a column behind section buttons.
   const mobile = viewport.width <= 1100;
@@ -363,10 +363,17 @@ async function unsaved() {
 
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
+// Fonts differ from one machine to the next, so the narrowest layout is tried
+// with a wide one: letters set a little apart come to the same.
+const wideFont = () => document.addEventListener('DOMContentLoaded', () => {
+  const style = document.createElement('style');
+  style.textContent = '* { letter-spacing: 0.04em !important; }';
+  document.head.append(style);
+});
 const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
-  () => play('phone', { width: 375, height: 812, ...phone }),
+  () => play('phone', { width: 375, height: 812, ...phone }, wideFont),
   story, legacy, sideways, people, comforts, unsaved,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };

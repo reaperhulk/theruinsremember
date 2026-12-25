@@ -1,7 +1,8 @@
 // The people of the dig. A few of them stand around the ring in every era,
 // dressed for it, more as the settlement grows. They swing when the player
-// digs, look up at a glimmer, and throw their arms up when a relic comes free.
+// digs, look up at a glimmer or at whatever passes, and throw their arms up when a relic comes free.
 import { DAIS, W, disc, glow, line, poly, wrap } from './kit.js';
+import { sightAt } from './sights.js';
 
 // How many buildings it takes for each of them to join.
 const JOINS = [5, 15, 40, 90, 170, 300];
@@ -9,6 +10,8 @@ const JOINS = [5, 15, 40, 90, 170, 300];
 const SPOTS = [[76, 160, 0.92], [205, 161, 0.95], [97, 169, 1.05], [186, 170, 1.08], [58, 168, 1.02], [224, 169, 1.04]];
 const SWING = 0.34;
 const CHEER = 2;
+// How much of a passer-by's crossing everyone watches, before most go back to work.
+const LOOKED_AT = 0.35;
 // How long each of them stays at the end, in seconds.
 const GHOST_TIME = 40;
 
@@ -100,7 +103,7 @@ function tool(ctx, dress, x, y, angle) {
 const SCARVES = ['#d8473c', '#3f9a6b', '#e8b440', '#4f86d0', '#c65a94', '#e07a3a'];
 
 // pose: swing and cheer run from 0 to 1 and back; up is how far they look up.
-function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf, facing = x < DAIS.x ? 1 : -1, stride = 0, load }) {
+function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf, point = 0, facing = x < DAIS.x ? 1 : -1, stride = 0, load }) {
   const lift = cheer * Math.abs(Math.sin(t * 9 + i * 1.7)) * 3 + (stride ? Math.abs(Math.sin(stride)) * 0.5 : 0);
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.beginPath(); ctx.ellipse(x, y + 0.3, 3.8 * size, 1 * size, 0, 0, Math.PI * 2); ctx.fill();
@@ -136,9 +139,11 @@ function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty, scarf, 
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(1.6, -7.6 + breath, 6, 0.6);
     ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(1.6, -9.7 + breath, 6, 0.8);
   }
-  const hand = [reach[0] + (2 - reach[0]) * cheer, reach[1] + (-15 - reach[1]) * cheer];
+  const raised = [reach[0] + (2 - reach[0]) * cheer, reach[1] + (-15 - reach[1]) * cheer];
+  // Whoever points puts nothing down to do it, but holds it out of the way.
+  const hand = [raised[0] + (5.2 - raised[0]) * point, raised[1] + (-13.4 - raised[1]) * point];
   if (cheer > 0.02) line(ctx, [[-0.8, -9], [-0.8 - 1.8 * cheer, -9 - 5.5 * cheer]], cloth, 1.3);
-  if (!empty) tool(ctx, dress, hand[0], hand[1], (staff ? 0.04 : 0.42 + swing * 1.1) * (1 - cheer));
+  if (!empty && point < 0.1) tool(ctx, dress, hand[0], hand[1], (staff ? 0.04 : 0.42 + swing * 1.1) * (1 - cheer));
   line(ctx, [[0.4 + bend * 0.5, -9 + breath], hand], cloth, 1.4);
   ctx.restore();
 }
@@ -201,10 +206,11 @@ export function crewAt(t, { era, crew }, calm) {
 }
 
 // doing: { digs, hitAt, freedAt, glimmer, cameAt, spoke: { i, at } }
-export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves }, doing, calm) {
+export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves, again }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm, whole, scarves);
   if (!calm) drawPorters(ctx, t, { era, crew, scarves });
   const freed = t - doing.freedAt;
+  const sight = calm ? null : sightAt(t, era, again);
   for (let i = crew - 1; i >= 0; i--) {
     const [x, y, size] = SPOTS[i];
     // They take the digs in turn, two at a time.
@@ -216,6 +222,12 @@ export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves }, do
     const greeted = doing.spoke?.i === i ? t - doing.spoke.at : -1;
     const wave = greeted >= 0 && greeted < 1.2 ? Math.min(1, greeted * 6, (1.2 - greeted) * 3) * 0.8 : 0;
     const pose = { swing: cheer || wave ? 0 : swing, cheer: Math.max(cheer, wave), up: doing.glimmer ? 1 : 0, empty: vow === 'bareHands', scarf: scarves };
+    // Something passing turns every head at first, and a few for as long as it
+    // lasts. Somebody always points it out to the rest.
+    if (sight && !swing && !pose.cheer && (sight.p < LOOKED_AT || i % 3 === 0)) {
+      pose.up = 1; pose.facing = sight.x < x ? -1 : 1;
+      if (i === 0) pose.point = Math.max(0, Math.min(1, (sight.p - 0.08) * 20, (0.5 - sight.p) * 20));
+    }
     const clock = calm ? 0 : t;
     if (era === 10) {
       // At the end they come back from every age, not quite all here, each

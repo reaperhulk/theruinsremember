@@ -205,5 +205,5 @@ export function sightAt(t, era, again, calm = false) {
   const sight = passing(t, era, again);
   if (!sight || sight.p < 0.06 || sight.p > 0.94) return null;
   const [x, y, reach] = (sight.later ? STRANGERS[era].path : PATHS[era])(...pose(t, sight.p, calm));
-  return x < 0 || x > W || y < 0 ? null : { x, y, reach, id: getSightId(era, sight.later) };
+  return x < 0 || x > W || y < 0 ? null : { x, y, reach, id: getSightId(era, sight.later), p: sight.p };
 }
