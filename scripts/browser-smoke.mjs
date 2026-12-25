@@ -408,6 +408,16 @@ async function bothHands() {
   const after = await s.state();
   check(Object.keys(before.buildings).length === 1, 'both hands: the click bought nothing');
   check(after.clicks === before.clicks + 3 && JSON.stringify(after.buildings) === JSON.stringify(before.buildings), 'both hands: Space went on buying after a click in the store');
+  // Something is discovered in the middle of quick clicks, and the list moves down.
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, salvage: 1e5, buildings: { scavenger: 5, camp: 2 } })));
+  await page.waitForFunction(() => document.querySelector('[data-id="camp"] .building-owned')?.textContent === '2');
+  const row = await (await page.$('[data-id="camp"]')).boundingBox();
+  await page.mouse.click(row.x + 60, row.y + 20);
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, runEarned: 7000, totalEarned: 7000 })));
+  await page.waitForSelector('[data-id="foundry"]');
+  await page.mouse.click(row.x + 60, row.y + 20);
+  const bought = (await s.state()).buildings;
+  check(bought.camp === 4 && bought.scavenger === 5 && !bought.foundry, `both hands: quick clicks went astray (${JSON.stringify(bought)})`);
   // The ending opens while the player is still digging, and waits to be read.
   await page.evaluate(() => window.__game.setState(state => ({ ...state, buildings: { ...state.buildings, echo: 1 } })));
   for (let i = 0; i < 12; i++) { await page.keyboard.press('Space'); await new Promise(resolve => setTimeout(resolve, 60)); }

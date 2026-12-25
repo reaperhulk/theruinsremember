@@ -131,7 +131,7 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
   const building = BUILDING_BY_ID[id];
   return (
     <li>
-      <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}${together ? ' together' : ''}`}
+      <button type="button" data-id={id} className={`building era-${building.era}${affordable ? ' affordable' : ''}${together ? ' together' : ''}`}
         aria-disabled={!affordable}
         onClick={event => {
           if (affordable) { onBuy(id, amount); return; }
@@ -181,6 +181,9 @@ function BuildingCard({ state, id, unit, share, keyName, spot }) {
     </aside>, document.body);
 }
 
+// The longest pause between quick clicks, in milliseconds.
+const QUICK = 600;
+
 function Buildings({ state, sps, mode, onBuy }) {
   const [pointed, setPointed] = useState(null);
   const point = useCallback((id, row, tapped = false) => {
@@ -196,6 +199,20 @@ function Buildings({ state, sps, mode, onBuy }) {
     if (pointed.spot.tapped) window.addEventListener('pointerdown', hide);
     return () => { window.removeEventListener('scroll', hide, { capture: true }); window.removeEventListener('pointerdown', hide); };
   }, [pointed]);
+  // The list moves down when something is discovered. Quick clicks from a
+  // pointer that hasn't moved still mean the building they began on.
+  const run = useRef({ id: null, at: -Infinity });
+  const steady = event => {
+    if (!event.detail) return;
+    const { id, x, y, at: before } = run.current;
+    const under = event.target.closest('[data-id]')?.dataset.id ?? null;
+    const now = performance.now();
+    const goesOn = id && now - before < QUICK && Math.hypot(event.clientX - x, event.clientY - y) < 5;
+    run.current = { id: goesOn ? id : under, x: event.clientX, y: event.clientY, at: now };
+    if (!goesOn || under === id) return;
+    event.stopPropagation();
+    event.currentTarget.querySelector(`[data-id="${id}"]`)?.click();
+  };
   // Newest first: what's worth buying next should never need scrolling to.
   const revealed = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse();
   const next = BUILDINGS.find(b => !isBuildingRevealed(state, b.id));
@@ -213,7 +230,7 @@ function Buildings({ state, sps, mode, onBuy }) {
     </li>
   );
   return (
-    <ul className="buildings">
+    <ul className="buildings" onClickCapture={steady}>
       {revealed.length > 1 && undiscovered}
       {revealed.map(building => {
         const owned = state.buildings[building.id] || 0;
