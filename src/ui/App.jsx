@@ -4,7 +4,7 @@ import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, SIGHTS, VOICES, pickDiscovery } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, SIGHTS, pickDiscovery, pickVoice } from '../game/lore.js';
 import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -305,7 +305,8 @@ export function App() {
   }, [toast, here]);
   const [voice, setVoice] = useState(null);
   const onVoice = useCallback((age, i) => {
-    const text = VOICES[age][i];
+    const { vow, cycles } = present.current;
+    const text = pickVoice({ era: age, who: i, vow, cycles });
     setVoice({ era: here, text });
     playSpeak(here, i, text.slice(text.indexOf('“') + 1));
   }, [here]);

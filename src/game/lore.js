@@ -187,6 +187,36 @@ export const VOICES = {
   ],
 };
 
+// Some of what they say belongs to nobody in particular: what they make of the
+// vow they are living under, and, once the cycle has turned, of you.
+const VOWED_VOICES = {
+  bareHands: ['My hands know more than my tools did.', 'You notice how heavy a hammer was once you put it down.'],
+  silence: ['I’ve stopped digging. The ruins have got chattier.', 'We just stand here. It’s harder than it looks.'],
+  scarcity: ['Twenty-five of anything is plenty. Ask anyone who has had twenty-six.', 'The rest went home. It’s nice. You can hear the grass.'],
+  darkness: ['My eyes have got used to it. I’d rather not say to what.', 'Hold the lantern lower. It doesn’t like being stared at.'],
+  amnesia: ['I’m sure it was me who said that the first time.', 'Have you seen a fog like this before? You’d tell me, wouldn’t you?'],
+  haste: ['Can’t stop. Tell me next cycle.', 'We’ve done this before, or we’d never be this quick.'],
+  onePath: ['They left the other foundation empty. I keep setting a place for it.', 'One road. You’d be surprised how much you still get lost.'],
+  passingOn: ['We let the old camp go. It was already packed.', 'Everything I built last year is somebody else’s now. Good.'],
+};
+const AGAIN_VOICES = [
+  'Have we met? You dig like someone I know.',
+  'I had a dream about you. You were older, and very pleased with some railings.',
+  'You always stand just there.',
+  'You said that last time. Sorry. I don’t know why I said that.',
+  'I kept your place. I didn’t know it was yours until you walked up.',
+  'It goes quicker, doesn’t it? Once you know where everything is.',
+  'If this is the first time, how come I know how you take your tea?',
+  'My grandmother had a story about you. You were taller.',
+];
+
+// What someone says when pointed at: usually what is on their own mind.
+export function pickVoice({ era, who, vow = null, cycles = 0 }, rng = Math.random) {
+  const own = VOICES[era][who], roll = rng();
+  const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : null;
+  return shared ? `${own.slice(0, own.indexOf(':'))}: “${shared[Math.floor(rng() * shared.length)]}”` : own;
+}
+
 export const DISCOVERIES = {
   1: [
     'The comms array picks up a repeating signal from deep underground. It matches no known encoding.',

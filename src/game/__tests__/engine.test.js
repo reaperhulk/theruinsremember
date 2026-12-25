@@ -7,7 +7,7 @@ import {
   createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, strikeSeam,
 } from '../engine.js';
 import { VOWS } from '../vows.js';
-import { VOICES } from '../lore.js';
+import { VOICES, pickVoice } from '../lore.js';
 import { RELICS, RELIC_DIG_BONUS, SHELF_BONUS } from '../relics.js';
 
 const rng = (...values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -180,6 +180,10 @@ describe('the people around the ring', () => {
       expect(VOICES[era]).toHaveLength(6);
       for (const line of VOICES[era]) expect(line.length).toBeLessThanOrEqual(104);
     }
+    for (const { id } of VOWS) expect(pickVoice({ era: 1, who: 0, vow: id }, () => 0)).toMatch(/^Ines: “.+”$/);
+    expect(pickVoice({ era: 1, who: 0, vow: 'haste' }, () => 0.5)).toBe(VOICES[1][0]);
+    expect(pickVoice({ era: 1, who: 0, cycles: 1 }, () => 0.9)).not.toBe(VOICES[1][0]);
+    expect(pickVoice({ era: 1, who: 0 }, () => 0.9)).toBe(VOICES[1][0]);
   });
 });
 
