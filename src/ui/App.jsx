@@ -458,7 +458,7 @@ export function App() {
           {game.away.eraAfter > game.away.eraBefore && <p>Your civilization reached a new era: {ERA_NAMES[game.away.eraAfter]}.</p>}
         </Modal>
       )}
-      {deciding && crossroads && !story && !game.welcome && !game.away && <Crossroads key={crossroads} era={crossroads} last={state.last?.roads?.[crossroads]} onTake={onTakeRoad} onClose={() => setDeciding(false)} />}
+      {deciding && crossroads && !story && !game.welcome && !game.away && <Crossroads key={crossroads} era={crossroads} cycles={state.cycles} last={state.last?.roads?.[crossroads]} walked={state.walked} onTake={onTakeRoad} onClose={() => setDeciding(false)} />}
       {story === 'firstCycle' && !game.welcome && (
         <StoryModal id="firstCycle" onClose={() => setStory(null)}>
           <p className="muted">Spend your memories in The Cycle tab of the journal.</p>

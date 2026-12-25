@@ -66,6 +66,8 @@ async function play(name, viewport, setup) {
     const radius = Math.min(stage.height * 0.175, stage.width * 0.155);
     return { x: stage.x + stage.width / 2 + 0.3 * radius, y: stage.y + stage.height * 0.635 + 0.3 * radius };
   });
+  // Two frames on, the page knows about the seam, however slow the machine.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await new Promise(resolve => setTimeout(resolve, 100));
   await page.mouse.click(strikeAt.x, strikeAt.y);
   state = await s.state();

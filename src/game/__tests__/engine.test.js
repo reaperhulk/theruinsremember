@@ -5,7 +5,10 @@ import {
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getBuyAmount, getNextTier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
   createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, SIGHT_COUNT, openParcel, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
+  getCacheAmount, getEchoLifetime,
 } from '../engine.js';
+import { parseSave } from '../save.js';
+import { CROSSROADS, getQuestion } from '../roads.js';
 import { VOWS } from '../vows.js';
 import { VOICES, pickVoice } from '../lore.js';
 import { RELICS, RELIC_DIG_BONUS, SHELF_BONUS } from '../relics.js';
@@ -474,7 +477,8 @@ describe('upgrades', () => {
     expect(new Set(discoveries.map(u => u.text)).size).toBe(discoveries.length);
     for (let i = 1; i < discoveries.length; i++) {
       const step = discoveries[i].requires.earned / discoveries[i - 1].requires.earned;
-      expect(step).toBeGreaterThan(1.4);
+      // Closer together at the very end, where a doubling takes most of an hour.
+      expect(step).toBeGreaterThan(discoveries[i].requires.earned > 2 ** 105 ? 1.18 : 1.4);
       expect(step).toBeLessThan(2.01);
     }
     const first = discoveries[0];
@@ -714,6 +718,24 @@ describe('crossroads', () => {
     const again = { ...next, era: 2, runEarned: 2e4 };
     expect(takeRoad(again, 2, 0).achievements.otherWay).toBe(undefined);
     expect(takeRoad(again, 2, 1).achievements.otherWay).toBe(true);
+  });
+
+  it('asks something else later on, each question two cycles running', () => {
+    const asked = (era, cycles) => getQuestion(era, cycles).answers[0] / 2;
+    for (const era of Object.keys(CROSSROADS)) expect([asked(era, 1), CROSSROADS[era].questions.length, CROSSROADS[era].roads.length]).toEqual([0, 2, 4]);
+    expect([1, 2, 3, 4, 5, 6].map(cycles => asked(2, cycles))).toEqual([0, 0, 1, 1, 0, 0]);
+    expect([1, 2, 3, 4, 5, 6].map(cycles => asked(3, cycles))).toEqual([0, 1, 1, 0, 0, 1]);
+    // Only this cycle's answers can be given, and the other way is an answer to the same question.
+    const third = { ...state, salvage: 1e6, cycles: 3, last: { buildings: {}, roads: { 2: 1 }, eraTimes: {}, earned: 1, time: 1 } };
+    expect(takeRoad(third, 2, 0)).toBe(third);
+    expect(takeRoad(third, 2, 2).achievements.otherWay).toBe(undefined);
+    expect(takeRoad({ ...third, last: { ...third.last, roads: { 2: 3 } } }, 2, 2).achievements.otherWay).toBe(true);
+    expect(parseSave(JSON.stringify(takeRoad(third, 2, 3))).roads).toEqual({ 2: 3 });
+    // Every road taken is remembered, in older saves as far as they know.
+    expect(Object.keys(turnCycle({ ...takeRoad(third, 2, 3), runEarned: 2e13 }).walked)).toEqual(['2:3']);
+    expect(parseSave(JSON.stringify({ ...third, walked: undefined, roads: { 2: 3 } })).walked).toEqual({ '2:1': true, '2:3': true });
+    expect(getCacheAmount(takeRoad(third, 3, 3))).toBeGreaterThan(getCacheAmount(third));
+    expect(getEchoLifetime(takeRoad(third, 2, 2))).toBeCloseTo(getEchoLifetime(third) * 1.5);
   });
 
   it('gives something and takes something', () => {

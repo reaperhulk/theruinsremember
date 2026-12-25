@@ -382,7 +382,10 @@ function buildAchievements() {
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
     add('cycle', `cycles:${count}`, count, name, `Let the cycle turn ${plural(count, 'time')}.`, s => s.cycles);
   }
-  add('cycle', 'otherWay', 1, 'The Other Way', 'At a crossroads, take the road you left last cycle.', s => (Object.entries(s.roads).some(([era, which]) => [0, 1].includes(s.last?.roads?.[era]) && s.last.roads[era] !== which) ? 1 : 0));
+  add('cycle', 'otherWay', 1, 'The Other Way', 'At a crossroads, take the road you left last cycle.', s => (Object.entries(s.roads).some(([era, which]) => s.last?.roads?.[era] === (which ^ 1)) ? 1 : 0));
+  for (const [count, name] of [[8, 'Well Travelled'], [16, 'No Straight Lines'], [32, 'Every Road There Is']]) {
+    add('cycle', `roads:${count}`, count, name, `Take ${count} different roads at the crossroads.`, s => Object.keys(s.walked).length);
+  }
   for (const [count, name] of [[1, 'A Promise Kept'], [3, 'Devout'], [6, 'By Every Rule'], [8, 'Nothing Left to Swear']]) {
     add('cycle', `vows:${count}`, count, name, `Keep ${plural(count, 'vow')}.`, s => Object.keys(s.vows).length);
   }

@@ -2,8 +2,9 @@
 // a question with two answers. Each gives something and takes something, and
 // taking one road closes the other until the cycle turns. Nothing is paid,
 // nothing is chosen for the player, and a question waits until answered.
-// `voices` is what people say about it afterwards.
-export const CROSSROADS = {
+// Every era has two questions, so that later cycles are not asked the same
+// things: see `getQuestion`. `voices` is what people say about it afterwards.
+const FIRST = {
   2: {
     question: 'The furnaces could burn all night. The cook wants everyone home for supper.',
     roads: [
@@ -110,8 +111,134 @@ export const CROSSROADS = {
   },
 };
 
+// Asked from the third civilization on, turn and turn about with the first.
+const SECOND = {
+  2: {
+    question: 'The new railway can go around the old wall, or through it.',
+    roads: [
+      {
+        name: 'Around the wall', effect: 'Glimmers stay 50% longer before they fade, but production −2%.', patience: 1.5, production: 0.98,
+        voices: ['The train goes the long way round. It adds a minute. I like the minute.', 'We asked the wall first. It didn’t say anything, so we went around.'],
+      },
+      {
+        name: 'Through the wall', effect: 'Buildings cost 4% less, but relics take 30% more digs.', buildings: 0.96, relicDigs: 1.3,
+        voices: ['There were pictures on that wall. Now there is a very straight railway.', 'We kept the bricks. They are holding up the station clock.'],
+      },
+    ],
+  },
+  3: {
+    question: 'An old machine in the archive asks, politely, to be switched off.',
+    roads: [
+      {
+        name: 'Switch it off', effect: 'Its parts make improvements cost 20% less, but caches hold 25% less.', improvements: 0.8, caches: 0.75,
+        voices: ['It said thank you. I have been thinking about that since Thursday.', 'We used the parts. It wanted us to. It left a list.'],
+      },
+      {
+        name: 'Ask it to stay', effect: 'It knows where things are buried: caches hold twice as much, but production −3%.', caches: 2, production: 0.97,
+        voices: ['It said one more day. That was in spring. It has taken up chess.', 'It knows where everything is. It just likes to be asked.'],
+      },
+    ],
+  },
+  4: {
+    question: 'Something on the far side of the moon is singing.',
+    roads: [
+      {
+        name: 'Sing back', effect: 'Glimmers come in twos, with a choice, twice as often, but digging is 20% less effective.', pairs: 2, digs: 0.8,
+        voices: ['I can only do the low part. It turns out they needed a low part.', 'Nobody told the cook it was a duet.'],
+      },
+      {
+        name: 'Listen', effect: 'Glimmer effects last 25% longer, but glimmers appear 10% less often.', gifts: 1.25, glimmers: 0.9,
+        voices: ['Shh. No, it’s gone. No. There.', 'I have written it all down. It is forty minutes long and mostly about boats.'],
+      },
+    ],
+  },
+  5: {
+    question: 'A ship comes in with nobody aboard. The hold is full and the kettle is warm.',
+    roads: [
+      {
+        name: 'Open the hold', effect: 'Caches hold twice as much, but glimmer effects are 10% shorter.', caches: 2, gifts: 0.9,
+        voices: ['Spoons. Forty thousand spoons. We have never been so rich.', 'We left a note to say what we took. Then we left a spoon on the note.'],
+      },
+      {
+        name: 'Wait for the crew', effect: 'While you are away, another 25% of production carries on, but production −4%.', away: 0.25, production: 0.96,
+        voices: ['I keep the kettle going. It seems only polite.', 'Somebody moved the cups last night. I’m not worried. They washed them.'],
+      },
+    ],
+  },
+  6: {
+    question: 'It is two hundred years to the next star. You could sleep, or you could keep a school.',
+    roads: [
+      {
+        name: 'Sleep', effect: 'While you are away, another 30% of production carries on, but digging is 30% less effective.', away: 0.3, digs: 0.7,
+        voices: ['I dreamt I was awake. It was a very long shift.', 'They woke me up to ask if I was comfortable.'],
+      },
+      {
+        name: 'Keep a school', effect: 'Improvements cost 25% less, but production −4%.', improvements: 0.75, production: 0.96,
+        voices: ['Today we learned what rain was. Nobody believed it.', 'My teacher’s teacher spelled it wrong, so that is how it’s spelled.'],
+      },
+    ],
+  },
+  7: {
+    question: 'There is one panel left over. Everybody remembers counting them.',
+    roads: [
+      {
+        name: 'Put it up anyway', effect: 'All production +7%, but buildings cost 4% more.', production: 1.07, buildings: 1.04,
+        voices: ['It fits. That is what worries me.', 'One too many, and it’s the only one that never needs cleaning.'],
+      },
+      {
+        name: 'Hang it by the ring', effect: 'Digging is 40% more effective, but production −4%.', digs: 1.4, production: 0.96,
+        voices: ['You can see your face in it. Now and then you see it a bit early.', 'I do my hair in it. Don’t tell the engineers.'],
+      },
+    ],
+  },
+  8: {
+    question: 'The oldest world sends a present. The label says not to open it.',
+    roads: [
+      {
+        name: 'Open it', effect: 'Glimmers appear 20% more often and caches hold 50% more, but buildings cost 5% more.', glimmers: 1.2, caches: 1.5, buildings: 1.05,
+        voices: ['There was another box inside. We are on the sixth.', 'There was a smaller label on the inside. It said: well, now you know.'],
+      },
+      {
+        name: 'Leave it shut', effect: 'All production +8%, but glimmers appear 15% less often.', production: 1.08, glimmers: 0.85,
+        voices: ['I walk past it every morning. It has started to look smug.', 'We gave it a room. It has the best room.'],
+      },
+    ],
+  },
+  9: {
+    question: 'The bridge hums at night. Somebody has worked out which note, and it is a little flat.',
+    roads: [
+      {
+        name: 'Tune it', effect: 'Striking a seam is worth twice as many digs, but production −4%.', strikes: 2, production: 0.96,
+        voices: ['An eighth of a turn on one bolt. The dogs are much happier.', 'Everybody digs in time now. Nobody agreed to it.'],
+      },
+      {
+        name: 'Let it hum', effect: 'Glimmer effects last 25% longer, but relics take 30% more digs.', gifts: 1.25, relicDigs: 1.3,
+        voices: ['It hums, I hum. We don’t discuss it.', 'I came out here to complain about the noise. That was four nights ago.'],
+      },
+    ],
+  },
+};
+
+// For each era its two questions, and all four roads in one list. A save keeps
+// a road's place in that list.
+export const CROSSROADS = Object.fromEntries(Object.keys(FIRST).map(era => [era, {
+  questions: [FIRST[era].question, SECOND[era].question],
+  roads: [...FIRST[era].roads, ...SECOND[era].roads],
+}]));
+
+// Every road there is, by its key in `walked`.
+export const ROADS = Object.fromEntries(Object.entries(CROSSROADS).flatMap(([era, { roads }]) => roads.map((road, which) => [`${era}:${which}`, road])));
+
+// Which of an era's questions this cycle asks, and the places of its two
+// answers. Each question comes two cycles running, so that the other answer can
+// be tried, and only half of the eras change their question at a time.
+export function getQuestion(era, cycles) {
+  const which = Math.floor((cycles - 1 + (era % 2)) / 2) % 2;
+  return { question: CROSSROADS[era].questions[which], answers: [which * 2, which * 2 + 1] };
+}
+
 const SUMS = new Set(['away', 'hands']);
-const NO_ROADS = { production: 1, relicDigs: 1, glimmers: 1, improvements: 1, buildings: 1, gifts: 1, pairs: 1, strikes: 1, digs: 1, away: 0, hands: 0 };
+const NO_ROADS = { production: 1, relicDigs: 1, glimmers: 1, improvements: 1, buildings: 1, gifts: 1, pairs: 1, strikes: 1, digs: 1, caches: 1, patience: 1, away: 0, hands: 0 };
 
 // Everything the roads taken change. `roads` is { era: which }.
 const cache = new WeakMap();

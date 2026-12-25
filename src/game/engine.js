@@ -6,7 +6,7 @@ import { ERA_NAMES,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
 import { MESSAGES } from './lore.js';
-import { CROSSROADS, getRoadEffects } from './roads.js';
+import { CROSSROADS, getQuestion, getRoadEffects } from './roads.js';
 import { VOW_BUILDING_LIMIT, VOWS, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
 import { GEODE_CHANCE, GEODE_SECONDS, RELICS, RELIC_BY_ID, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS, SHELF_BONUS } from './relics.js';
 
@@ -62,6 +62,8 @@ export function createState(now = Date.now()) {
     cycles: 0,
     // Which road was taken at each era's crossroads this cycle.
     roads: {},
+    // Every road ever taken, as "era:which".
+    walked: {},
     // When this cycle reached each era, and what the last one left behind.
     eraTimes: {},
     last: null,
@@ -113,6 +115,7 @@ function startCycle(state, vow = null, plans = null) {
     strikes: state.strikes,
     geodes: state.geodes,
     sights: state.sights,
+    walked: state.walked,
     visitor: state.visitor,
     parcel: state.parcel,
     whole: state.whole,
@@ -460,8 +463,8 @@ export function getCrossroads(state) {
 }
 
 export function takeRoad(state, era, which) {
-  if (!state.cycles || !CROSSROADS[era]?.roads[which] || era > state.era || state.roads[era] !== undefined) return state;
-  return refresh(addLog({ ...state, roads: { ...state.roads, [era]: which } }, { kind: 'road', era, which }));
+  if (!state.cycles || !CROSSROADS[era] || !getQuestion(era, state.cycles).answers.includes(which) || era > state.era || state.roads[era] !== undefined) return state;
+  return refresh(addLog({ ...state, roads: { ...state.roads, [era]: which }, walked: { ...state.walked, [`${era}:${which}`]: true } }, { kind: 'road', era, which }));
 }
 
 // --- Earning ---------------------------------------------------------------
@@ -663,7 +666,7 @@ function resonance(state) {
 }
 
 export function getEchoLifetime(state) {
-  return ECHO_LIFETIME * resonance(state);
+  return ECHO_LIFETIME * resonance(state) * getRoadEffects(state.roads).patience;
 }
 
 export function nextEchoDelay(state, rng = Math.random) {
@@ -706,7 +709,7 @@ function lightEcho(state, rng) {
 
 // What a cache would hold if it were opened now.
 export function getCacheAmount(state) {
-  return Math.min(state.salvage * 0.15, getBaseSps(state) * 900) + 13;
+  return Math.min(state.salvage * 0.15, getBaseSps(state) * 900) * getRoadEffects(state.roads).caches + 13;
 }
 
 // Catch the visible echo, or the chosen one of a pair. Returns the new state

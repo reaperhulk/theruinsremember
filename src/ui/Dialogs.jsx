@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { ACHIEVEMENTS } from '../game/data.js';
 import { MESSAGES, STORY } from '../game/lore.js';
-import { CROSSROADS } from '../game/roads.js';
+import { CROSSROADS, getQuestion } from '../game/roads.js';
 import { playStory } from './AudioManager.js';
 import { StoryArt } from './StoryArt.jsx';
 import { formatAmount, formatTime } from './format.js';
@@ -21,17 +21,17 @@ export function StoryModal({ id, children, onClose, action, secondary }) {
 }
 
 // A question the era asks, and its two answers.
-export function Crossroads({ era, last, onTake, onClose }) {
-  const { question, roads } = CROSSROADS[era];
+export function Crossroads({ era, cycles, last, walked, onTake, onClose }) {
+  const { question, answers } = getQuestion(era, cycles);
   return (
     <Modal art={<StoryArt id="roads" />} title="A crossroads" className="crossroads" action="Not yet" onClose={onClose}>
       <p className="away-line">{question}</p>
       <div className="message-choices" role="group" aria-label="Your answer">
-        {roads.map((road, which) => (
+        {answers.map(which => ({ which, ...CROSSROADS[era].roads[which] })).map(({ which, ...road }) => (
           <button key={road.name} type="button" onClick={() => onTake(era, which)}>
             <strong>{road.name}</strong>
             <small className="message-effect">{road.effect}</small>
-            {last === which && <small>You said this last time.</small>}
+            {walked[`${era}:${which}`] ? <small>{last === which ? 'You said this last time.' : 'You have been down this road before.'}</small> : cycles > 1 && <small>You have never been down this road.</small>}
           </button>
         ))}
       </div>

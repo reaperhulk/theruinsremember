@@ -6,6 +6,7 @@ import {
 } from '../game/engine.js';
 import { CHAPTERS, PEOPLES } from '../game/lore.js';
 import { RELICS } from '../game/relics.js';
+import { ROADS } from '../game/roads.js';
 import { VOWS } from '../game/vows.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
 import { Icon } from './icons.jsx';
@@ -13,7 +14,7 @@ import { Icon } from './icons.jsx';
 const PART_NAMES = { memories: 'Memories', lessons: 'Lessons', achievements: 'Achievements', archivists: 'Archivists', improvements: 'Improvements and discoveries', roads: 'Roads taken' };
 
 function Rows({ rows }) {
-  return <dl className="stat-list">{rows.map(([k, v]) => <div key={k} className="stat-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
+  return <dl className="stat-list">{rows.filter(Boolean).map(([k, v]) => <div key={k} className="stat-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
 // Which buildings the salvage comes from, largest first.
@@ -163,6 +164,7 @@ export function Stats({ state }) {
           ['Relics found', `${Object.keys(state.relics).length} of ${RELICS.length} (digs ×${getRelicDigBonus(state).toFixed(2)})`],
           ['Glimmers caught', state.echoesCaught.toLocaleString('en-US')],
           ['Passers-by noticed', `${Object.keys(state.sights).length} of ${state.cycles ? SIGHT_COUNT : ERA_COUNT}`],
+          state.cycles > 0 && ['Roads taken', `${Object.keys(state.walked).length} of ${Object.keys(ROADS).length}`],
           ['Vows kept', `${Object.keys(state.vows).length} of ${VOWS.length}`],
           ['Cycles', state.cycles.toLocaleString('en-US')],
           ['Highest era', `${state.highestEra} · ${ERA_NAMES[state.highestEra]}`],

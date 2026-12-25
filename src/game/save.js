@@ -1,6 +1,6 @@
 // Saving, loading, and carrying players over from the original game.
 import { MESSAGES, SIGHTS } from './lore.js';
-import { CROSSROADS } from './roads.js';
+import { CROSSROADS, ROADS } from './roads.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
@@ -28,7 +28,7 @@ function eraTimes(value) {
 
 // Which road was taken at each crossroads.
 function roads(value, era = Infinity) {
-  return isObject(value) ? Object.fromEntries(Object.entries(value).filter(([at, which]) => at <= era && Object.hasOwn(CROSSROADS, at) && (which === 0 || which === 1))) : {};
+  return isObject(value) ? Object.fromEntries(Object.entries(value).filter(([at, which]) => at <= era && Object.hasOwn(CROSSROADS, at) && CROSSROADS[at].roads[which] && Number.isInteger(which))) : {};
 }
 
 // Validate and normalise a parsed save. Unknown ids are dropped so data
@@ -96,6 +96,9 @@ export function parseSave(text) {
       roads: roads(saved.last.roads), eraTimes: eraTimes(saved.last.eraTimes), earned, time, ...(passed === true && { passed }),
     };
   }
+  // Saves from before roads were counted still know this cycle's and the last one's.
+  state.walked = flags(saved.walked, ROADS);
+  for (const taken of [state.roads, state.last?.roads ?? {}]) for (const [era, which] of Object.entries(taken)) state.walked[`${era}:${which}`] = true;
   // No more layers than cycles turned.
   if (state.cycles && Array.isArray(saved.strata)) {
     state.strata = saved.strata.filter(layer => isObject(layer) && ERA_NAMES[layer.era] && amount(layer.time) && amount(layer.earned)).slice(-state.cycles)

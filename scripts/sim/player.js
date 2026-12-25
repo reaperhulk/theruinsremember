@@ -6,6 +6,7 @@ import {
   getTotalMemories, getUpgradeCost, getCrossroads, takeRoad, strikeSeam, previewUpgrade, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
 } from '../../src/game/engine.js';
 import { BUILDINGS, MEMORY_UPGRADES } from '../../src/game/data.js';
+import { getQuestion } from '../../src/game/roads.js';
 
 export function seededRng(seed) {
   let s = seed >>> 0;
@@ -70,8 +71,9 @@ export function decide(state, persona, counters) {
 // takes the second road.
 function chooseRoads(state, persona, counters) {
   for (let era = getCrossroads(state); era; era = getCrossroads(state)) {
-    const [first, second] = [0, 1].map(which => { const next = takeRoad(state, era, which); return getBaseSps(next) + persona.cps * getClickValue(next); });
-    state = takeRoad(state, era, first > second || (first === second && persona.sessions?.mode === 'closed') ? 0 : 1);
+    const { answers } = getQuestion(era, state.cycles);
+    const [first, second] = answers.map(which => { const next = takeRoad(state, era, which); return getBaseSps(next) + persona.cps * getClickValue(next); });
+    state = takeRoad(state, era, first > second || (first === second && persona.sessions?.mode === 'closed') ? answers[0] : answers[1]);
     counters.actions++;
   }
   return state;
