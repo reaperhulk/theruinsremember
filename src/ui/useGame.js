@@ -4,6 +4,8 @@ import { BACKUP_KEY, SAVE_KEY, importSave, loadSave, writeSave } from '../game/s
 
 // Gaps longer than this (a sleeping laptop, a frozen tab) count as time away.
 const AWAY_AFTER = 300;
+// Reloading the page is not going away, and needs no report.
+const WORTH_TELLING = 60;
 const SAVE_EVERY = 10000;
 
 // Only one tab may own the save, so two tabs can never overwrite each other.
@@ -69,14 +71,14 @@ export function useGame() {
 
   useEffect(() => {
     if (!ownership.owned) return undefined;
-    const catchUp = (seconds, report) => {
+    const catchUp = seconds => {
       if (seconds <= 0 || blocked.current) return;
       const before = stateRef.current;
       const result = advanceOffline(before, seconds);
       commit(result.state);
-      if (report && result.earned > 0) setAway({ seconds, earned: result.earned, eraBefore: before.era, eraAfter: result.state.era });
+      if (seconds >= WORTH_TELLING && result.earned > 0) setAway({ seconds, earned: result.earned, eraBefore: before.era, eraAfter: result.state.era });
     };
-    if (loaded.state && !caughtUp.current) catchUp(Math.max(0, (loaded.loadedAt - loaded.state.lastSaved) / 1000), true);
+    if (loaded.state && !caughtUp.current) catchUp(Math.max(0, (loaded.loadedAt - loaded.state.lastSaved) / 1000));
     caughtUp.current = true;
 
     let last = performance.now();
@@ -87,7 +89,7 @@ export function useGame() {
       if (elapsed < 0.05) return;
       last = now;
       if (blocked.current) return;
-      if (elapsed > AWAY_AFTER) catchUp(elapsed, true);
+      if (elapsed > AWAY_AFTER) catchUp(elapsed);
       else commit(tick(stateRef.current, elapsed * speed.current));
     };
     const frame = () => { advance(); raf = requestAnimationFrame(frame); };

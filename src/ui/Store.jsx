@@ -133,7 +133,12 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
     <li>
       <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}${together ? ' together' : ''}`}
         aria-disabled={!affordable}
-        onClick={event => (affordable ? onBuy(id, amount) : refuse(event.currentTarget.querySelector('.building-cost')))}
+        onClick={event => {
+          if (affordable) { onBuy(id, amount); return; }
+          refuse(event.currentTarget.querySelector('.building-cost'));
+          // With nothing to point with, a tap that can't buy shows what there is to know.
+          if (window.matchMedia('(hover: none)').matches) onPoint(id, event.currentTarget, true);
+        }}
         onPointerEnter={event => event.pointerType === 'mouse' && onPoint(id, event.currentTarget)} onPointerLeave={() => onPoint(null)}
         onFocus={event => event.currentTarget.matches(':focus-visible') && onPoint(id, event.currentTarget)} onBlur={() => onPoint(null)}
         aria-description={`${building.description} Each produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share}% of total).` : ''}${tier ? ` The next improvement needs ${tier} owned.` : ''}`}>
@@ -152,14 +157,18 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
 });
 
 // Everything there is to say about a building, beside the store for as long as
-// it is pointed at.
+// it is pointed at, or above or below the one that was tapped.
 function BuildingCard({ state, id, unit, share, keyName, spot }) {
   const building = BUILDING_BY_ID[id];
   const owned = state.buildings[id] || 0;
   const tier = getNextTier(state, id);
   const kin = UPGRADES.filter(u => u.kind === 'kin' && u.pair.includes(id) && state.upgrades[u.id]);
+  const high = spot.top < window.innerHeight / 2;
+  const place = spot.tapped
+    ? { left: spot.left, width: spot.width, ...(high ? { top: spot.bottom + 6 } : { bottom: window.innerHeight - spot.top + 6 }) }
+    : { right: window.innerWidth - spot.left + 12, ...(high ? { top: Math.max(8, spot.top) } : { bottom: Math.max(8, window.innerHeight - spot.bottom) }) };
   return createPortal(
-    <aside className={`building-card era-${building.era}`} aria-hidden="true" style={{ right: window.innerWidth - spot.left + 12, ...(spot.top < window.innerHeight / 2 ? { top: Math.max(8, spot.top) } : { bottom: Math.max(8, window.innerHeight - spot.bottom) }) }}>
+    <aside className={`building-card era-${building.era}`} aria-hidden="true" style={place}>
       <header><Icon id={id} /><div><strong>{building.name}</strong><small>{ERA_NAMES[building.era]}</small></div></header>
       <p>{building.description}</p>
       <dl>
@@ -167,23 +176,25 @@ function BuildingCard({ state, id, unit, share, keyName, spot }) {
         {owned > 0 && <><dt>{owned === 1 ? 'Yours makes' : `Your ${owned} make`}</dt><dd>{formatNumber(owned * unit)}/s · {share.toFixed(1)}%</dd></>}
         {tier && <><dt>Next improvement</dt><dd>at {tier.next}{owned > 0 ? `, ${tier.next - owned} more` : ''}</dd></>}
         {kin.map(u => <Fragment key={u.id}><dt>{u.name}</dt><dd>with {BUILDING_BY_ID[u.pair.find(other => other !== id)].plural}</dd></Fragment>)}
-        {keyName && <><dt>Buy it with</dt><dd><kbd>{keyName}</kbd></dd></>}
+        {keyName && !spot.tapped && <><dt>Buy it with</dt><dd><kbd>{keyName}</kbd></dd></>}
       </dl>
     </aside>, document.body);
 }
 
 function Buildings({ state, sps, mode, onBuy }) {
   const [pointed, setPointed] = useState(null);
-  const point = useCallback((id, row) => {
-    const spot = id && row.getBoundingClientRect();
-    // Only where there is room for it beside the store.
-    setPointed(spot && spot.left > 340 ? { id, spot } : null);
+  const point = useCallback((id, row, tapped = false) => {
+    if (!id) { setPointed(null); return; }
+    const { left, top, bottom, width } = row.getBoundingClientRect();
+    // Beside the store only where there is room for it.
+    setPointed(tapped || left > 340 ? { id, spot: { left, top, bottom, width, tapped } } : null);
   }, []);
   useEffect(() => {
     if (!pointed) return undefined;
     const hide = () => setPointed(null);
     window.addEventListener('scroll', hide, { capture: true, passive: true });
-    return () => window.removeEventListener('scroll', hide, { capture: true });
+    if (pointed.spot.tapped) window.addEventListener('pointerdown', hide);
+    return () => { window.removeEventListener('scroll', hide, { capture: true }); window.removeEventListener('pointerdown', hide); };
   }, [pointed]);
   // Newest first: what's worth buying next should never need scrolling to.
   const revealed = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse();
