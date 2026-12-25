@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { canVibrate } from './settings.js';
 import { SHORTCUTS } from './useShortcuts.js';
 
@@ -9,9 +9,24 @@ function Toggle({ label, checked, onChange }) {
   return <label className="row"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /> {label}</label>;
 }
 
+// Browsers may clear a site's storage when space runs low or, in some, when it
+// goes unvisited for a week. They can be asked not to. Asking may open a prompt,
+// so it waits for the player. Null where there is nothing to ask.
+function useKeptStorage() {
+  const [kept, setKept] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    navigator.storage?.persisted?.().then(is => { if (alive) setKept(is); }, () => {});
+    return () => { alive = false; };
+  }, []);
+  const ask = async () => { const granted = await navigator.storage.persist().catch(() => false); setKept(granted); return granted; };
+  return [kept, ask];
+}
+
 function SaveTools({ onExport, onImport }) {
   const [text, setText] = useState('');
   const [message, setMessage] = useState(null);
+  const [kept, askToKeep] = useKeptStorage();
   const copy = async () => {
     const save = onExport();
     setText(save);
@@ -31,13 +46,14 @@ function SaveTools({ onExport, onImport }) {
   return (
     <>
       <h3>Save</h3>
-      <p className="muted">The game saves by itself in this browser. Keep a copy to move it or to be safe.</p>
+      <p className="muted">The game saves by itself in this browser. {kept ? 'The browser has agreed not to clear it. ' : ''}Keep a copy to move it or to be safe.</p>
       <div className="row">
         <button type="button" onClick={copy}>Copy save</button>
         <button type="button" onClick={download}>Download</button>
         <label className="file-button">Load a file
           <input type="file" accept=".txt,text/plain" onChange={async e => { const file = e.target.files[0]; e.target.value = ''; if (file) load((await file.text()).trim()); }} />
         </label>
+        {kept === false && <button type="button" onClick={async () => setMessage(await askToKeep() ? 'The browser agreed.' : 'The browser would not promise. Keep a copy, or install the game, and ask again.')}>Ask the browser to keep it</button>}
       </div>
       <textarea aria-label="Save text" value={text} onChange={e => setText(e.target.value)} rows={3} placeholder="Or paste a copied save here." />
       <div className="row"><button type="button" onClick={() => load(text)} disabled={!text.trim()}>Import text</button></div>
