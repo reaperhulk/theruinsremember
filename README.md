@@ -10,6 +10,10 @@
 
 A clicker incremental about the last survivors of humanity crash-landing on a new planet and rebuilding civilization from scratch — only to discover that someone has done all of this before.
 
+![The ten eras, from a camp beside a crashed ship to the Multiverse](docs/eras.jpg)
+
+Everything you see and hear is drawn and synthesized in code: apart from its icons, the game has no image or audio files.
+
 ## The Story
 
 Survivors of the Great Collapse establish humanity's last hope on an untamed world. As they build, they find strange metal in the soil. Geometric patterns in the bedrock. Foundations laid in perfect rows beneath millennia of dirt. The ruins are too precise, too familiar.
@@ -29,7 +33,8 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Reach new eras.** Each era is revealed by how much this civilization has recovered, with its own chapter, scene, music and discoveries. The journal can take you back to see and hear any era you have reached.
 - **Let the cycle turn.** Everything returns to the ruins, and what you recovered becomes memories. They multiply all production forever (ten memories already make you about 2.6× faster), and buy permanent lessons such as a head start, starting buildings and better offline production. The cycle screen shows how much faster you'll be before you commit, and from the second turn on you can bury the plans for one building, which the next civilization builds for half the price.
 - **Take a vow.** Once you have turned the cycle twice and learned the Starter Kit, you can live a cycle under a rule: no improvements, no salvage from digging, twenty minutes on the clock. Keep one of the eight vows until its goal era and it changes every cycle after.
-- **Remember.** After the first cycle the ruins become personal: the camp is where you left it, the notes are in your handwriting, and the last cycle's buildings stand half buried in the scene. Each era tells you how much sooner you got there. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins. The Stats tab keeps a cut through the ground, with a layer for every civilization so far.
+- **Remember.** After the first cycle the ruins become personal: the camp is where you left it, the notes are in your handwriting, and the last cycle's buildings stand half buried in the scene. Each era tells you how much sooner you got there. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins. The Stats tab keeps a cut through the ground, with a layer for every civilization so far. There is one more page for whoever finds everything.
+- **Talk to people.** Point at anyone around the ring and they say something. An old woman comes by every few minutes; point at her and she tells you what she would build next.
 - **Sit a while.** The ruins can fill the window, with their weather, their music and nothing to do. Press Z, or use the button in the Chronicle.
 - **Achievements.** 179 of them, each worth +1% production.
 

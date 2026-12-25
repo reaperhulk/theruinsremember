@@ -11,6 +11,8 @@ import { Icon } from './icons.jsx';
 import { formatAmount, formatNumber } from './format.js';
 
 const STILL = { x: 0, y: 0 };
+// How long the pointer rests before the view starts to wander, in seconds.
+const IDLE = 5;
 const MAX_FLOATERS = 24;
 // Filling a large window is work: past this the scene is painted a little softer.
 const MAX_PIXELS = 2.8e6;
@@ -23,7 +25,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
-  const pointerRef = useRef({ x: 0, y: 0 });
+  const pointerRef = useRef({ x: 0, y: 0, at: -Infinity });
   const burstsRef = useRef([]);
   const siteRef = useRef(createDigSite());
   const calmRef = useRef(false);
@@ -98,15 +100,22 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     const drawMoods = createMoods();
     let shown = sceneRef.current;
     let cycle = cyclesRef.current;
+    const view = { x: 0, y: 0 };
     const frame = now => {
       raf = requestAnimationFrame(frame);
       if (now - last < interval || document.hidden) return;
+      const step = Math.min(0.25, (now - last) / 1000);
       last = now;
       const t = now / 1000;
       const scene = sceneRef.current;
       if (scene.era !== shown.era && canvas.width > 1 && !calmRef.current) passage.begin(canvas, t, cyclesRef.current !== cycle);
       shown = scene; cycle = cyclesRef.current;
-      try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current, calmRef.current, doingRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
+      // The view follows the pointer, and wanders a little when nobody points.
+      const pointer = pointerRef.current;
+      const target = t - pointer.at < IDLE || lowPower ? pointer : { x: Math.sin(t * 0.07) * 0.4, y: Math.sin(t * 0.043) * 0.25 };
+      const follow = 1 - Math.exp(-step * (target === pointer ? 9 : 0.5));
+      view.x += (target.x - view.x) * follow; view.y += (target.y - view.y) * follow;
+      try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : view, calmRef.current, doingRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       drawMoods(ctx, canvas.width, canvas.height, t, buffsRef.current, calmRef.current);
       drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });
@@ -189,7 +198,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     <div className="ruins-stage" ref={wrapRef}
       onPointerMove={e => {
         const rect = wrapRef.current.getBoundingClientRect();
-        pointerRef.current = { x: (e.clientX - rect.left) / rect.width - 0.5, y: (e.clientY - rect.top) / rect.height - 0.5 };
+        pointerRef.current = { x: (e.clientX - rect.left) / rect.width - 0.5, y: (e.clientY - rect.top) / rect.height - 0.5, at: performance.now() / 1000 };
         look(e.clientX - rect.left, e.clientY - rect.top);
       }}>
       <canvas ref={canvasRef} aria-hidden="true" />
