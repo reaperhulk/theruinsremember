@@ -40,7 +40,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Sit a while.** The ruins can fill the window, with their weather, their music and nothing to do, or wander through every age you have reached. Press Z, or use the button in the Chronicle.
 - **Achievements.** 183 of them, each worth +1% production.
 
-A first cycle takes a few hours of active play. The later eras take many cycles over days, and the Multiverse is a long-term goal.
+A first cycle takes about three hours of steady play. Each one after it goes faster and further: played without a break, the Multiverse is about five hours in, and in one-minute visits every ten minutes, about a day. Finding everything takes many more cycles than that.
 
 The game saves by itself, installs like an app and works offline. Options lists the keyboard shortcuts.
 
