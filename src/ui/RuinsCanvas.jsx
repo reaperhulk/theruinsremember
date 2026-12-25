@@ -82,7 +82,7 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
       const scene = sceneRef.current;
       if (scene.era !== shown.era && canvas.width > 1 && !calmRef.current) passage.begin(canvas, t, cyclesRef.current !== cycle);
       shown = scene; cycle = cyclesRef.current;
-      try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
+      try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current, calmRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       drawMoods(ctx, canvas.width, canvas.height, t, buffsRef.current, calmRef.current);
       drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });

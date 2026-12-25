@@ -23,6 +23,12 @@ function timeToAfford(cost, state, sps) {
   return seconds < 100 * 86400 ? formatTime(Math.ceil(seconds)) : null;
 }
 
+// How long what is bought takes to earn back its price, buffs aside.
+function paybackTime(cost, gain) {
+  const seconds = cost / gain;
+  return seconds < 100 * 86400 ? formatTime(Math.ceil(seconds)) : null;
+}
+
 function Upgrades({ state, sps, onBuy, onBuyAll }) {
   const [selected, setSelected] = useState(null);
   const [showAll, setShowAll] = useState(false);
@@ -89,7 +95,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
                     onClick={() => { onBuy(focus.id); setSelected(null); }}>Buy</button>
                 </span>
               </>
-            ) : <span className="muted">Hover or tap an improvement to see what it does. Click it, or tap it twice, to buy.</span>}
+            ) : <span className="muted"><span className="for-mouse">Point at an improvement to see what it does. Click to buy.</span><span className="for-touch">Tap an improvement to see what it does, and again to buy.</span></span>}
           </div>
         </div>
       )}
@@ -99,7 +105,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
 
 // Only strings and numbers go in, so a row renders again only when something
 // it shows has changed.
-const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, tier, tierProgress, onBuy }) {
+const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, affordable, unit, total, share, wait, payback, tier, tierProgress, onBuy }) {
   const building = BUILDING_BY_ID[id];
   return (
     <li>
@@ -112,8 +118,9 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
           {building.name}
           <small>{owned ? `${total}/s · ${share}%` : `${ERA_NAMES[building.era]} · ${unit}/s each`}</small>
         </span>
-        <span className="building-cost">{amount > 1 ? `×${amount} ` : ''}{cost}{wait ? <small> · {wait}</small> : null}</span>
+        <span className="building-cost">{amount > 1 ? `×${amount} ` : ''}{cost}{wait ? <small> · in {wait}</small> : payback ? <small> · pays back in {payback}</small> : null}</span>
         <span key={owned} className="building-owned" aria-label={`${owned} owned`}>{owned || ''}</span>
+        {!owned && <span className="building-story">{building.description}</span>}
         {owned > 0 && tier && <span className="tier-bar" aria-hidden="true"><span style={{ width: `${tierProgress}%` }} /></span>}
       </button>
     </li>
@@ -147,7 +154,7 @@ function Buildings({ state, sps, mode, onBuy }) {
         return (
           <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? 'No more under this vow' : formatAmount(cost)} affordable={cost <= state.salvage}
             unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={(sps > 0 ? owned * unit * buffed / sps * 100 : 0).toFixed(1)}
-            wait={timeToAfford(cost, state, sps)} tier={tier?.next}
+            wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next}
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />
         );
       })}

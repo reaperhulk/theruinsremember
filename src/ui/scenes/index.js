@@ -7,6 +7,7 @@ import { H, W } from './kit.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
+import { drawSight } from './sights.js';
 import { dyson, interstellar, orbit, solar } from './space.js';
 
 const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: interstellar, 7: dyson, 8: galactic, 9: intergalactic, 10: multiverse };
@@ -31,7 +32,7 @@ export function createSceneRenderer() {
     draw(ctx);
     return canvas;
   };
-  return function drawScene(ctx, width, height, t, counts, pointer) {
+  return function drawScene(ctx, width, height, t, counts, pointer, calm = false) {
     const scene = SCENES[counts.era];
     // Cover the view: scale the logical space to fill it and crop the rest.
     const scale = Math.max(width / W, height / H) * BLEED;
@@ -46,7 +47,10 @@ export function createSceneRenderer() {
     ];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layers.back, ...place(0.25));
-    if (scene.liveBack) { live(ctx, width, height, scale, place(0.25), layers.back); scene.liveBack(ctx, t, counts); ctx.setTransform(1, 0, 0, 1, 0, 0); }
+    live(ctx, width, height, scale, place(0.25), layers.back);
+    scene.liveBack?.(ctx, t, counts);
+    if (!calm) drawSight(ctx, t, counts.era);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layers.front, ...place(0.9));
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
