@@ -19,6 +19,10 @@ const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: 
 const NEW_GLOW = 1.4;
 // Layers are painted a little larger than the view so they can slide.
 const BLEED = 1.035;
+// The light each later cycle is lived in: the same place, on another kind of
+// day. The first is always as the era was painted.
+const LIGHTS = [null, '#ff7d6b', '#4a86ff', '#ffc53d', '#b45cff', '#2fe0b0'];
+const lightOf = cycles => (cycles ? LIGHTS[1 + (cycles - 1) % (LIGHTS.length - 1)] : null);
 // Nothing dug, nothing found: how the crew stands unless told otherwise.
 const AT_REST = { digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false };
 
@@ -31,7 +35,7 @@ export function sceneCounts(state, era = state.era) {
   const past = state.vow === 'amnesia' ? [] : BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
   const everyone = crewSize(Object.values(state.buildings).reduce((sum, n) => sum + n, 0));
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
-  return { past, era, crew, vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, light: lightOf(state.cycles), vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -39,21 +43,33 @@ export function createSceneRenderer() {
   const midwinter = isMidwinter();
   // What the last repaint added, as light: the two paintings' difference.
   const fresh = { canvas: null, at: -Infinity };
-  const paint = (canvas, width, height, scale, draw) => {
+  let shape = null;
+  const paint = (canvas, width, height, scale, light, draw) => {
     canvas ??= document.createElement('canvas');
     canvas.width = Math.ceil(width * BLEED); canvas.height = Math.ceil(height * BLEED);
     const ctx = canvas.getContext('2d');
     ctx.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2);
     draw(ctx);
+    if (light) {
+      // Colors turn, light and dark stay, and what was empty stays empty.
+      shape ??= document.createElement('canvas');
+      shape.width = canvas.width; shape.height = canvas.height;
+      shape.getContext('2d').drawImage(canvas, 0, 0);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const wash = (mode, alpha) => { ctx.globalCompositeOperation = mode; ctx.globalAlpha = alpha; ctx.fillStyle = light; ctx.fillRect(0, 0, canvas.width, canvas.height); };
+      wash('color', 0.28); wash('soft-light', 0.28);
+      ctx.globalCompositeOperation = 'destination-in'; ctx.globalAlpha = 1;
+      ctx.drawImage(shape, 0, 0);
+    }
     return canvas;
   };
   return function drawScene(ctx, width, height, t, counts, pointer, calm = false, doing = AT_REST) {
     const scene = SCENES[counts.era];
     // Cover the view: scale the logical space to fill it and crop the rest.
     const scale = Math.max(width / W, height / H) * BLEED;
-    const key = `${width}x${height}:${counts.era}`;
+    const key = `${width}x${height}:${counts.era}:${counts.light}`;
     const frontKey = `${key}:${counts.a}:${counts.b}:${counts.past}:${remnantsReady(counts.past, counts.era)}`;
-    if (layers.key !== key) layers.back = paint(layers.back, width, height, scale, c => scene.back(c));
+    if (layers.key !== key) layers.back = paint(layers.back, width, height, scale, counts.light, c => scene.back(c));
     if (layers.frontKey !== frontKey) {
       const grown = !calm && layers.key === key && counts.a + counts.b > layers.built;
       if (grown) {
@@ -61,7 +77,7 @@ export function createSceneRenderer() {
         fresh.canvas.width = layers.front.width; fresh.canvas.height = layers.front.height;
         fresh.canvas.getContext('2d').drawImage(layers.front, 0, 0);
       }
-      layers.front = paint(layers.front, width, height, scale, c => { scene.front(c, counts); drawRemnants(c, counts.past, counts.era); });
+      layers.front = paint(layers.front, width, height, scale, counts.light, c => { scene.front(c, counts); drawRemnants(c, counts.past, counts.era); });
       if (grown) {
         const c = fresh.canvas.getContext('2d');
         c.globalCompositeOperation = 'difference';
