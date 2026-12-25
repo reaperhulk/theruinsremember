@@ -4,7 +4,7 @@ import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, SIGHTS, pickDiscovery, pickVoice } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, SIGHTS, pickDiscovery, pickVoice } from '../game/lore.js';
 import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -72,17 +72,27 @@ function VowBanner({ state }) {
   );
 }
 
-// A new era, announced across the ruins themselves.
-function ChapterCard({ era, sooner, onDone }) {
+const eraCard = ({ era, sooner }) => ({
+  small: `Era ${era}`, title: ERA_NAMES[era], text: `${CHAPTERS[era].title}. ${CHAPTERS[era].discovery}`,
+  note: sooner >= 1 && `${formatTime(sooner)} sooner than last cycle`,
+});
+
+// Whoever just went into the ground, and what this cycle starts with.
+const cycleCard = ({ cycle, memories, vow, plans }, { time, best }) => ({
+  small: `Cycle ${cycle + 1} begins, over`, title: PEOPLES[best] ?? 'Nobody Knows', text: `They had ${formatTime(time)} here. ${BURIALS[cycle % BURIALS.length]}`,
+  note: vow ? `${VOW_BY_ID[vow].name}: ${VOW_BY_ID[vow].rule}` : plans ? `You know where the plans for the ${BUILDING_BY_ID[plans].name} are.` : `${formatAmount(memories)} memor${memories === 1 ? 'y' : 'ies'} carried forward`,
+});
+
+// A new era or a new cycle, announced across the ruins themselves.
+function ChapterCard({ small, title, text, note, onDone }) {
   const done = useRef(onDone);
   useEffect(() => { const timer = setTimeout(() => done.current(), 7000); return () => clearTimeout(timer); }, []);
-  const chapter = CHAPTERS[era];
   return (
     <div className="chapter-card" role="status">
-      <small>Era {era}</small>
-      <strong>{ERA_NAMES[era]}</strong>
-      <span>{chapter.title}. {chapter.discovery}</span>
-      {sooner >= 1 && <em>{formatTime(sooner)} sooner than last cycle</em>}
+      <small>{small}</small>
+      <strong>{title}</strong>
+      <span>{text}</span>
+      {note && <em>{note}</em>}
     </div>
   );
 }
@@ -170,7 +180,7 @@ export function App() {
     seenLog.current = log[log.length - 1] || null;
     for (const entry of fresh) {
       if (entry.kind === 'era') {
-        setChapterCard({ era: entry.era, sooner: entry.sooner, id: ++toastId.current });
+        setChapterCard({ ...eraCard(entry), id: ++toastId.current });
         playEra(entry.era);
       } else if (entry.kind === 'discovery') {
         const discovery = UPGRADE_BY_ID[entry.id];
@@ -202,13 +212,16 @@ export function App() {
       } else if (entry.kind === 'cycle' && entry.cycle === 1) {
         // Let the old world finish falling before the words arrive.
         setTimeout(() => setStory('firstCycle'), 2300);
+      } else if (entry.kind === 'cycle') {
+        const card = { ...cycleCard(entry, state.strata.at(-1)), id: ++toastId.current };
+        setTimeout(() => setChapterCard(card), 1500);
       } else if (entry.kind === 'achievement') {
         const achievement = ACHIEVEMENT_BY_ID[entry.id];
         toast('achievement', achievement.name, `Achievement. ${achievement.description}`);
         playAchievement(here);
       }
     }
-  }, [state.log, state.era, here, toast]);
+  }, [state.log, state.era, state.strata, here, toast]);
 
   useEffect(() => {
     setVolumes(settings.effectsVolume, settings.musicVolume, settings.ambienceVolume);
@@ -356,7 +369,7 @@ export function App() {
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
           <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} lowPower={settings.lowPower}>
-            {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
+            {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
             {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>
           {sitting && <button type="button" className="get-up" onClick={() => setSitting(false)}>Back to work</button>}

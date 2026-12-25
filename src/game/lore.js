@@ -88,6 +88,16 @@ export const CHAPTERS = {
 };
 
 // What the ones who dig them up call each civilization, after what it built best.
+// What is said over them as the next cycle begins, one after another.
+export const BURIALS = [
+  'They left the ring swept. It will be deep by morning.',
+  'Someone among them planted a tree. You will build around it without knowing why.',
+  'Their last fire was still warm when the first of you lay down beside it.',
+  'They argued to the end about what to leave you. They left the argument.',
+  'They thought they were the first, too.',
+  'Every one of them had a favorite place to sit. You will find all of them.',
+  'They wrote your name on something. Keep digging.',
+];
 export const PEOPLES = {
   scavenger: 'The Barefoot People', camp: 'The Tent People', foundry: 'The Smoke People', railyard: 'The Timetable People',
   serverFarm: 'The Listening People', neuralLab: 'The People Who Asked', launchPad: 'The Impatient People', orbitalStation: 'The Window People',
