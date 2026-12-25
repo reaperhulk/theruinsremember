@@ -6,8 +6,8 @@ const hz = midi => 440 * 2 ** ((midi - 69) / 12);
 const MINOR = [0, 3, 5, 7, 10];
 const MAJOR = [0, 2, 4, 7, 9];
 
-export function createEffects(ctx, bus) {
-  // A short, dark room shared by every effect.
+// The two raw sounds everything is made of, tones and noise, in a short, dark room.
+export function createVoices(ctx, bus) {
   const room = ctx.createConvolver();
   const impulse = ctx.createBuffer(2, Math.ceil(ctx.sampleRate * 1.1), ctx.sampleRate);
   for (let channel = 0; channel < 2; channel++) {
@@ -23,18 +23,21 @@ export function createEffects(ctx, bus) {
   wet.gain.value = 0.5;
   room.connect(wet); wet.connect(bus);
 
-  const noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const grain = noise.getChannelData(0);
   for (let i = 0; i < grain.length; i++) grain[i] = Math.random() * 2 - 1;
 
-  // Resolve an era to its key: a scale degree becomes a frequency.
-  const key = era => {
-    const score = SCORE[era] || SCORE[1];
-    const scale = score.major ? MAJOR : MINOR;
-    return (degree, octave = 0) => hz(score.root + 12 * (octave + Math.floor(degree / 5)) + scale[((degree % 5) + 5) % 5]);
-  };
+  // Where a sound's envelope goes: straight to the bus, or placed left or right first.
+  function place(envelope, pan, echo) {
+    const nodes = [envelope];
+    let out = envelope;
+    if (pan) { out = ctx.createStereoPanner(); out.pan.value = pan; envelope.connect(out); nodes.push(out); }
+    out.connect(bus);
+    if (echo) { const send = ctx.createGain(); send.gain.value = echo; out.connect(send); send.connect(room); nodes.push(send); }
+    return () => { for (const node of nodes) node.disconnect(); };
+  }
 
-  function tone(frequency, { at = 0, length = 0.3, gain = 0.05, type = 'sine', attack = 0.004, to, echo = 0.4 }) {
+  function tone(frequency, { at = 0, length = 0.3, gain = 0.05, type = 'sine', attack = 0.004, to, echo = 0.4, pan = 0 }) {
     const start = ctx.currentTime + at;
     const osc = ctx.createOscillator(), envelope = ctx.createGain();
     osc.type = type;
@@ -43,29 +46,38 @@ export function createEffects(ctx, bus) {
     envelope.gain.setValueAtTime(0.0001, start);
     envelope.gain.linearRampToValueAtTime(gain, start + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    osc.connect(envelope); envelope.connect(bus);
-    const send = echo ? ctx.createGain() : null;
-    if (send) { send.gain.value = echo; envelope.connect(send); send.connect(room); }
+    osc.connect(envelope);
+    const release = place(envelope, pan, echo);
     osc.start(start); osc.stop(start + length + 0.02);
-    osc.onended = () => { osc.disconnect(); envelope.disconnect(); send?.disconnect(); };
+    osc.onended = () => { osc.disconnect(); release(); };
   }
 
-  function hiss(frequency, { at = 0, length = 0.08, gain = 0.1, q = 1, to, attack = 0.002, type = 'bandpass', echo = 0.3 }) {
+  function hiss(frequency, { at = 0, length = 0.08, gain = 0.1, q = 1, to, attack = 0.002, type = 'bandpass', echo = 0.3, pan = 0 }) {
     const start = ctx.currentTime + at;
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), envelope = ctx.createGain();
-    source.buffer = noise;
+    source.buffer = noise; source.loop = true;
     filter.type = type; filter.Q.value = q;
     filter.frequency.setValueAtTime(frequency, start);
     if (to) filter.frequency.exponentialRampToValueAtTime(to, start + length);
     envelope.gain.setValueAtTime(0.0001, start);
     envelope.gain.linearRampToValueAtTime(gain, start + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    source.connect(filter); filter.connect(envelope); envelope.connect(bus);
-    const send = echo ? ctx.createGain() : null;
-    if (send) { send.gain.value = echo; envelope.connect(send); send.connect(room); }
+    source.connect(filter); filter.connect(envelope);
+    const release = place(envelope, pan, echo);
     source.start(start, Math.random() * 0.5, length + 0.05);
-    source.onended = () => { source.disconnect(); filter.disconnect(); envelope.disconnect(); send?.disconnect(); };
+    source.onended = () => { source.disconnect(); filter.disconnect(); release(); };
   }
+  return { tone, hiss, noise };
+}
+
+export function createEffects(ctx, bus) {
+  const { tone, hiss } = createVoices(ctx, bus);
+  // Resolve an era to its key: a scale degree becomes a frequency.
+  const key = era => {
+    const score = SCORE[era] || SCORE[1];
+    const scale = score.major ? MAJOR : MINOR;
+    return (degree, octave = 0) => hz(score.root + 12 * (octave + Math.floor(degree / 5)) + scale[((degree % 5) + 5) % 5]);
+  };
 
   return {
     // A pick on stone. The ring climbs as the relic comes loose.

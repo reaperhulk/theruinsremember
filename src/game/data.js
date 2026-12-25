@@ -260,44 +260,47 @@ export const DEPTH = { name: 'The Long Memory', requires: 'resonance', cost: 500
 export const MEMORY_UPGRADE_BY_ID = Object.fromEntries(MEMORY_UPGRADES.map(u => [u.id, u]));
 
 // Achievements add 1% to all production each.
+// Each achievement measures something and is earned when it reaches its goal.
 function buildAchievements() {
   const list = [];
+  const add = (group, id, goal, name, description, measure) => list.push({ id, group, goal, name, description, measure });
+  const plural = (count, word) => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`;
   const earned = [[1, 'First Find'], [1e3, 'A Useful Pile'], [1e5, 'Salvage Economy'], [1e6, 'Millionaire of Rubble'], [1e9, 'Billions Buried'],
     [1e12, 'Trillion-Year Midden'], [1e15, 'Deep Strata'], [1e18, 'Geological Record'], [1e21, 'Stellar Inventory'], [1e24, 'Galactic Ledger'], [1e27, 'Everything, Twice']];
-  for (const [amount, name] of earned) list.push({ id: `earned:${amount}`, name, description: `Recover ${amount.toLocaleString('en-US')} salvage in total.`, test: s => s.totalEarned >= amount });
+  for (const [amount, name] of earned) add('salvage', `earned:${amount}`, amount, name, `Recover ${amount.toLocaleString('en-US')} salvage in total.`, s => s.totalEarned);
   const rates = [[1, 'Trickle'], [10, 'Stream'], [100, 'River'], [1e3, 'Flood'], [1e5, 'Industry'], [1e7, 'Planetary'], [1e9, 'Stellar'], [1e11, 'Galactic'], [1e13, 'Cosmic'], [1e15, 'Recursive']];
-  for (const [amount, name] of rates) list.push({ id: `rate:${amount}`, name, description: `Reach ${amount.toLocaleString('en-US')} salvage per second.`, test: (s, stats) => stats.sps >= amount });
+  for (const [amount, name] of rates) add('salvage', `rate:${amount}`, amount, name, `Reach ${amount.toLocaleString('en-US')} salvage per second.`, (s, stats) => stats.sps);
   const clicks = [[1, 'Dig'], [100, 'Keep Digging'], [1000, 'Blistered'], [10000, 'Unrelenting'], [100000, 'The Hand Remembers']];
-  for (const [amount, name] of clicks) list.push({ id: `clicks:${amount}`, name, description: `Dig by hand ${amount.toLocaleString('en-US')} times.`, test: s => s.clicks >= amount });
+  for (const [amount, name] of clicks) add('digging', `clicks:${amount}`, amount, name, `Dig by hand ${plural(amount, 'time')}.`, s => s.clicks);
   const clickEarned = [[1e3, 'Handful'], [1e6, 'Armful'], [1e9, 'Landslide'], [1e12, 'Hands of the Cycle']];
-  for (const [amount, name] of clickEarned) list.push({ id: `clickEarned:${amount}`, name, description: `Dig up ${amount.toLocaleString('en-US')} salvage by hand.`, test: s => s.clickEarned >= amount });
+  for (const [amount, name] of clickEarned) add('digging', `clickEarned:${amount}`, amount, name, `Dig up ${amount.toLocaleString('en-US')} salvage by hand.`, s => s.clickEarned);
   for (const building of BUILDINGS) {
     for (const count of [1, 50, 100, 150, 200]) {
-      list.push({ id: `own:${building.id}:${count}`, name: count === 1 ? `First ${building.name}` : `${count} ${building.plural}`, description: `Own ${count} ${count === 1 ? building.name : building.plural}.`, test: s => (s.buildings[building.id] || 0) >= count });
+      add('buildings', `own:${building.id}:${count}`, count, count === 1 ? `First ${building.name}` : `${count} ${building.plural}`, `Own ${count} ${count === 1 ? building.name : building.plural}.`, s => s.buildings[building.id] || 0);
     }
   }
-  for (const count of [100, 500, 1000, 2000]) list.push({ id: `buildings:${count}`, name: `${count} Structures`, description: `Own ${count} buildings at once.`, test: (s, stats) => stats.buildingCount >= count });
-  for (const count of [20, 50, 100, 150]) list.push({ id: `upgrades:${count}`, name: `${count} Improvements`, description: `Own ${count} upgrades at once.`, test: s => Object.keys(s.upgrades).length >= count });
+  for (const count of [100, 500, 1000, 2000]) add('building', `buildings:${count}`, count, `${count} Structures`, `Own ${count} buildings at once.`, (s, stats) => stats.buildingCount);
+  for (const count of [20, 50, 100, 150]) add('building', `upgrades:${count}`, count, `${count} Improvements`, `Own ${count} upgrades at once.`, s => Object.keys(s.upgrades).length);
   for (const [era, name] of Object.entries(ERA_NAMES)) {
-    if (era === '1') continue;
-    list.push({ id: `era:${era}`, name, description: `Reach the ${name} era.`, test: s => s.highestEra >= Number(era) });
+    if (era !== '1') add('eras', `era:${era}`, Number(era), name, `Reach the ${name} era.`, s => s.highestEra);
   }
   for (const [count, name] of [[1, 'Caught the Light'], [7, 'Listening'], [27, 'Attuned'], [77, 'Resonant'], [777, 'Nothing Escapes You']]) {
-    list.push({ id: `echoes:${count}`, name, description: `Catch ${count} glimmer${count === 1 ? '' : 's'}.`, test: s => s.echoesCaught >= count });
+    add('glimmers', `echoes:${count}`, count, name, `Catch ${plural(count, 'glimmer')}.`, s => s.echoesCaught);
   }
   for (const [count, name] of [[1, 'Something in the Dirt'], [10, 'A Shelf of Proof'], [20, 'Curator'], [RELICS.length, 'Nothing Left Buried']]) {
-    list.push({ id: `relics:${count}`, name, description: count === 1 ? 'Free a relic from the ruins.' : `Find ${count} different relics.`, test: s => Object.keys(s.relics).length >= count });
+    add('digging', `relics:${count}`, count, name, count === 1 ? 'Free a relic from the ruins.' : `Find ${count} different relics.`, s => Object.keys(s.relics).length);
   }
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
-    list.push({ id: `cycles:${count}`, name, description: `Let the cycle turn ${count} time${count === 1 ? '' : 's'}.`, test: s => s.cycles >= count });
+    add('cycle', `cycles:${count}`, count, name, `Let the cycle turn ${plural(count, 'time')}.`, s => s.cycles);
   }
   for (const [count, name] of [[1, 'A Promise Kept'], [3, 'Devout'], [6, 'By Every Rule']]) {
-    list.push({ id: `vows:${count}`, name, description: `Keep ${count} vow${count === 1 ? '' : 's'}.`, test: s => Object.keys(s.vows).length >= count });
+    add('cycle', `vows:${count}`, count, name, `Keep ${plural(count, 'vow')}.`, s => Object.keys(s.vows).length);
   }
-  list.push({ id: 'trail', name: 'Where It Was Leading', description: 'Follow a trail of light to its end.', test: s => s.trails >= 1 });
-  list.push({ id: 'message', name: 'The Ruins Remember', description: 'Leave a message for the next civilization.', test: s => !!s.message });
+  add('glimmers', 'trail', 1, 'Where It Was Leading', 'Follow a trail of light to its end.', s => s.trails);
+  add('cycle', 'message', 1, 'The Ruins Remember', 'Leave a message for the next civilization.', s => (s.message ? 1 : 0));
   return list;
 }
 
+export const ACHIEVEMENT_GROUPS = { salvage: 'Salvage', digging: 'Digging', building: 'Building', eras: 'Eras', glimmers: 'Glimmers', cycle: 'The cycle' };
 export const ACHIEVEMENTS = buildAchievements();
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));

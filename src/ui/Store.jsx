@@ -6,9 +6,9 @@ import {
 } from '../game/engine.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
 import { upgradeIcon } from './iconArt.js';
+import { BUY_MODES } from './settings.js';
 import { Icon } from './icons.jsx';
 
-const MODES = [1, 10, 100, 'max'];
 const TILES_SHOWN = 12;
 
 function upgradeEra(upgrade) {
@@ -163,7 +163,7 @@ export function Store({ state, mode, onMode, onBuyBuilding, onBuyUpgrade, onBuyA
       <div className="store-heading">
         <h2>Buildings</h2>
         <div className="buy-mode" role="radiogroup" aria-label="Buy amount">
-          {MODES.map(m => (
+          {BUY_MODES.map(m => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'active' : ''} onClick={() => onMode(m)}>
               {m === 'max' ? 'Max' : `×${m}`}
             </button>

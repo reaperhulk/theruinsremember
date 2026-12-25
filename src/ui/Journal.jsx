@@ -1,14 +1,17 @@
 import { useState } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, DEPTH, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, MEMORY_UPGRADES, UPGRADES, UPGRADE_BY_ID } from '../game/data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, DEPTH, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, MEMORY_UPGRADES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  areVowsKnown, getAvailableMemories, getBuildingCount, getDepthCost, getClickValue, getGlobalMultiplier, getNextMemoryAt,
-  canLeaveMessage, getAchievementBonus, getMemoryMultiplier, getOfflineEfficiency, getPendingMemories, getSps, getTotalMemories, isMemoryUpgradeAvailable,
+  areVowsKnown, getAvailableMemories, getDepthCost, getNextMemoryAt,
+  canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories, isMemoryUpgradeAvailable,
 } from '../game/engine.js';
 import { CHAPTERS, MESSAGES } from '../game/lore.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID } from '../game/relics.js';
+import { Achievements } from './Achievements.jsx';
+import { Options } from './Options.jsx';
 import { Relics } from './Relics.jsx';
-import { formatAmount, formatNumber, formatTime } from './format.js';
+import { Stats } from './Stats.jsx';
+import { formatAmount, formatNumber } from './format.js';
 
 const TABS = [
   ['chronicle', 'Chronicle'],
@@ -51,17 +54,27 @@ function recentEntries(log) {
 }
 
 function Chronicle({ state, onRewriteMessage }) {
+  const [reading, setReading] = useState(null);
+  const page = reading ?? state.era;
   const nextEra = state.era < ERA_COUNT ? state.era + 1 : null;
   const target = nextEra ? ERA_THRESHOLDS[nextEra] : null;
   const progress = target ? Math.min(1, Math.log10(1 + state.runEarned) / Math.log10(1 + target)) : 1;
-  const chapter = CHAPTERS[state.era];
+  const chapter = CHAPTERS[page];
   return (
     <div className="chronicle">
       <article className="chapter" style={{ '--chapter': chapter.color }}>
-        <p className="eyebrow">Era {state.era} · {ERA_NAMES[state.era]}</p>
+        <div className="chapter-head">
+          <p className="eyebrow">Era {page} · {ERA_NAMES[page]}</p>
+          {state.highestEra > 1 && (
+            <span className="pager">
+              <button type="button" aria-label="Previous chapter" disabled={page <= 1} onClick={() => setReading(page - 1)}>‹</button>
+              <button type="button" aria-label="Next chapter" disabled={page >= state.highestEra} onClick={() => setReading(page + 1)}>›</button>
+            </span>
+          )}
+        </div>
         <h3>{chapter.title}</h3>
         <p>{chapter.discovery}</p>
-        {nextEra ? (
+        {page !== state.era ? <button type="button" className="back" onClick={() => setReading(null)}>Back to the present</button> : nextEra ? (
           <div className="era-progress">
             <div className="bar" role="progressbar" aria-label={`Progress to ${ERA_NAMES[nextEra]}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
               <span style={{ width: `${progress * 100}%` }} />
@@ -171,78 +184,6 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   );
 }
 
-function Achievements({ state }) {
-  const earned = Object.keys(state.achievements).length;
-  return (
-    <div>
-      <p>{earned} of {ACHIEVEMENTS.length} achievements. Each adds {Math.round(getAchievementBonus(state) * 100)}% to all production, and Archivist improvements multiply production further for every achievement.</p>
-      <ul className="achievement-grid">
-        {ACHIEVEMENTS.map(a => {
-          const has = !!state.achievements[a.id];
-          return <li key={a.id} className={has ? 'earned' : ''} title={`${a.name}: ${a.description}`}><strong>{has ? a.name : '???'}</strong><span>{a.description}</span></li>;
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function Stats({ state }) {
-  const rows = [
-    ['Salvage', formatAmount(state.salvage)],
-    ['Per second', formatNumber(getSps(state))],
-    ['Per click', formatNumber(getClickValue(state))],
-    ['Recovered this cycle', formatAmount(state.runEarned)],
-    ['Recovered in total', formatAmount(state.totalEarned)],
-    ['Dug by hand', `${formatAmount(state.clickEarned)} in ${state.clicks.toLocaleString('en-US')} clicks`],
-    ['Buildings', getBuildingCount(state).toLocaleString('en-US')],
-    ['Improvements', `${Object.keys(state.upgrades).length} of ${UPGRADES.length}`],
-    ['Production multiplier', `×${getGlobalMultiplier(state).toFixed(2)}`],
-    ['Relics found', `${Object.keys(state.relics).length} of ${RELICS.length}`],
-    ['Glimmers caught', state.echoesCaught.toLocaleString('en-US')],
-    ['Vows kept', `${Object.keys(state.vows).length} of ${VOWS.length}`],
-    ['Cycles', state.cycles.toLocaleString('en-US')],
-    ['Highest era', `${state.highestEra} · ${ERA_NAMES[state.highestEra]}`],
-    ['While away', `${Math.round(getOfflineEfficiency(state) * 100)}% production`],
-    ['This cycle', formatTime(state.runTime)],
-    ['All cycles', formatTime(state.totalTime)],
-  ];
-  return <dl className="stat-list">{rows.map(([k, v]) => <div key={k} className="stat-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
-}
-
-function Options({ audio, settings, onSettings, onExport, onImport, onReset }) {
-  const [text, setText] = useState('');
-  const [message, setMessage] = useState(null);
-  const [confirmReset, setConfirmReset] = useState(false);
-  return (
-    <div className="options">
-      <h3>Sound</h3>
-      <label className="row"><input type="checkbox" checked={settings.music} onChange={e => onSettings({ music: e.target.checked })} /> Music{audio.status === 'playing' ? ` · ${audio.theme}` : ''}</label>
-      <label className="row">Music volume <input type="range" min="0" max="1" step="0.05" value={settings.musicVolume} onChange={e => onSettings({ musicVolume: Number(e.target.value) })} /></label>
-      <label className="row">Effects volume <input type="range" min="0" max="1" step="0.05" value={settings.effectsVolume} onChange={e => onSettings({ effectsVolume: Number(e.target.value) })} /></label>
-      <h3>Display</h3>
-      <label className="row"><input type="checkbox" checked={settings.lowPower} onChange={e => onSettings({ lowPower: e.target.checked })} /> Low-power animation</label>
-      <label className="row"><input type="checkbox" checked={settings.numbers} onChange={e => onSettings({ numbers: e.target.checked })} /> Floating numbers when digging</label>
-      <h3>Save</h3>
-      <div className="row wrap">
-        <button type="button" onClick={() => { setText(onExport()); setMessage('Copy this text somewhere safe.'); }}>Export</button>
-        <button type="button" onClick={() => {
-          try { onImport(text); setMessage('Save imported.'); } catch { setMessage('That save could not be read.'); }
-        }} disabled={!text.trim()}>Import</button>
-      </div>
-      <textarea aria-label="Save text" value={text} onChange={e => setText(e.target.value)} rows={3} placeholder="Paste an exported save here to import it." />
-      {message && <p className="muted" role="status">{message}</p>}
-      <h3>Start over</h3>
-      {confirmReset ? (
-        <div className="confirm">
-          <p>Erase everything, including memories and achievements?</p>
-          <button type="button" className="danger" onClick={() => { setConfirmReset(false); onReset(); }}>Erase</button>
-          <button type="button" onClick={() => setConfirmReset(false)}>Keep playing</button>
-        </div>
-      ) : <button type="button" className="danger" onClick={() => setConfirmReset(true)}>Hard reset</button>}
-    </div>
-  );
-}
-
 export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onBuyDepth, onBreakVow, onRewriteMessage, ...options }) {
   const pending = getPendingMemories(state);
   return (
@@ -250,12 +191,12 @@ export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onBuyDepth, on
       <div className="tabs" role="tablist">
         {TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => onTab(id)}>
-            {label}{id === 'cycle' && pending > 0 ? <span className="badge">{formatAmount(pending)}</span> : null}
+            {id === 'options' ? <><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.6 1h2.8l.5 2.4 1.7.7 2-1.3 2 2-1.300 2 .7 1.700L19.400 9v2.800l-2.400.5-.7 1.700 1.300 2-2 2-2-1.300-1.700.7-.5 2.400H8.600l-.5-2.400-1.700-.7-2 1.300-2-2 1.300-2-.7-1.700L.6 11.800V9L3 8.500l.7-1.700-1.300-2 2-2 2 1.300 1.700-.7zM10 7a3.400 3.400 0 100 6.800A3.400 3.400 0 0010 7z" fillRule="evenodd" /></svg><span className="sr-only">{label}</span></> : label}{id === 'cycle' && pending > 0 ? <span className="badge">{formatAmount(pending)}</span> : null}
           </button>
         ))}
       </div>
       <div className="tab-body" role="tabpanel">
-        {tab === 'chronicle' && <Chronicle state={state} onRewriteMessage={onRewriteMessage} />}
+        {tab === 'chronicle' && <Chronicle key={state.era} state={state} onRewriteMessage={onRewriteMessage} />}
         {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} />}
         {tab === 'relics' && <Relics state={state} />}
         {tab === 'achievements' && <Achievements state={state} />}

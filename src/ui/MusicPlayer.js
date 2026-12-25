@@ -69,7 +69,7 @@ export function createMusicInstrument(ctx, destination) {
 
 export function createMusicPlayer(ctx, destination) {
   const instrument = createMusicInstrument(ctx, destination);
-  let era = 1, cycle = 0, activity = false, bar = 0, pending = [], nextBar = 0, timer = null;
+  let era = 1, cycle = 0, activity = 0, bar = 0, pending = [], nextBar = 0, timer = null;
   function schedule() {
     if (ctx.state !== 'running') return;
     // A background interruption drops missed beats instead of playing a backlog.
@@ -95,11 +95,13 @@ export function createMusicPlayer(ctx, destination) {
   const stop = () => { clearInterval(timer); timer = null; pending = []; instrument.silence(); };
   return {
     start, stop,
-    setScene(nextEra, nextCycle = 0, nextActivity = false) {
+    setScene(nextEra, nextCycle = 0, nextActivity = 0) {
+      // The band picks up from the next bar; only a new place starts a new piece.
+      activity = nextActivity;
       nextEra = SCORE[nextEra] ? nextEra : 1;
-      if (nextEra === era && nextCycle === cycle && !!nextActivity === activity) return;
+      if (nextEra === era && nextCycle === cycle) return;
       const playing = timer !== null;
-      stop(); era = nextEra; cycle = nextCycle; activity = !!nextActivity; bar = 0;
+      stop(); era = nextEra; cycle = nextCycle; bar = 0;
       if (playing) start();
     },
     get playing() { return timer !== null; },

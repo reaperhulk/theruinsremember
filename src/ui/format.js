@@ -3,11 +3,15 @@
 // Thresholds use 999.95*10^N instead of 10^(N+3) to prevent toFixed(1)
 // rounding up to "1000.0" at tier boundaries (e.g., 999.96 → "1000.0" vs "1.0K")
 
+let scientific = false;
+export function setScientific(on) { scientific = !!on; }
+
 export function formatNumber(n) {
   if (n !== n) return '0'; // NaN guard
   if (n === 0) return '0';
   if (!isFinite(n)) return 'Infinity';
   if (n < 0) return '-' + formatNumber(-n);
+  if (scientific && n >= 999.95e3) return n.toExponential(2).replace('e+', 'e');
   if (n >= 999.95e60) return n.toExponential(1);              // beyond vigintillion, use scientific
   if (n >= 999.95e57) return (n / 1e60).toFixed(1) + 'Vg';   // vigintillion
   if (n >= 999.95e54) return (n / 1e57).toFixed(1) + 'Od';   // octodecillion

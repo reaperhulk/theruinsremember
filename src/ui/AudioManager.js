@@ -1,14 +1,18 @@
+import { createAmbience } from './ambience.js';
 import { createEffects } from './effects.js';
 import { createMusicPlayer } from './MusicPlayer.js';
 let audioCtx = null;
 let muted = false;
 let effectsVolume = 0.7;
+let ambienceVolume = 0.5;
 export const DEFAULT_AUDIO_LEVELS = { effects: 0.7, music: 0.45 };
 let musicVolume = DEFAULT_AUDIO_LEVELS.music;
 let effectsBus;
 let musicBus;
 let musicPlayer;
 let effects;
+let ambienceBus;
+let ambience;
 let musicEnabled = true;
 let ambientRequested = false;
 let playbackStatus = 'waiting';
@@ -27,6 +31,8 @@ function syncPlayback() {
     musicPlayer?.stop();
     reportMusic(!musicEnabled || muted || musicVolume === 0 || document.hidden ? 'paused' : 'waiting');
   }
+  if (ambientRequested && !muted && ambienceVolume > 0 && !document.hidden && audioCtx?.state === 'running') ambience?.start();
+  else ambience?.stop();
 }
 let musicEra = 1;
 let musicCycle = 0;
@@ -66,8 +72,11 @@ function getCtx() {
     musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
     effects = createEffects(audioCtx, effectsBus);
     musicPlayer = createMusicPlayer(audioCtx, musicBus);
+    ambienceBus = audioCtx.createGain(); ambienceBus.connect(audioCtx.destination);
+    ambience = createAmbience(audioCtx, ambienceBus);
+    ambience.setEra(musicEra);
     musicPlayer.setScene(musicEra, musicCycle, musicActivity);
-    setVolumes(effectsVolume, musicVolume);
+    setVolumes(effectsVolume, musicVolume, ambienceVolume);
   }
   if (audioCtx.state !== 'running' && audioCtx.state !== 'closed' && !document.hidden) audioCtx.resume().then(syncPlayback).catch(() => reportMusic('waiting'));
   return audioCtx;
@@ -85,9 +94,11 @@ function updateAudioSession() {
   } catch { /* older browsers have no audio session API */ }
 }
 
-export function setVolumes(effects, music) {
+export function setVolumes(effects, music, ambient = ambienceVolume) {
   effectsVolume = Math.max(0, Math.min(1, Number(effects) || 0));
   musicVolume = Math.max(0, Math.min(1, Number(music) || 0));
+  ambienceVolume = Math.max(0, Math.min(1, Number(ambient) || 0));
+  if (ambienceBus) ambienceBus.gain.setTargetAtTime(muted || document.hidden ? 0 : ambienceVolume, audioCtx.currentTime, 0.12);
   if (effectsBus) effectsBus.gain.setTargetAtTime(muted || document.hidden ? 0 : effectsVolume, audioCtx.currentTime, 0.04);
   if (musicBus) musicBus.gain.setTargetAtTime(muted || !musicEnabled || document.hidden ? 0 : musicVolume, audioCtx.currentTime, 0.12);
   syncPlayback();
@@ -95,10 +106,11 @@ export function setVolumes(effects, music) {
 export function setMusicEra(era, cycle = 0, activity = 0) {
   musicEra = era; musicCycle = cycle; musicActivity = activity;
   musicPlayer?.setScene(era, cycle, activity);
+  ambience?.setEra(era);
 }
 export function startAmbient() {
   ambientRequested = true;
-  if (!musicEnabled || muted || musicVolume === 0 || document.hidden) return;
+  if (muted || document.hidden) return;
   try { getCtx(); setVolumes(effectsVolume, musicVolume); } catch { reportMusic('unavailable'); }
 }
 // Must be called synchronously from a user gesture. Safari only lets audio
@@ -121,7 +133,7 @@ export function unlockAudio() {
     setVolumes(effectsVolume, musicVolume);
   } catch { reportMusic('unavailable'); }
 }
-export function stopAmbient() { ambientRequested = false; musicPlayer?.stop(); if (musicBus) musicBus.gain.value = 0; reportMusic('paused'); }
+export function stopAmbient() { ambientRequested = false; musicPlayer?.stop(); ambience?.stop(); if (musicBus) musicBus.gain.value = 0; reportMusic('paused'); }
 
 export function syncAudioVisibility() {
   setVolumes(effectsVolume, musicVolume);

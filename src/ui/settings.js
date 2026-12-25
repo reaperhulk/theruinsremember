@@ -1,0 +1,23 @@
+import { useCallback, useState } from 'react';
+
+export const BUY_MODES = [1, 10, 100, 'max'];
+
+const SETTINGS_KEY = 'the-ruins-remember-settings';
+const DEFAULT_SETTINGS = { music: true, musicVolume: 0.45, effectsVolume: 0.7, ambienceVolume: 0.5, lowPower: false, numbers: true, scientific: false, buyMode: 1 };
+
+function loadSettings() {
+  try {
+    const saved = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') };
+    return BUY_MODES.includes(saved.buyMode) ? saved : { ...saved, buyMode: 1 };
+  } catch { return DEFAULT_SETTINGS; }
+}
+
+export function useSettings() {
+  const [settings, setSettings] = useState(loadSettings);
+  const change = useCallback(patch => setSettings(current => {
+    const next = { ...current, ...patch };
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* settings are a convenience */ }
+    return next;
+  }), []);
+  return [settings, change];
+}

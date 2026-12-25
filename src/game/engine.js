@@ -156,15 +156,22 @@ export function getAchievementBonus(state) {
   return state.memoryUpgrades.resonance ? 0.02 : 0.01;
 }
 
-export function getGlobalMultiplier(state) {
+// Everything that multiplies all production, by where it comes from.
+export function getMultiplierParts(state) {
   const achievements = Object.keys(state.achievements).length;
   const { global, archivists } = upgradeEffects(state.upgrades);
-  return (state.vow === 'amnesia' ? 1 : getMemoryMultiplier(state))
-    * DEPTH.bonus ** state.depth
-    * (1 + getAchievementBonus(state) * achievements)
-    * (1 + ARCHIVE_RATE * achievements) ** archivists
-    * global
-    * (state.memoryUpgrades.unbrokenChain ? 1.5 : 1);
+  return {
+    memories: state.vow === 'amnesia' ? 1 : getMemoryMultiplier(state),
+    lessons: DEPTH.bonus ** state.depth * (state.memoryUpgrades.unbrokenChain ? 1.5 : 1),
+    achievements: 1 + getAchievementBonus(state) * achievements,
+    archivists: (1 + ARCHIVE_RATE * achievements) ** archivists,
+    improvements: global,
+  };
+}
+
+export function getGlobalMultiplier(state) {
+  const parts = getMultiplierParts(state);
+  return parts.memories * parts.lessons * parts.achievements * parts.archivists * parts.improvements;
 }
 
 export function getBuildingMultiplier(state, buildingId) {
@@ -366,7 +373,7 @@ export function checkAchievements(state) {
   for (const achievement of ACHIEVEMENTS) {
     if (state.achievements[achievement.id]) continue;
     stats ??= getStats(state);
-    if (achievement.test(state, stats)) (earned ??= []).push(achievement.id);
+    if (achievement.measure(state, stats) >= achievement.goal) (earned ??= []).push(achievement.id);
   }
   if (!earned) return state;
   let next = { ...state, achievements: { ...state.achievements, ...Object.fromEntries(earned.map(id => [id, true])) } };

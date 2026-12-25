@@ -10,7 +10,7 @@ import { formatNumber } from './format.js';
 const STILL = { x: 0, y: 0 };
 const MAX_FLOATERS = 24;
 
-export function RuinsCanvas({ children, state, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
+export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state));
@@ -119,6 +119,9 @@ export function RuinsCanvas({ children, state, clickValue, showNumbers, onDig, o
     float({ x: x + (Math.random() - 0.5) * 34, y: y - Math.random() * 16, drift: (Math.random() - 0.5) * 70, text: `+${formatNumber(clickValue)}` }, 900);
     if (freed) float({ x: rect.width / 2, y: rect.height * 0.38, text: `+${formatNumber(freed.amount)}`, big: true }, 1600);
   }, [onDig, clickValue, showNumbers, lowPower]);
+
+  // Lets a key press dig as if the center had been tapped.
+  useEffect(() => { digRef.current = () => dig(); }, [digRef, dig]);
 
   const echo = state.echo.active;
   return (

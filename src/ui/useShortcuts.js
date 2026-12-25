@@ -1,0 +1,32 @@
+import { useEffect, useRef } from 'react';
+
+export const SHORTCUTS = [
+  ['Space', 'Dig'],
+  ['G', 'Catch the glimmer'],
+  ['1 – 0', 'Buy a building, counting from the top'],
+  ['U', 'Buy every improvement you can afford'],
+  ['B', 'Change how many buildings you buy at once'],
+  ['M', 'Music on or off'],
+];
+
+// Keys that work anywhere in the game, except while typing or in a dialog.
+// `actions` maps a key to what it does; digits arrive as `building(index)`.
+export function useShortcuts(actions) {
+  const latest = useRef(actions);
+  useEffect(() => { latest.current = actions; });
+  useEffect(() => {
+    const onKey = event => {
+      if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+      if (event.target.closest?.('input, textarea, [role="dialog"]') || document.querySelector('[role="dialog"]')) return;
+      // Space and Enter still press whatever button has the focus.
+      if (event.key === ' ' && event.target.closest?.('button')) return;
+      const { building, ...keys } = latest.current;
+      const action = /^\d$/.test(event.key) ? () => building((Number(event.key) + 9) % 10) : keys[event.key.toLowerCase()];
+      if (!action) return;
+      event.preventDefault();
+      action();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}

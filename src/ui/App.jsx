@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, leaveMessage, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
@@ -15,30 +15,15 @@ import {
 import { RuinsCanvas } from './RuinsCanvas.jsx';
 import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
+import { BUY_MODES, useSettings } from './settings.js';
 import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
-import { formatAmount, formatNumber, formatTime } from './format.js';
-
-const SETTINGS_KEY = 'the-ruins-remember-settings';
-const DEFAULT_SETTINGS = { music: true, musicVolume: 0.45, effectsVolume: 0.7, lowPower: false, numbers: true };
+import { formatAmount, formatNumber, formatTime, setScientific } from './format.js';
+import { useShortcuts } from './useShortcuts.js';
 
 // Notices that carry a line of story stay long enough to read it.
 const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 3500 };
-
-function loadSettings() {
-  try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return DEFAULT_SETTINGS; }
-}
-
-function useSettings() {
-  const [settings, setSettings] = useState(loadSettings);
-  const change = useCallback(patch => setSettings(current => {
-    const next = { ...current, ...patch };
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* settings are a convenience */ }
-    return next;
-  }), []);
-  return [settings, change];
-}
 
 // A slow ticker of things found in the ruins, from every era reached so far.
 function Ticker({ era, cycles, message }) {
@@ -154,7 +139,23 @@ function Epilogue({ state }) {
 
 function Modal({ title, children, onClose, action = 'Continue', secondary, className = '' }) {
   const ref = useRef(null);
-  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = secondary?.onClick || onClose; });
+  // Take the focus, keep it inside, leave on Escape, and give it back.
+  useEffect(() => {
+    const before = document.activeElement;
+    ref.current?.focus({ preventScroll: true });
+    const dialog = ref.current?.closest('[role="dialog"]');
+    const onKey = event => {
+      if (event.key === 'Escape') { event.preventDefault(); close.current(); }
+      if (event.key !== 'Tab' || !dialog) return;
+      const stops = [...dialog.querySelectorAll('button:not(:disabled)')];
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (document.activeElement === edge || !dialog.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); before?.focus?.({ preventScroll: true }); };
+  }, []);
   const primary = <button ref={ref} type="button" className="primary" onClick={onClose}>{action}</button>;
   return (
     <div className="modal-backdrop" role="presentation">
@@ -178,7 +179,8 @@ export function App() {
   const [settings, changeSettings] = useSettings();
   const [tab, setTab] = useState('chronicle');
   const [mobileView, setMobileView] = useState('store');
-  const [buyMode, setBuyMode] = useState(1);
+  setScientific(settings.scientific);
+  const digRef = useRef(null);
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
   const [story, setStory] = useState(null);
@@ -237,10 +239,20 @@ export function App() {
   }, [state.log, state.era, toast]);
 
   useEffect(() => {
-    setVolumes(settings.effectsVolume, settings.musicVolume);
+    setVolumes(settings.effectsVolume, settings.musicVolume, settings.ambienceVolume);
     setMusicEnabled(settings.music);
-  }, [settings.effectsVolume, settings.musicVolume, settings.music]);
-  useEffect(() => { setMusicEra(state.era, state.cycles, 0); }, [state.era, state.cycles]);
+  }, [settings.effectsVolume, settings.musicVolume, settings.ambienceVolume, settings.music]);
+  // The music rises while the player digs, and again while a glimmer's gift lasts.
+  const digs = useRef(state.clicks);
+  const [digging, setDigging] = useState(false);
+  useEffect(() => { digs.current = state.clicks; }, [state.clicks]);
+  useEffect(() => {
+    let last = digs.current;
+    const timer = setInterval(() => { setDigging(digs.current - last >= 6); last = digs.current; }, 4000);
+    return () => clearInterval(timer);
+  }, []);
+  const activity = state.buffs.length ? 2 : digging ? 1 : 0;
+  useEffect(() => { setMusicEra(state.era, state.cycles, activity); }, [state.era, state.cycles, activity]);
   useEffect(() => {
     // Browsers only allow sound after the player interacts with the page, and
     // Safari only counts some events as that interaction. Keep listening: iOS
@@ -302,13 +314,29 @@ export function App() {
   const onBuyDepth = useCallback(() => update(s => { playImprove(s.era); return buyDepth(s); }), [update]);
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
+  const setBuyMode = useCallback(buyMode => changeSettings({ buyMode }), [changeSettings]);
+  const toggleMusic = () => { changeSettings({ music: !settings.music }); startAmbient(); };
+  useShortcuts({
+    ' ': () => digRef.current?.(),
+    g: () => { if (state.echo.active) catchTheEcho(); },
+    u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
+    b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
+    m: toggleMusic,
+    building: index => {
+      const building = BUILDINGS.filter(b => isBuildingRevealed(state, b.id))[index];
+      if (!building) return;
+      const amount = settings.buyMode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : settings.buyMode;
+      if (getBuildingCost(state, building.id, amount) <= state.salvage) onBuyBuilding(building.id, amount);
+    },
+  });
+
   const musicTheme = SCORE[state.era]?.name;
   return (
     <div className={`app era-${state.era}${settings.lowPower ? ' low-power' : ''}`} style={{ '--chapter': CHAPTERS[state.era].color }}>
       <header className="topbar">
         <h1>The Ruins Remember</h1>
         <span className="era-label">Era {state.era} · {ERA_NAMES[state.era]}</span>
-        <button type="button" className="music-toggle" aria-pressed={settings.music} onClick={() => { changeSettings({ music: !settings.music }); startAmbient(); }}>
+        <button type="button" className="music-toggle" aria-pressed={settings.music} onClick={toggleMusic}>
           <span aria-hidden="true">♪</span> <span className="music-word">Music </span>{settings.music ? 'on' : 'off'}
         </button>
       </header>
@@ -319,7 +347,7 @@ export function App() {
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
             <p className="rate">{formatNumber(sps)} per second · {formatNumber(clickValue)} per dig</p>
           </div>
-          <RuinsCanvas state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} onDone={() => setChapterCard(null)} />}
           </RuinsCanvas>
           {state.vow && <VowBanner state={state} />}
@@ -332,7 +360,7 @@ export function App() {
             <button key={id} type="button" className={mobileView === id ? 'active' : ''} aria-pressed={mobileView === id} onClick={() => setMobileView(id)}>{label}</button>
           ))}
         </nav>
-        <Store state={state} mode={buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
+        <Store state={state} mode={settings.buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
         <Journal state={state} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}
