@@ -134,6 +134,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
         {(page < ERA_COUNT ? state.highestEra > page : Boolean(state.message)) && <p>{chapter.leaving}</p>}
         {state.roads[page] !== undefined && <p className="sighting"><strong>{CROSSROADS[page].roads[state.roads[page]].name}.</strong> {CROSSROADS[page].roads[state.roads[page]].effect}</p>}
         {state.cycles > 0 && CROSSROADS[page] && <RoadsHere era={page} walked={state.walked} />}
+        {page === 1 && state.buildings.scavenger > 0 && <p className="sighting muted">The people around the ring have things to say, if you <span className="for-mouse">point at</span><span className="for-touch">tap</span> them. So does the dog.</p>}
         {state.sights[page] ? <p className="sighting"><strong>{SIGHTS[page].name}.</strong> {SIGHTS[page].text}</p>
           : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. <span className="for-mouse">Point at</span><span className="for-touch">Tap</span> it when it does.</p>}
         {state.sights[page + ERA_COUNT] && <p className="sighting"><strong>{SIGHTS[page + ERA_COUNT].name}.</strong> {SIGHTS[page + ERA_COUNT].text}</p>}
