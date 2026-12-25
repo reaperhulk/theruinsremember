@@ -10,6 +10,7 @@ import { digital, industry, planetfall } from './ground.js';
 import { drawMidwinter, isMidwinter } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawSight, sightAt } from './sights.js';
+import { VEILS, drawVowed } from './vowed.js';
 import { drawWeather } from './weather.js';
 import { dyson, interstellar, orbit, solar } from './space.js';
 
@@ -25,10 +26,12 @@ const AT_REST = { digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false 
 export function sceneCounts(state, era = state.era) {
   const [first, second] = BUILDINGS.filter(b => b.era === era);
   const cap = SCENES[era].cap;
-  // The newest things the last cycle built are the ones worth finding again.
-  const past = BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
-  const crew = crewSize(Object.values(state.buildings).reduce((sum, n) => sum + n, 0));
-  return { past, era, crew, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  // The newest things the last cycle built are the ones worth finding again,
+  // for anyone who has not vowed to forget them.
+  const past = state.vow === 'amnesia' ? [] : BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
+  const everyone = crewSize(Object.values(state.buildings).reduce((sum, n) => sum + n, 0));
+  const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
+  return { past, era, crew, vow: state.vow, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -87,7 +90,11 @@ export function createSceneRenderer() {
     }
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
+    const vowed = () => drawVowed(ctx, t, counts.vow, crewAt(t, counts, calm), doing.left, calm);
+    // What lies on the ground goes under people's feet.
+    if (counts.vow && !VEILS.has(counts.vow)) vowed();
     drawCrew(ctx, t, counts, doing, calm);
+    if (VEILS.has(counts.vow)) vowed();
     if (!calm) drawWeather(ctx, t, counts.era);
     if (midwinter) drawMidwinter(ctx, t, counts.era, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

@@ -3,6 +3,7 @@ import { ECHO_EFFECTS } from '../game/data.js';
 import { getCacheAmount, getRelicDigs } from '../game/engine.js';
 import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDigSite } from './relicDig.js';
 import { CHAPTERS } from '../game/lore.js';
+import { VOW_BY_ID } from '../game/vows.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
 import { createSceneRenderer, crewInView, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
@@ -37,7 +38,11 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
-  useEffect(() => { sceneRef.current = sceneCounts(state, era); cyclesRef.current = state.cycles; }, [era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { sceneRef.current = sceneCounts(state, era); cyclesRef.current = state.cycles; }, [era, state.buildings, state.vow]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const { limit } = VOW_BY_ID[state.vow] ?? {};
+  const left = limit ? Math.max(0, 1 - state.runTime / limit) : 1;
+  useEffect(() => { doingRef.current.left = left; }, [left]);
 
   // She is there to be seen the moment she is noticed.
   useEffect(() => {
