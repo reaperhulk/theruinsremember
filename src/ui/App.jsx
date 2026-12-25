@@ -145,6 +145,7 @@ export function App() {
   setScientific(settings.scientific);
   const digRef = useRef(null);
   const lookRef = useRef(null);
+  const petRef = useRef(null);
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
   const [story, setStory] = useState(null);
@@ -386,6 +387,7 @@ export function App() {
     g: () => { if (state.echo.active) catchTheEcho(); },
     h: () => { if (state.echo.active?.pair) catchTheEcho(1); },
     l: () => lookRef.current?.(),
+    p: () => petRef.current?.(),
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,
@@ -421,7 +423,7 @@ export function App() {
             </p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} petRef={petRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
             {crossroads && !sitting && <button type="button" className="signpost" onClick={() => setDeciding(true)}><Icon id="signpost" /> A crossroads</button>}
             {here !== state.era && !wandering && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}

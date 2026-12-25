@@ -187,7 +187,7 @@ export function createEffects(ctx, bus) {
       tone(520, { length: 0.16, gain: 0.028, type: 'triangle', attack: 0.03, to: 760, echo: 0.4 });
       for (let i = 0; i < 30; i++) {
         const swell = Math.sin((i + 0.5) / 30 * Math.PI) ** 0.6;
-        hiss(150 + (i % 14 < 7 ? 25 : 0), { at: 0.22 + i * 0.042, length: 0.036, gain: 0.22 * swell, q: 1.3, attack: 0.008, type: 'lowpass', echo: 0 });
+        hiss(240 + (i % 14 < 7 ? 40 : 0), { at: 0.22 + i * 0.042, length: 0.036, gain: 0.26 * swell, q: 1.3, attack: 0.008, type: 'lowpass', echo: 0 });
       }
     },
     // Not enough salvage: a knuckle on an empty box.

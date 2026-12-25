@@ -50,7 +50,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, sitting, hold, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, sitting, hold, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -220,6 +220,14 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     return () => clearInterval(timer);
   }, [sitting, onVoice]);
   useEffect(() => { lookRef.current = look; }, [lookRef, look]);
+  useEffect(() => {
+    petRef.current = () => {
+      if (!sceneRef.current.animals) return;
+      const who = doingRef.current.petted?.who === 'dog' ? 'cat' : 'dog';
+      doingRef.current.petted = { who, at: performance.now() / 1000 };
+      onPet(who);
+    };
+  }, [petRef, onPet]);
 
   const dig = useCallback((clientX, clientY, aimed = false) => {
     const rect = wrapRef.current.getBoundingClientRect();
