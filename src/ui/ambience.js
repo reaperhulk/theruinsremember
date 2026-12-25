@@ -1,12 +1,14 @@
 // The sound of each place, under the music: a steady bed of air and hum, and
 // small sounds that come and go on their own time.
 import { createVoices } from './effects.js';
+import { weatherAt } from './scenes/weather.js';
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const between = (a, b) => a + Math.random() * (b - a);
 const side = () => between(-0.8, 0.8);
 
 // air: filtered noise that swells slowly. hum: a tone, doubled a little sharp so it beats.
+// weather: more air, heard only while the scene's weather lasts.
 // sounds: how many seconds apart, and what is heard.
 export const PLACES = {
   // Night wind over the wreck, a fire, crickets.
@@ -101,6 +103,20 @@ export const PLACES = {
   },
 };
 
+// What the weather of each place sounds like. On the Moon it makes no sound.
+const WEATHER_AIR = {
+  1: [{ frequency: 5200, q: 0.35, gain: 0.05, sway: 0.25, rate: 0.13 }, { frequency: 850, q: 0.5, gain: 0.07, sway: 0.3, rate: 0.21 }],
+  2: [{ frequency: 460, q: 0.7, gain: 0.16, sway: 0.7, rate: 0.31 }],
+  3: [{ frequency: 2900, q: 4, gain: 0.04, sway: 0.9, rate: 2.7 }],
+  5: [{ frequency: 620, q: 1.6, gain: 0.2, sway: 0.8, rate: 0.19 }, { frequency: 3600, q: 0.6, gain: 0.025, sway: 0.6, rate: 0.37 }],
+  6: [{ frequency: 740, q: 2.6, gain: 0.13, sway: 0.8, rate: 0.23 }],
+  7: [{ frequency: 58, q: 1, gain: 0.6, sway: 0.6, rate: 0.3 }, { frequency: 1500, q: 0.8, gain: 0.03, sway: 0.9, rate: 0.6 }],
+  // Applause, from a long way up.
+  8: [{ frequency: 1700, q: 0.6, gain: 0.05, sway: 0.5, rate: 5.3 }, { frequency: 2600, q: 0.8, gain: 0.03, sway: 0.7, rate: 3.7 }],
+  9: [{ frequency: 1976, q: 24, gain: 0.12, sway: 0.7, rate: 0.17 }, { frequency: 1480, q: 24, gain: 0.12, sway: 0.7, rate: 0.13 }],
+  10: [{ frequency: 260, q: 0.6, gain: 0.16, sway: 0.5, rate: 0.9 }],
+};
+
 export function createAmbience(ctx, destination) {
   let place = null, era = 1, timer = null;
 
@@ -118,12 +134,15 @@ export function createAmbience(ctx, destination) {
       running.push(osc);
     };
     const { air = [], hum = [], sounds = [] } = PLACES[id] || PLACES[1];
-    for (const layer of air) {
+    const weather = ctx.createGain();
+    weather.gain.value = 0;
+    weather.connect(out);
+    for (const layer of [...air, ...(WEATHER_AIR[id] || [])]) {
       const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), level = ctx.createGain();
       source.buffer = voices.noise; source.loop = true;
       filter.type = 'bandpass'; filter.frequency.value = layer.frequency; filter.Q.value = layer.q;
       level.gain.value = layer.gain * (1 - layer.sway / 2);
-      source.connect(filter); filter.connect(level); level.connect(out);
+      source.connect(filter); filter.connect(level); level.connect(air.includes(layer) ? out : weather);
       source.start(); running.push(source);
       drift(level.gain, layer.gain * layer.sway / 2, layer.rate);
       drift(filter.frequency, layer.frequency * 0.25 * layer.sway, layer.rate * 0.63);
@@ -138,6 +157,7 @@ export function createAmbience(ctx, destination) {
     const next = sounds.map(([[a, b]]) => ctx.currentTime + between(a, b));
     return {
       step() {
+        weather.gain.setTargetAtTime(weatherAt(performance.now() / 1000, id), ctx.currentTime, 0.4);
         sounds.forEach(([[a, b], play], i) => {
           if (ctx.currentTime < next[i]) return;
           next[i] = ctx.currentTime + between(a, b);

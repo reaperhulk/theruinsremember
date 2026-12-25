@@ -10,6 +10,7 @@ import { digital, industry, planetfall } from './ground.js';
 import { drawMidwinter, isMidwinter } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawSight, sightAt } from './sights.js';
+import { drawWeather } from './weather.js';
 import { dyson, interstellar, orbit, solar } from './space.js';
 
 const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: interstellar, 7: dyson, 8: galactic, 9: intergalactic, 10: multiverse };
@@ -87,6 +88,7 @@ export function createSceneRenderer() {
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
     drawCrew(ctx, t, counts, doing, calm);
+    if (!calm) drawWeather(ctx, t, counts.era);
     if (midwinter) drawMidwinter(ctx, t, counts.era, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
