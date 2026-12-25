@@ -57,7 +57,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .icon .ls { stroke: var(--i-l); } .icon .ls2 { stroke: var(--i-l); stroke-width: 2.4; } .icon .ds { stroke: var(--i-d); } .icon .ds2 { stroke: var(--i-d); stroke-width: 5; }
 .icon .ms { stroke: var(--i-m); } .icon .gs { stroke: var(--i-g); } .icon .s { stroke: var(--i-m); stroke-opacity: 0.6; }
 
-.app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.app { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
 .topbar {
   flex: none;

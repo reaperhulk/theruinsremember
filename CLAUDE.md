@@ -21,6 +21,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
   - `ambience.js` — each era's place sounds; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`
   - `settings.js`, `useShortcuts.js` — device settings and keyboard shortcuts (listed in Options)
+- `public/sw.js` — offline play: the page from the network first, its hashed files from the cache. Production builds only.
 - `scripts/pacing.mjs` + `scripts/sim/` — persona simulator, pacing contract, before/after impact.
 - `scripts/browser-smoke.mjs` — real-input browser test on desktop, tablet and phone.
 
