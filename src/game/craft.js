@@ -21,7 +21,7 @@ export const CRAFT = {
     ['Second Kettle', 'The first kettle was carrying the whole camp.'],
     ['Sorting Tables', 'Metal here, glass there, mysteries on the end.'],
     ['Guy Ropes', 'Named after a man called Guy, who fell over all of them.'],
-    ['Labels', 'Someone has labelled the labels.'],
+    ['Labels', 'Someone has labeled the labels.'],
     ['Lamp Oil', 'The day is now as long as you want it to be.'],
     ['A Proper Path', 'It was going to be straight, but the cat had views.'],
     ['Salvage Ledger', 'Kept by the only person who can read their own writing.'],

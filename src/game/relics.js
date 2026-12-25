@@ -5,7 +5,7 @@ export const RELICS = [
   { id: 'tag', era: 1, name: 'Crew Tag', text: 'Your surname. A blood type that is also yours.' },
   { id: 'mug', era: 1, name: 'Dented Mug', text: 'Chipped on the rim, exactly where yours is chipped.' },
   { id: 'gear', era: 2, name: 'Worn Gear', text: 'Its teeth are ground down by centuries of use. It fits the machine you finished this week.' },
-  { id: 'wrench', era: 2, name: 'Labelled Wrench', text: 'There is tape around the handle, and your initials on the tape.' },
+  { id: 'wrench', era: 2, name: 'Labeled Wrench', text: 'There is tape around the handle, and your initials on the tape.' },
   { id: 'lamp', era: 2, name: 'Miner’s Lamp', text: 'It was still warm when you dug it out.' },
   { id: 'reel', era: 3, name: 'Data Reel', text: 'Forty minutes of a meeting you have next Thursday.' },
   { id: 'chip', era: 3, name: 'Etched Chip', text: 'Under a microscope the circuit spells an address, on a street nobody has named yet.' },

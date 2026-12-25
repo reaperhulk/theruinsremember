@@ -36,7 +36,7 @@ const FIRST = {
     roads: [
       {
         name: 'Use the drills', effect: 'All production +6%, but digging is half as effective.', production: 1.06, digs: 0.5,
-        voices: ['Marvellous things, these drills. My teeth have not stopped since Tuesday.', 'My grandfather would have hated it. He would have wanted a turn first.'],
+        voices: ['Marvelous things, these drills. My teeth have not stopped since Tuesday.', 'My grandfather would have hated it. He would have wanted a turn first.'],
       },
       {
         name: 'Keep the shovels', effect: 'Each dig also recovers another 1% of your salvage per second, but production −4%.', hands: 1, production: 0.96,
