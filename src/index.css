@@ -116,7 +116,6 @@ button.danger { border-color: var(--danger); color: var(--danger); }
   border: 0;
   border-radius: 0;
   background: transparent;
-  cursor: pointer;
   transition: transform 80ms ease-out;
   -webkit-tap-highlight-color: transparent;
 }

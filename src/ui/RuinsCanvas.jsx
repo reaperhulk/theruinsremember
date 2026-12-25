@@ -40,6 +40,13 @@ const SEAM_REACH = 30;
 // Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
 const FALL = { 4: 0.22, 5: 0.45, 6: 0.6, 9: 0.06 };
 
+// Over the ruins the pointer is a pick, raised until the button goes down.
+// What it touches is under its left tip.
+const pick = (color, down) => {
+  const art = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g transform="translate(0 4) scale(.85) rotate(${down ? -24 : 0} 4 13)" stroke="#14121a" stroke-linejoin="round"><path d="M13 9l3-2 12 20-3 2z" fill="#a77c50"/><path d="M4 13Q8 4 17 3q5-1 9 2-6 0-11 3-6 3-11 5z" fill="${color}"/></g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
+};
+
 export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, onVoice, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
@@ -229,6 +236,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
       <button
         type="button"
         className={`dig-target${pressed ? ' pressed' : ''}`}
+        style={{ cursor: pick(CHAPTERS[era].color, pressed) }}
         aria-label={`Dig in the ruins for ${formatNumber(clickValue)} salvage`}
         onPointerDown={e => {
           if (e.button !== 0) return;
