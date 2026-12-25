@@ -121,10 +121,21 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
 });
 
 function Buildings({ state, sps, mode, onBuy }) {
-  const revealed = BUILDINGS.filter(b => isBuildingRevealed(state, b.id));
+  // Newest first: what's worth buying next should never need scrolling to.
+  const revealed = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse();
   const next = BUILDINGS.find(b => !isBuildingRevealed(state, b.id));
   return (
     <ul className="buildings">
+      {next && (
+        <li>
+          <div className={`building locked era-${next.era}`} aria-label="An undiscovered building">
+            <span className="building-icon silhouette"><Icon id={next.id} /></span>
+            <span className="building-name">???<small>Recover {formatAmount(next.cost * 0.5)} salvage this cycle to discover it</small></span>
+            <span className="building-cost">{formatAmount(next.cost)}</span>
+            <span className="tier-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(state.runEarned / (next.cost * 0.5) * 100))}%` }} /></span>
+          </div>
+        </li>
+      )}
       {revealed.map(building => {
         const owned = state.buildings[building.id] || 0;
         const amount = mode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : mode;
@@ -140,16 +151,6 @@ function Buildings({ state, sps, mode, onBuy }) {
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />
         );
       })}
-      {next && (
-        <li>
-          <div className={`building locked era-${next.era}`} aria-label="An undiscovered building">
-            <span className="building-icon silhouette"><Icon id={next.id} /></span>
-            <span className="building-name">???<small>Recover {formatAmount(next.cost * 0.5)} salvage this cycle to discover it</small></span>
-            <span className="building-cost">{formatAmount(next.cost)}</span>
-            <span className="tier-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(state.runEarned / (next.cost * 0.5) * 100))}%` }} /></span>
-          </div>
-        </li>
-      )}
     </ul>
   );
 }

@@ -26,10 +26,17 @@ import { useShortcuts } from './useShortcuts.js';
 const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 3500 };
 
 // A slow ticker of things found in the ruins, from every era reached so far.
+// Phones have room for two lines, so they get the short ones.
+const TICKER_SHORT = 104;
 function Ticker({ era, cycles, message }) {
   const [line, setLine] = useState(() => DISCOVERIES[1][0]);
   useEffect(() => {
-    const pick = () => setLine(pickDiscovery({ era, cycles, message }));
+    const narrow = window.matchMedia('(max-width: 700px)');
+    const pick = () => {
+      let next = pickDiscovery({ era, cycles, message });
+      for (let tries = 0; narrow.matches && next.length > TICKER_SHORT && tries < 80; tries++) next = pickDiscovery({ era, cycles, message });
+      setLine(next);
+    };
     pick();
     const timer = setInterval(pick, 20000);
     return () => clearInterval(timer);
@@ -197,7 +204,7 @@ export function App() {
       const open = kind === 'achievement' && list.find(t => t.kind === kind);
       if (!open) {
         const notice = { id, kind, title, text, count: 1, ...art };
-        return kind === 'achievement' ? [notice, ...list.slice(-2)] : [...list.slice(-2), notice];
+        return kind === 'achievement' ? [notice, ...list] : [...list.slice(-1), notice];
       }
       const count = open.count + 1;
       const names = [...open.text.split(' · ').filter(name => !name.startsWith('and ')), text];
@@ -331,7 +338,7 @@ export function App() {
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,
     building: index => {
-      const building = BUILDINGS.filter(b => isBuildingRevealed(state, b.id))[index];
+      const building = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse()[index];
       if (!building) return;
       const amount = settings.buyMode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : settings.buyMode;
       if (getBuildingCost(state, building.id, amount) <= state.salvage) onBuyBuilding(building.id, amount);
@@ -353,7 +360,7 @@ export function App() {
         <section className="ruins" aria-label="The ruins">
           <div className="counter">
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
-            <p className="rate">{formatNumber(sps)} per second · {formatNumber(clickValue)} per dig</p>
+            <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
           <RuinsCanvas digRef={digRef} state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} onDone={() => setChapterCard(null)} />}

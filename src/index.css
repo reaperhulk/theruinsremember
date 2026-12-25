@@ -70,7 +70,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 }
 .topbar h1 { font-size: 1.05rem; letter-spacing: 0.04em; }
 .era-label { color: var(--chapter); font-size: 0.9rem; }
-.music-toggle { margin-left: auto; font-size: 0.85rem; padding: 0.3em 0.7em; }
+.music-toggle { flex: none; white-space: nowrap; margin-left: auto; font-size: 0.85rem; padding: 0.3em 0.7em; }
 
 .warning { margin: 0.6rem 1rem 0; padding: 0.6rem 0.8rem; border: 1px solid var(--danger); border-radius: 8px; color: var(--danger); }
 
@@ -193,7 +193,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .buffs { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
 .buff { padding: 0.25em 0.7em; border-radius: 999px; font-size: 0.85rem; background: linear-gradient(90deg, rgba(244, 201, 93, 0.38) var(--left, 100%), rgba(244, 201, 93, 0.1) var(--left, 100%)); border: 1px solid #f4c95d; color: #ffe7a6; font-variant-numeric: tabular-nums; }
 .vow-banner { font-size: 0.85rem; text-align: center; padding: 0.35em 0.8em; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--chapter) 60%, var(--line)); background: color-mix(in srgb, var(--chapter) 12%, var(--panel)); }
-.ticker { font-size: 0.9rem; color: var(--muted); font-style: italic; min-height: 2.9em; text-align: center; }
+.ticker { font-size: 0.9rem; color: var(--muted); font-style: italic; min-height: 4.4em; text-align: center; }
 
 /* Store */
 .store { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
@@ -223,7 +223,10 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .upgrade-tile.affordable { opacity: 1; background: color-mix(in srgb, var(--tile) 22%, var(--panel-2)); }
 .upgrade-tile { animation: tile-in 360ms ease-out; }
 @keyframes tile-in { from { transform: scale(0.4); box-shadow: 0 0 18px 6px var(--tile); } }
+.rate .short { display: none; }
 .upgrade-tile.affordable::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.32) 50%, transparent 60%) no-repeat; background-size: 300% 100%; animation: tile-shine 5s linear infinite; pointer-events: none; }
+.upgrade-tile.affordable:nth-child(3n + 1)::after { animation-delay: -1.7s; }
+.upgrade-tile.affordable:nth-child(3n + 2)::after { animation-delay: -3.4s; }
 @keyframes tile-shine { 0%, 70% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
 .low-power .upgrade-tile.affordable::after { display: none; }
 .upgrade-tile.selected { outline: 2px solid var(--text); outline-offset: 1px; }
@@ -415,6 +418,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .toast { padding: 0.5em 0.8em; border-radius: 8px; opacity: 0.96; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); animation: toast-in 200ms ease-out; }
 .toast.with-icon { display: grid; grid-template-columns: 44px 1fr; column-gap: 0.7rem; }
 .toast.with-icon .icon { width: 44px; height: 44px; grid-row: 1 / 3; align-self: center; }
+.toast span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .toast strong { color: var(--chapter); }
 .toast-echo { border-color: #f4c95d; }
 .toast-era, .toast-discovery, .toast-relic { border-color: var(--chapter); }
@@ -475,7 +479,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 @media (max-width: 700px) {
   .topbar { padding: 0.4rem 0.75rem; gap: 0.6rem; }
   .topbar h1 { font-size: 0.95rem; white-space: nowrap; }
-  .era-label { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .era-label { min-width: 0; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .music-word { display: none; }
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -489,7 +493,10 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .counter { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 0.7rem; }
   .salvage { font-size: 0.85rem; }
   .salvage span { display: inline; font-size: 1.7rem; }
+  .counter { flex-wrap: nowrap; white-space: nowrap; }
   .rate { font-size: 0.85rem; }
+  .rate .long { display: none; }
+  .rate .short { display: inline; }
   .ticker { font-size: 0.78rem; line-height: 1.35; min-height: 2.7em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .toasts { right: 0.5rem; left: 0.5rem; bottom: 0.5rem; max-width: none; font-size: 0.85rem; }
   /* One notice at a time: more would cover the store. */

@@ -4,7 +4,7 @@ export const SHORTCUTS = [
   ['Space', 'Dig'],
   ['F', 'Strike the bright seam'],
   ['G', 'Catch the glimmer'],
-  ['1 – 0', 'Buy a building, counting from the top'],
+  ['1 – 0', 'Buy a building, newest first'],
   ['U', 'Buy every improvement you can afford'],
   ['B', 'Change how many buildings you buy at once'],
   ['M', 'Music on or off'],
