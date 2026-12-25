@@ -8,7 +8,7 @@ const PAD_SPREAD = 5;
 
 // A small synthesized ensemble: mellow keys, bowed pads, bass, and soft taps.
 // The same renderer is used by the real-time player and offline audio checks.
-export function createMusicInstrument(ctx, destination) {
+function createMusicInstrument(ctx, destination) {
   const mix = ctx.createGain();
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass'; filter.frequency.value = 3400; filter.Q.value = 0.45;

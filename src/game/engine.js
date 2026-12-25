@@ -17,7 +17,7 @@ export const SAVE_VERSION = 1;
 const MESSAGE_MEMORY_STRENGTH = 1.25; // warn: memories multiply production 25% more
 const MESSAGE_CLICK_SHARE = 0.05; // welcome: each dig adds 5% of a second's production
 // What buildings raised from the last civilization's plans cost, against the usual.
-export const PLANS_PRICE = 0.5;
+const PLANS_PRICE = 0.5;
 const MESSAGE_INHERITANCE = 0.01; // guide: each cycle starts with 1% of the last one's salvage
 
 export function createState(now = Date.now()) {
@@ -209,7 +209,7 @@ export function previewUpgrade(state, upgradeId) {
 // Memories multiply production by 1 + k·√memories. The square root makes the
 // first few memories count for a lot (10 memories ≈ ×2.6) without letting
 // later cycles run away.
-export function getMemoryStrength(state) {
+function getMemoryStrength(state) {
   const m = state.memoryUpgrades;
   return (m.deeperMemory ? 1 : m.deepMemory ? 0.75 : 0.5) * (state.message === 'warn' ? MESSAGE_MEMORY_STRENGTH : 1) * (state.vows.amnesia ? 1.25 : 1);
 }
@@ -584,7 +584,7 @@ export function openParcel(state, year) {
   return refresh(addLog({ ...earn(state, amount), parcel: year }, { kind: 'parcel', amount }));
 }
 
-export function checkAchievements(state) {
+function checkAchievements(state) {
   let earned = null;
   let stats = null;
   for (const achievement of ACHIEVEMENTS) {
@@ -697,7 +697,7 @@ export function getEchoLifetime(state) {
   return ECHO_LIFETIME * resonance(state) * getRoadEffects(state.roads).patience;
 }
 
-export function nextEchoDelay(state, rng = Math.random) {
+function nextEchoDelay(state, rng = Math.random) {
   const delay = ECHO_SPAWN_MIN + rng() * (ECHO_SPAWN_MAX - ECHO_SPAWN_MIN);
   return delay / resonance(state) / (state.memoryUpgrades.echoSense ? 1.5 : 1) / (state.vows.darkness ? 1.25 : 1) / getRoadEffects(state.roads).glimmers;
 }
@@ -856,7 +856,7 @@ export function advanceOffline(state, seconds, rng = Math.random) {
 
 // --- The cycle -------------------------------------------------------------
 
-export function getMemoriesForEarned(totalEarned) {
+function getMemoriesForEarned(totalEarned) {
   return Math.floor(Math.cbrt(totalEarned / MEMORY_DIVISOR));
 }
 

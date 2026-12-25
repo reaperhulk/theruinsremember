@@ -372,7 +372,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .log li { padding-left: 0.7rem; border-left: 2px solid var(--line); }
 .log .log-achievement { color: var(--muted); }
 .log .log-era, .log .log-cycle, .log .log-message { border-color: var(--chapter); }
-.log .log-discovery, .log .log-sight { border-color: color-mix(in srgb, var(--chapter) 55%, var(--line)); font-style: italic; }
+.log .log-discovery, .log .log-sight, .log .log-song { border-color: color-mix(in srgb, var(--chapter) 55%, var(--line)); font-style: italic; }
 .log .log-echo, .log .log-relic, .log .log-shelf { border-color: #f4c95d; }
 .chronicle { display: flex; flex-direction: column; gap: 0.8rem; }
 

@@ -8,7 +8,7 @@ let inBackground = false;
 const asleep = () => document.hidden && !inBackground;
 let effectsVolume = 0.7;
 let ambienceVolume = 0.5;
-export const DEFAULT_AUDIO_LEVELS = { effects: 0.7, music: 0.45 };
+const DEFAULT_AUDIO_LEVELS = { effects: 0.7, music: 0.45 };
 let musicVolume = DEFAULT_AUDIO_LEVELS.music;
 let effectsBus;
 let musicBus;
@@ -144,7 +144,6 @@ export function unlockAudio() {
     setVolumes(effectsVolume, musicVolume);
   } catch { reportMusic('unavailable'); }
 }
-export function stopAmbient() { ambientRequested = false; musicPlayer?.stop(); ambience?.stop(); if (musicBus) musicBus.gain.value = 0; reportMusic('paused'); }
 
 export function syncAudioVisibility() {
   setVolumes(effectsVolume, musicVolume);

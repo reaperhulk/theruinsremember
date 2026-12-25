@@ -10,7 +10,7 @@ const PAPER = '#f3ead8';
 const INK = '#3a3230';
 const SERIF = "Georgia, 'Times New Roman', serif";
 
-export function paintPostcard(state, era, t = performance.now() / 1000) {
+function paintPostcard(state, era, t = performance.now() / 1000) {
   const { width, height, edge, picture } = CARD;
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;

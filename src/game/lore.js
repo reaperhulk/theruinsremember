@@ -99,7 +99,7 @@ export const BURIALS = [
   'Every one of them had a favorite place to sit. You will find all of them.',
   'They wrote your name on something. Keep digging.',
 ];
-export const PEOPLES = {
+const PEOPLES = {
   scavenger: 'The Barefoot People', camp: 'The Tent People', foundry: 'The Smoke People', railyard: 'The Timetable People',
   serverFarm: 'The Listening People', neuralLab: 'The People Who Asked', launchPad: 'The Impatient People', orbitalStation: 'The Window People',
   asteroidMine: 'The Belt People', colony: 'The Garden People', warpGate: 'The Doorway People', seedShip: 'The Scattered People',
@@ -783,7 +783,7 @@ export const BEYOND_TEXT = 'You have recovered more than the last cycle ever did
 
 // What the last cycle built, found again by this one: `remnants` lists
 // each kind of building ({ owned, plural }), and {n} is how many stood.
-export const REMNANT_LINES = [
+const REMNANT_LINES = [
   'Under the topsoil: {n} {buildings}, in the same rows you were planning.',
   'A survey finds the footings of {n} {buildings}. You recognize the spacing.',
   'Someone kept a tally on the wall. It stops at {n} {buildings}.',
@@ -794,7 +794,7 @@ export const REMNANT_LINES = [
 ];
 
 // For civilizations the player gave a name.
-export const NAME_LINES = [
+const NAME_LINES = [
   'Scratched inside a cooking pot: property of {name}. Please return.',
   'The children have a skipping rhyme about {name}. Nobody taught it to them.',
   'An old road sign says {name}. The arrow points straight down.',
