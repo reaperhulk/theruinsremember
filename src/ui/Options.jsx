@@ -83,6 +83,7 @@ export function Options({ audio, settings, onSettings, onExport, onImport, onRes
       <Toggle label="Keep playing while the game is out of sight" checked={settings.background} onChange={background => onSettings({ background })} />
       <h3>Display</h3>
       {TOGGLES.map(([key, label]) => <Toggle key={key} label={label} checked={settings[key]} onChange={value => onSettings({ [key]: value })} />)}
+      <p className="for-touch muted">In the store, rest a finger on a building to read about it without buying.</p>
       <div className="shortcuts">
         <h3>Keyboard</h3>
         <dl>{SHORTCUTS.map(([keys, does]) => <div key={keys}><dt><kbd>{keys}</kbd></dt><dd>{does}</dd></div>)}</dl>

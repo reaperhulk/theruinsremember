@@ -506,7 +506,7 @@ export function App() {
             <button key={id} type="button" className={mobileView === id ? 'active' : ''} aria-pressed={mobileView === id} onClick={() => { setMobileView(id); window.scrollTo(0, 0); }}>{label}</button>
           ))}
         </nav>
-        <Store state={state} mode={buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
+        <Store state={state} mode={buyMode} slow={settings.hold} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
         <Journal state={state} here={here} onVisit={era => { setRising(null); setVisit({ era, from: state.era, cycle: state.cycles }); }} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} onShowRelic={onShowRelic}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={onImport} onReset={game.reset} replaced={game.replaced}

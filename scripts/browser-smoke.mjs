@@ -589,6 +589,20 @@ async function back() {
   await tap('button.building[aria-disabled="true"]');
   await new Promise(resolve => setTimeout(resolve, 200));
   check(await page.$('.building-card'), 'back: a tap on a building too expensive to buy shows nothing');
+  // A finger resting on one that could be bought reads about it and buys nothing; a tap still buys.
+  await page.evaluate(() => { window.__game.setState(state => ({ ...state, salvage: 1e6 })); document.querySelector('[data-id="scavenger"]').scrollIntoView({ block: 'center' }); });
+  await new Promise(resolve => setTimeout(resolve, 400));
+  const scavengers = () => page.evaluate(() => window.__game.getState().buildings.scavenger || 0);
+  const before = await scavengers();
+  const [rowX, rowY] = await centre('[data-id="scavenger"]');
+  const finger = await page.touchscreen.touchStart(rowX, rowY);
+  await page.waitForSelector('.building-card', { timeout: 2000 }).catch(() => failures.push('back: resting on a building shows nothing'));
+  await finger.end();
+  await new Promise(resolve => setTimeout(resolve, 200));
+  check(await scavengers() === before, 'back: reading about a building bought it');
+  await page.touchscreen.tap(rowX, rowY);
+  await new Promise(resolve => setTimeout(resolve, 200));
+  check(await scavengers() === before + 1, 'back: a tap after reading did not buy');
   check(s.errors.length === 0, `back: console errors: ${s.errors.join(' | ')}`);
   await s.close();
 }

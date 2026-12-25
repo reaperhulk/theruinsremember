@@ -13,6 +13,8 @@ import { BUY_MODES } from './settings.js';
 import { Icon } from './icons.jsx';
 
 const TILES_SHOWN = 12;
+// How long a finger rests on a building before it is reading, in milliseconds.
+const READING = 450;
 
 // Not enough for it: the price shakes its head.
 function refuse(price) {
@@ -191,7 +193,7 @@ function BuildingCard({ state, id, unit, share, keyName, spot }) {
     </aside>, document.body);
 }
 
-function Buildings({ state, sps, mode, onBuy }) {
+function Buildings({ state, sps, mode, slow, onBuy }) {
   const [pointed, setPointed] = useState(null);
   const point = useCallback((id, row, tapped = false) => {
     // What was tapped stays until the next touch: the button it was on has let go of the focus already.
@@ -207,10 +209,26 @@ function Buildings({ state, sps, mode, onBuy }) {
     if (pointed.spot.tapped) window.addEventListener('pointerdown', hide);
     return () => { window.removeEventListener('scroll', hide, { capture: true }); window.removeEventListener('pointerdown', hide); };
   }, [pointed]);
+  // A finger that rests on a building reads about it, and lifting it buys
+  // nothing. For whoever chose to hold instead of tapping, every press buys.
+  const reading = useRef(null);
+  const letGo = () => clearTimeout(reading.current?.timer);
+  const rest = event => {
+    letGo();
+    reading.current = null;
+    const row = event.target.closest('[data-id]');
+    if (!row || slow || event.pointerType !== 'touch') return;
+    const now = { x: event.clientX, y: event.clientY, shown: false };
+    now.timer = setTimeout(() => { now.shown = true; point(row.dataset.id, row, true); }, READING);
+    reading.current = now;
+  };
+  const drift = event => { if (reading.current && Math.hypot(event.clientX - reading.current.x, event.clientY - reading.current.y) > 10) letGo(); };
+  useEffect(() => () => clearTimeout(reading.current?.timer), []);
   // The list moves down when something is discovered. Quick clicks from a
   // pointer that hasn't moved still mean the building they began on.
   const run = useRef({ id: null, at: -Infinity });
   const steady = event => {
+    if (reading.current?.shown) { reading.current = null; event.stopPropagation(); return; }
     if (!event.detail) return;
     const { id, x, y, at: before } = run.current;
     const under = event.target.closest('[data-id]')?.dataset.id ?? null;
@@ -238,7 +256,7 @@ function Buildings({ state, sps, mode, onBuy }) {
     </li>
   );
   return (
-    <ul className="buildings" onClickCapture={steady}>
+    <ul className="buildings" onClickCapture={steady} onPointerDown={rest} onPointerMove={drift} onPointerUp={letGo} onPointerCancel={letGo}>
       {revealed.length > 1 && undiscovered}
       {revealed.map(building => {
         const owned = state.buildings[building.id] || 0;
@@ -262,7 +280,7 @@ function Buildings({ state, sps, mode, onBuy }) {
   );
 }
 
-export function Store({ state, mode, onMode, onBuyBuilding, onBuyUpgrade, onBuyAll }) {
+export function Store({ state, mode, slow, onMode, onBuyBuilding, onBuyUpgrade, onBuyAll }) {
   const sps = getSps(state);
   const buy = useCallback((id, amount) => onBuyBuilding(id, amount), [onBuyBuilding]);
   return (
@@ -278,7 +296,7 @@ export function Store({ state, mode, onMode, onBuyBuilding, onBuyUpgrade, onBuyA
           ))}
         </div>
       </div>
-      <Buildings state={state} sps={sps} mode={mode} onBuy={buy} />
+      <Buildings state={state} sps={sps} mode={mode} slow={slow} onBuy={buy} />
     </section>
   );
 }
