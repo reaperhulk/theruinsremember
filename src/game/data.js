@@ -375,7 +375,7 @@ function buildAchievements() {
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
     add('cycle', `cycles:${count}`, count, name, `Let the cycle turn ${plural(count, 'time')}.`, s => s.cycles);
   }
-  for (const [count, name] of [[1, 'A Promise Kept'], [3, 'Devout'], [6, 'By Every Rule']]) {
+  for (const [count, name] of [[1, 'A Promise Kept'], [3, 'Devout'], [6, 'By Every Rule'], [8, 'Nothing Left to Swear']]) {
     add('cycle', `vows:${count}`, count, name, `Keep ${plural(count, 'vow')}.`, s => Object.keys(s.vows).length);
   }
   // Moments of play rather than totals. All of them can be had in any cycle.

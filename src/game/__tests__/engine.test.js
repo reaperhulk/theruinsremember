@@ -132,6 +132,25 @@ describe('vows', () => {
     expect(turnCycle({ ...kept, runEarned: 0 }, 'scarcity').vow).toBeNull();
   });
 
+  it('can leave one road through each era', () => {
+    const vowed = { ...turnCycle(ready, 'onePath'), salvage: 1e9 };
+    expect(vowed.buildings.camp).toBeUndefined();
+    expect(buyBuilding(vowed, 'camp')).toBe(vowed);
+    expect(getMaxAffordable(vowed, 'camp')).toBe(0);
+    const rail = buyBuilding({ ...vowed, buildings: {} }, 'railyard');
+    expect(rail.buildings.railyard).toBe(1);
+    expect(getMaxAffordable(rail, 'foundry')).toBe(0);
+    expect(getMaxAffordable(rail, 'serverFarm')).toBeGreaterThan(0);
+  });
+
+  it('can leave only the newest eras producing, and then reward the older ones', () => {
+    const state = { ...createState(0), era: 3, buildings: { scavenger: 10, foundry: 10 } };
+    const old = getBuildingUnitSps(state, 'scavenger'), recent = getBuildingUnitSps(state, 'foundry');
+    const vowed = { ...state, vow: 'passingOn' }, kept = { ...state, vows: { passingOn: true } };
+    expect([getBuildingUnitSps(vowed, 'scavenger'), getBuildingUnitSps(vowed, 'foundry')]).toEqual([0, recent]);
+    expect([getBuildingUnitSps(kept, 'scavenger'), getBuildingUnitSps(kept, 'foundry')]).toEqual([old * 1.5, recent]);
+  });
+
   it('lapse when time runs out, and can be broken', () => {
     const vowed = turnCycle(ready, 'haste');
     expect(tick(vowed, 21 * 60).vow).toBeNull();

@@ -6,7 +6,7 @@ import { ERA_NAMES,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
 import { MESSAGES } from './lore.js';
-import { VOW_BUILDING_LIMIT, VOW_BY_ID } from './vows.js';
+import { VOW_BUILDING_LIMIT, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
 import { RELICS, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS } from './relics.js';
 
 export const SAVE_VERSION = 1;
@@ -64,6 +64,7 @@ export function createState(now = Date.now()) {
 function startCycle(state, vow = null) {
   const fresh = createState(state.lastSaved);
   const buildings = state.memoryUpgrades.starterKit ? { scavenger: 10, camp: 10, foundry: 5 } : {};
+  if (vow === 'onePath') delete buildings.camp;
   // Inherited salvage counts as recovered this cycle, so it reveals eras and
   // buildings, but it was already counted toward memories once.
   const inherited = vow ? 0 : Math.floor(state.runEarned * getInheritanceRate(state));
@@ -198,7 +199,10 @@ export function getGlobalMultiplier(state) {
 
 export function getBuildingMultiplier(state, buildingId) {
   const { tiers, kin } = upgradeEffects(state.upgrades);
-  return tierBonus(BUILDING_BY_ID[buildingId]) ** (tiers[buildingId] || 0) * (kin[buildingId] || 1);
+  const building = BUILDING_BY_ID[buildingId];
+  const older = building.era <= state.era - VOW_NEW_ERAS;
+  if (older && state.vow === 'passingOn') return 0;
+  return tierBonus(building) ** (tiers[buildingId] || 0) * (kin[buildingId] || 1) ** (state.vows.onePath ? 2 : 1) * (older && state.vows.passingOn ? VOW_OLDER_BONUS : 1);
 }
 
 function buffMultiplier(buffs, key) {
@@ -262,6 +266,10 @@ function buildingDiscount(state) {
 
 // How many more of a building this cycle allows.
 export function getBuildingRoom(state, buildingId) {
+  if (state.vow === 'onePath') {
+    const { era } = BUILDING_BY_ID[buildingId];
+    if (BUILDINGS.some(b => b.era === era && b.id !== buildingId && count(state, b.id) > 0)) return 0;
+  }
   return state.vow === 'scarcity' ? Math.max(0, VOW_BUILDING_LIMIT - count(state, buildingId)) : Infinity;
 }
 

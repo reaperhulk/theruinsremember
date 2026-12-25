@@ -159,7 +159,7 @@ function Buildings({ state, sps, mode, onBuy }) {
         const buffed = state.buffs.reduce((mult, buff) => mult * (buff.production || 1), 1);
         const tier = getNextTier(state, building.id);
         return (
-          <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? 'No more under this vow' : formatAmount(cost)} affordable={cost <= state.salvage}
+          <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? (state.vow === 'onePath' ? 'Not on this path' : 'No more under this vow') : formatAmount(cost)} affordable={cost <= state.salvage}
             unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={(sps > 0 ? owned * unit * buffed / sps * 100 : 0).toFixed(1)}
             wait={timeToAfford(cost, state, sps)} payback={!full && cost <= state.salvage ? paybackTime(cost, unit * amount) : null} tier={tier?.next}
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />
