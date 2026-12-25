@@ -467,6 +467,10 @@ button.relic.selected { border-color: var(--tile); background: color-mix(in srgb
 .ready button { flex: none; }
 .chapter .back { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; }
 .visiting { position: absolute; left: 50%; bottom: 0.6rem; transform: translateX(-50%); z-index: 2; padding: 0.25em 0.9em; border-radius: 999px; border-color: rgba(255, 233, 176, 0.35); background: rgba(12, 10, 20, 0.75); color: #ffe9b0; font-size: 0.8rem; white-space: nowrap; }
+/* It stands in the corner of the scene until somebody walks up to it. */
+.signpost { position: absolute; left: 0.6rem; top: 0.6rem; z-index: 2; display: flex; align-items: center; gap: 0.45em; padding: 0.25em 0.8em 0.25em 0.45em; border-radius: 999px; border-color: rgba(255, 233, 176, 0.5); background: rgba(12, 10, 20, 0.8); color: #ffe9b0; font-size: 0.85rem; animation: signpost 2.6s ease-in-out infinite; }
+.signpost .icon { width: 1.5em; height: 1.5em; }
+@keyframes signpost { 50% { box-shadow: 0 0 0 4px rgba(255, 233, 176, 0.18); } }
 .visiting span { margin-left: 0.5em; text-decoration: underline; }
 .volume span { width: 5rem; }
 .volume input { flex: 1; min-width: 0; max-width: 16rem; accent-color: var(--chapter); }
@@ -522,7 +526,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .message-card p:not(.eyebrow) { font-style: italic; }
 .message-choices button small.message-effect { color: var(--text); }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
-.modal.away > * { flex: none; }
+.modal:is(.away, .crossroads) > * { flex: none; }
 .away-line { font-style: italic; }
 .away-total { font-size: 1.05rem; color: var(--muted); }
 .away-total strong { font-size: 1.7rem; color: #ffe08a; margin-right: 0.2em; }
@@ -623,7 +627,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .floater, .echo-orb, .echo-orb::before, .echo-orb::after, .toast, .together, .plot-icons .icon, .upgrade-tile, .upgrade-tile.affordable::after, .building-owned, .chapter-card, .star, .story-art *, .modal.story *, .modal.story > p { animation: none; }
+  .signpost, .floater, .echo-orb, .echo-orb::before, .echo-orb::after, .toast, .together, .plot-icons .icon, .upgrade-tile, .upgrade-tile.affordable::after, .building-owned, .chapter-card, .star, .story-art *, .modal.story *, .modal.story > p { animation: none; }
   .dig-target { transition: none; }
 }
 

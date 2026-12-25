@@ -318,6 +318,13 @@ async function comforts() {
   await (await page.$('.music-toggle')).click();
   check(/on/.test(await text('.music-toggle')), 'comforts: the button did not bring the sound back');
 
+  // Two answers, one question at a time, and no way back to the other.
+  await page.click('.signpost');
+  await page.waitForSelector('.crossroads .message-choices button');
+  await page.$eval('.crossroads .message-choices button', el => el.click());
+  check((await s.state()).roads[2] === 0, 'comforts: the road was not taken');
+  check(await page.$('.signpost'), 'comforts: the next question is missing');
+
   await (await page.$$('[role=tab]'))[1].click();
   await page.$eval('.cycle > button.primary', el => el.click());
   await page.waitForSelector('.confirm');

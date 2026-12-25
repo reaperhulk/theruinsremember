@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, openParcel, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, leaveMessage, noticeSight, openParcel, takeRoad, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, SIGHTS, pickDiscovery, pickVoice } from '../game/lore.js';
@@ -18,7 +18,7 @@ import { useStayAwake } from './useStayAwake.js';
 import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
 import { BUY_MODES, canVibrate, useSettings } from './settings.js';
-import { EndingChoice, Epilogue, Modal, StoryModal } from './Dialogs.jsx';
+import { Crossroads, EndingChoice, Epilogue, Modal, StoryModal } from './Dialogs.jsx';
 import { StoryArt } from './StoryArt.jsx';
 import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
@@ -155,6 +155,9 @@ export function App() {
   const [wandering, setWandering] = useState(false);
   useStayAwake(sitting);
   const here = visit?.from === state.era && visit.cycle === state.cycles ? visit.era : state.era;
+  // At a crossroads, once the player has walked up to the signpost.
+  const [deciding, setDeciding] = useState(false);
+  const crossroads = getCrossroads(state);
   const [endingDeferred, setEndingDeferred] = useState(false);
   const seenLog = useRef(state.log.length ? state.log[state.log.length - 1] : null);
   const musicStatus = useSyncExternalStore(subscribeMusic, getMusicStatus);
@@ -320,6 +323,7 @@ export function App() {
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
   const onSight = useCallback(era => update(s => noticeSight(s, era)), [update]);
   const onParcel = useCallback(() => update(s => openParcel(s, midwinterOf())), [update]);
+  const onTakeRoad = useCallback((era, which) => { update(s => takeRoad(s, era, which)); playImprove(here); setDeciding(false); }, [update, here]);
   // Point at the visitor and she says what she would do in your place.
   const present = useRef(state);
   useEffect(() => { present.current = state; });
@@ -374,6 +378,7 @@ export function App() {
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,
+    ...(crossroads && !sitting && { c: () => setDeciding(true) }),
     n: () => { changeSettings({ muted: !settings.muted }); startAmbient(); },
     z: () => (sitting ? getUp() : setSitting(true)),
     ...(sitting && { escape: getUp, ...(state.highestEra > 1 && { w: wander }) }),
@@ -407,6 +412,7 @@ export function App() {
           </div>
           <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
+            {crossroads && !sitting && <button type="button" className="signpost" onClick={() => setDeciding(true)}><Icon id="signpost" /> A crossroads</button>}
             {here !== state.era && !wandering && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>
           {sitting && (
@@ -445,6 +451,7 @@ export function App() {
           {game.away.eraAfter > game.away.eraBefore && <p>Your civilization reached a new era: {ERA_NAMES[game.away.eraAfter]}.</p>}
         </Modal>
       )}
+      {deciding && crossroads && !story && !game.welcome && !game.away && <Crossroads key={crossroads} era={crossroads} last={state.last?.roads?.[crossroads]} onTake={onTakeRoad} onClose={() => setDeciding(false)} />}
       {story === 'firstCycle' && !game.welcome && (
         <StoryModal id="firstCycle" onClose={() => setStory(null)}>
           <p className="muted">Spend your memories in The Cycle tab of the journal.</p>

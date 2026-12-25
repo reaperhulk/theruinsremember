@@ -3,7 +3,7 @@
 import {
   buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState, getAvailableMemories,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBestBuilding, getClickValue, getMemoryMultiplier, getPendingMemories,
-  getTotalMemories, getUpgradeCost, strikeSeam, previewUpgrade, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
+  getTotalMemories, getUpgradeCost, getCrossroads, takeRoad, strikeSeam, previewUpgrade, isBuildingRevealed, isMemoryUpgradeAvailable, tick, advanceOffline, turnCycle,
 } from '../../src/game/engine.js';
 import { BUILDINGS, MEMORY_UPGRADES } from '../../src/game/data.js';
 
@@ -61,6 +61,18 @@ export function decide(state, persona, counters) {
     }
     counters.actions++;
     counters.purchases++;
+  }
+  return state;
+}
+
+// At a crossroads, take whatever brings the most right away. Where neither
+// does, someone who closes the game cares about being away, and anyone else
+// takes the second road.
+function chooseRoads(state, persona, counters) {
+  for (let era = getCrossroads(state); era; era = getCrossroads(state)) {
+    const [first, second] = [0, 1].map(which => { const next = takeRoad(state, era, which); return getBaseSps(next) + persona.cps * getClickValue(next); });
+    state = takeRoad(state, era, first > second || (first === second && persona.sessions?.mode === 'closed') ? 0 : 1);
+    counters.actions++;
   }
   return state;
 }
@@ -162,7 +174,7 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
       }
       if (time >= nextDecision) {
         const bought = counters.purchases;
-        state = decide(state, persona, counters);
+        state = decide(chooseRoads(state, persona, counters), persona, counters);
         if (counters.purchases > bought) lastPurchaseActive = counters.active;
         if (noticeNew()) lastNewAt = counters.active;
         if (time < WINDOW) {

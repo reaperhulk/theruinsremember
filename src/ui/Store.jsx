@@ -45,9 +45,9 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
   // pointerdown whether this is a first tap (show it) or a second (buy it).
   const press = useRef(null);
   // The list depends on these fields only, not on the ever-changing salvage.
-  const { buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows } = state;
-  const available = useMemo(() => getAvailableUpgrades({ buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows }),
-    [buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows]);
+  const { buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows, roads } = state;
+  const available = useMemo(() => getAvailableUpgrades({ buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows, roads }),
+    [buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows, roads]);
   const affordableCount = available.filter(u => getUpgradeCost(state, u.id) <= state.salvage).length;
   const shown = showAll ? available : available.slice(0, TILES_SHOWN);
   // With nothing chosen, players who know how this works see the cheapest one.

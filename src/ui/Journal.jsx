@@ -5,6 +5,7 @@ import {
   canLeaveMessage, getMemoryMultiplier, getInheritanceRate, getPendingMemories, getSps, getTotalMemories,
 } from '../game/engine.js';
 import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS } from '../game/lore.js';
+import { CROSSROADS } from '../game/roads.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID, SHELVES } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
@@ -42,6 +43,7 @@ function logText(entry) {
     case 'whole': return 'There is nothing left to find. She sat down beside you, and stayed.';
     case 'visitor': return `Someone was here. The chapter has a new passage: ${CHAPTERS[entry.era]?.title}.`;
     case 'parcel': return `Opened the midwinter parcel: a scarf for everyone, and ${formatAmount(entry.amount)} salvage.`;
+    case 'road': return `At the crossroads: ${CROSSROADS[entry.era]?.roads[entry.which]?.name}. ${CROSSROADS[entry.era]?.roads[entry.which]?.effect ?? ''}`;
     case 'sight': return `Seen passing: ${SIGHTS[entry.era]?.name}. ${SIGHTS[entry.era]?.text ?? ''}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
     case 'shelf': return `Shelf complete: ${SHELVES[entry.era]?.name}. ${SHELVES[entry.era]?.text ?? ''}`;
@@ -114,6 +116,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
         <p>{chapter.entry}</p>
         {(state.highestEra > page || state.visitor >= page) && <p>{chapter.middle}</p>}
         {(page < ERA_COUNT ? state.highestEra > page : Boolean(state.message)) && <p>{chapter.leaving}</p>}
+        {state.roads[page] !== undefined && <p className="sighting"><strong>{CROSSROADS[page].roads[state.roads[page]].name}.</strong> {CROSSROADS[page].roads[state.roads[page]].effect}</p>}
         {state.sights[page] ? <p className="sighting"><strong>{SIGHTS[page].name}.</strong> {SIGHTS[page].text}</p>
           : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. Point at it when it does.</p>}
         {page !== state.era ? (

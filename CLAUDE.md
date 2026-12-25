@@ -11,6 +11,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `save.js` — validated saves, backup, export/import, original-game welcome
   - `relics.js` — the thirty relics freed by hand-digging, and their tuning
   - `vows.js` — optional cycles lived under a rule, each kept once for a permanent reward
+  - `roads.js` — crossroads: from the second cycle on, one question per era with two answers, each a gain and a cost, for that cycle only
   - `craft.js` — what each building's improvements are called, with a line about each
   - `lore.js` — chapters and ruins-ticker text for every era
 - `src/ui/` — React components, the canvas era scenes (`scenes/`), music and sound.
@@ -25,7 +26,7 @@ golden-cookie moments; letting the cycle turn is prestige.
     `vowed.js` changes the place to suit the vow being lived under.
     `weather.js` gives each place a minute of weather about every five, which `ambience.js` can be heard following.
     `midwinter.js` hangs lamps in every scene from December 18 to January 3, with fireworks on December 31 and January 1, and leaves a parcel by the ring once a year (`openParcel`).
-  - `StoryArt.jsx` — the pictures at the head of the three big story moments; `Lessons.jsx` — the constellation
+  - `StoryArt.jsx` — the pictures at the head of the three big story moments, coming back, and crossroads; `Lessons.jsx` — the constellation
   - `postcard.js` — the scene as a picture to download, from the journal
   - `relicDig.js` — the crusted relic drawn over every scene; the crust is made of something different in each era (`GRAIN`)
   - `effects.js` — synthesized effects, pitched to the key of the current era's music

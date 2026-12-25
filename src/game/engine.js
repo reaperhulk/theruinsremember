@@ -6,6 +6,7 @@ import { ERA_NAMES,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
 import { MESSAGES } from './lore.js';
+import { CROSSROADS, getRoadEffects } from './roads.js';
 import { VOW_BUILDING_LIMIT, VOWS, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
 import { GEODE_CHANCE, GEODE_SECONDS, RELICS, RELIC_BY_ID, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS, SHELF_BONUS } from './relics.js';
 
@@ -59,6 +60,8 @@ export function createState(now = Date.now()) {
     // The building whose plans the last civilization buried for this one.
     plans: null,
     cycles: 0,
+    // Which road was taken at each era's crossroads this cycle.
+    roads: {},
     // When this cycle reached each era, and what the last one left behind.
     eraTimes: {},
     last: null,
@@ -121,7 +124,7 @@ function startCycle(state, vow = null, plans = null) {
     plans,
     vows: state.vows,
     cycles: state.cycles,
-    last: { buildings: state.buildings, eraTimes: state.eraTimes, earned: state.runEarned, time: state.runTime },
+    last: { buildings: state.buildings, roads: state.roads, eraTimes: state.eraTimes, earned: state.runEarned, time: state.runTime },
     strata: [...state.strata, { era: state.era, time: state.runTime, earned: state.runEarned, best: getBestBuilding(state) }].slice(-STRATA_KEPT),
     message: state.message,
     totalTime: state.totalTime,
@@ -220,12 +223,13 @@ export function getMultiplierParts(state) {
     achievements: 1 + getAchievementBonus(state) * achievements,
     archivists: (1 + ARCHIVE_RATE * achievements) ** archivists,
     improvements: global,
+    roads: getRoadEffects(state.roads).production,
   };
 }
 
 export function getGlobalMultiplier(state) {
   const parts = getMultiplierParts(state);
-  return parts.memories * parts.lessons * parts.achievements * parts.archivists * parts.improvements;
+  return parts.memories * parts.lessons * parts.achievements * parts.archivists * parts.improvements * parts.roads;
 }
 
 // The eras whose three relics have all been found.
@@ -295,10 +299,10 @@ export function getClickValue(state) {
   const { clickDoublers, clickShares } = upgradeEffects(state.upgrades);
   const hands = state.memoryUpgrades.rememberedHands;
   const base = 2 ** clickDoublers * (hands ? 2 : 1);
-  const strength = getRelicDigBonus(state) * (state.vows.silence ? 2 : 1);
+  const strength = getRelicDigBonus(state) * getRoadEffects(state.roads).digs * (state.vows.silence ? 2 : 1);
   const handsBonus = state.buffs.reduce((sum, buff) => sum + (buff.clickSeconds || 0), 0) * getBaseSps(state);
   const welcome = state.message === 'welcome' ? MESSAGE_CLICK_SHARE : 0;
-  return (base + getSps(state) * (0.01 * (clickShares + (hands ? 1 : 0)) + welcome)) * strength + handsBonus;
+  return (base + getSps(state) * (0.01 * (clickShares + (hands ? 1 : 0) + getRoadEffects(state.roads).hands) + welcome)) * strength + handsBonus;
 }
 
 export function getStats(state) {
@@ -314,7 +318,7 @@ export function getStats(state) {
 // --- Buildings -------------------------------------------------------------
 
 function buildingDiscount(state, buildingId) {
-  return (state.plans === buildingId ? PLANS_PRICE : 1) * (state.memoryUpgrades.ancestralDiscount ? 0.9 : 1) * (state.vows.scarcity ? 0.9 : 1) * buffMultiplier(state.buffs, 'discount');
+  return (state.plans === buildingId ? PLANS_PRICE : 1) * (state.memoryUpgrades.ancestralDiscount ? 0.9 : 1) * (state.vows.scarcity ? 0.9 : 1) * getRoadEffects(state.roads).buildings * buffMultiplier(state.buffs, 'discount');
 }
 
 // How many more of a building this cycle allows.
@@ -369,7 +373,7 @@ export function getUpgradeCost(state, upgradeId) {
   const upgrade = UPGRADE_BY_ID[upgradeId];
   if (!upgrade) return Infinity;
   const m = state.memoryUpgrades;
-  return Math.ceil(upgrade.cost * (state.vows.bareHands ? 0.85 : 1) * (m.thePattern ? 0.75 : 1) * (m.rememberedBlueprints && upgrade.kind === 'building' ? 0.5 : 1));
+  return Math.ceil(upgrade.cost * (state.vows.bareHands ? 0.85 : 1) * (m.thePattern ? 0.75 : 1) * getRoadEffects(state.roads).improvements * (m.rememberedBlueprints && upgrade.kind === 'building' ? 0.5 : 1));
 }
 
 const meets = (state, upgrade, achievements) => {
@@ -435,6 +439,20 @@ export function getNextTier(state, buildingId) {
   const owned = count(state, buildingId);
   const next = TIER_COUNTS.find(n => n > owned);
   return next ? { next, previous: TIER_COUNTS.filter(n => n <= owned).pop() ?? 0 } : null;
+}
+
+// --- Crossroads ------------------------------------------------------------
+
+// The oldest question still waiting for an answer, by its era, or null.
+export function getCrossroads(state) {
+  if (!state.cycles) return null;
+  for (let era = 2; era <= state.era; era++) if (CROSSROADS[era] && state.roads[era] === undefined) return era;
+  return null;
+}
+
+export function takeRoad(state, era, which) {
+  if (!state.cycles || !CROSSROADS[era]?.roads[which] || era > state.era || state.roads[era] !== undefined) return state;
+  return refresh(addLog({ ...state, roads: { ...state.roads, [era]: which } }, { kind: 'road', era, which }));
 }
 
 // --- Earning ---------------------------------------------------------------
@@ -563,7 +581,7 @@ function openSeam(state, digs, rng) {
 
 // How many digs the next strike is worth.
 export function getStrikeDigs(state) {
-  return SEAM_DIGS + Math.min(SEAM_MAX_CHAIN, state.dig.chain);
+  return (SEAM_DIGS + Math.min(SEAM_MAX_CHAIN, state.dig.chain)) * getRoadEffects(state.roads).strikes;
 }
 
 // Hit the open seam: a dig, and then some. Buffs only apply to the dig itself.
@@ -583,7 +601,7 @@ const withoutBuffs = state => (state.buffs.length ? { ...state, buffs: [] } : st
 
 // Digs needed to free the buried relic.
 export function getRelicDigs(state) {
-  return Math.min(RELIC_MAX_DIGS, RELIC_FIRST_DIGS + RELIC_DIGS_STEP * getRelicsFound(state));
+  return Math.ceil(Math.min(RELIC_MAX_DIGS, RELIC_FIRST_DIGS + RELIC_DIGS_STEP * getRelicsFound(state)) * getRoadEffects(state.roads).relicDigs);
 }
 
 // What freeing the buried relic would give. Buffs don't count, so nothing is
@@ -633,11 +651,11 @@ export function getEchoLifetime(state) {
 
 export function nextEchoDelay(state, rng = Math.random) {
   const delay = ECHO_SPAWN_MIN + rng() * (ECHO_SPAWN_MAX - ECHO_SPAWN_MIN);
-  return delay / resonance(state) / (state.memoryUpgrades.echoSense ? 1.5 : 1) / (state.vows.darkness ? 1.25 : 1);
+  return delay / resonance(state) / (state.memoryUpgrades.echoSense ? 1.5 : 1) / (state.vows.darkness ? 1.25 : 1) / getRoadEffects(state.roads).glimmers;
 }
 
 export function getBuffDuration(state, seconds) {
-  return seconds * (state.upgrades.lastingEcho ? 2 : 1) * (state.memoryUpgrades.lingeringEcho ? 1.5 : 1);
+  return seconds * (state.upgrades.lastingEcho ? 2 : 1) * (state.memoryUpgrades.lingeringEcho ? 1.5 : 1) * getRoadEffects(state.roads).gifts;
 }
 
 // The kinds of building there are enough of to keep each other company.
@@ -664,7 +682,7 @@ function pickEchoEffect(state, rng, except = []) {
 // The next glimmer, or a pair to choose between once a few have been caught.
 function lightEcho(state, rng) {
   const echo = { x: 0.15 + rng() * 0.7, y: 0.15 + rng() * 0.7, remaining: getEchoLifetime(state) };
-  if (state.echoesCaught < PAIR_FROM || rng() >= PAIR_CHANCE) return echo;
+  if (state.echoesCaught < PAIR_FROM || rng() >= PAIR_CHANCE * getRoadEffects(state.roads).pairs) return echo;
   const first = pickEchoEffect(state, rng, ['trail']);
   return { x: 0.27, y: echo.y * 0.7, remaining: echo.remaining * PAIR_LIFETIME, pair: [first, pickEchoEffect(state, rng, ['trail', first])] };
 }
@@ -726,7 +744,7 @@ function followTrail(state, rng) {
 
 export function getOfflineEfficiency(state) {
   const m = state.memoryUpgrades;
-  return m.nothingIsLost ? 1 : m.ruinsWait ? 0.5 : m.patientRuins ? 0.25 : 0.1;
+  return (m.nothingIsLost ? 1 : m.ruinsWait ? 0.5 : m.patientRuins ? 0.25 : 0.1) + getRoadEffects(state.roads).away;
 }
 
 // Production over `dt` seconds, split at each buff's expiry.

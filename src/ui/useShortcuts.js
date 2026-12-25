@@ -8,6 +8,7 @@ export const SHORTCUTS = [
   ['L', 'Look up at whatever is passing'],
   ['1 – 0', 'Buy a building, newest first'],
   ['Shift', 'Hold to buy ten at a time instead of one'],
+  ['C', 'Walk up to a crossroads'],
   ['U', 'Buy every improvement you can afford'],
   ['B', 'Change how many buildings you buy at once'],
   ['M', 'Music on or off'],

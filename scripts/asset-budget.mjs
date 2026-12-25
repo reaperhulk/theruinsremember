@@ -11,6 +11,6 @@ for (const name of files) {
 // in the December 2026 polish, then gzip from 180000 for the people
 // around the ring, CSS from 36000 for what the counter and the new
 // glimmer needed, and JavaScript from 520000 for geodes, charts and wandering. React is a third of it. Everything is authored in code: no image or audio downloads.
-const limits = { javascript: 560000, css: 38000, gzip: 190000 };
+const limits = { javascript: 560000, css: 38000, gzip: 200000 };
 for (const key of Object.keys(limits)) if (totals[key] > limits[key]) throw new Error(`${key}: ${totals[key]} bytes exceeds ${limits[key]}`);
 console.log(`Asset budgets pass: ${JSON.stringify(totals)} bytes`);

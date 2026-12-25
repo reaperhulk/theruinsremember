@@ -9,7 +9,7 @@ import { VOWS } from '../game/vows.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
 import { Icon } from './icons.jsx';
 
-const PART_NAMES = { memories: 'Memories', lessons: 'Lessons', achievements: 'Achievements', archivists: 'Archivists', improvements: 'Improvements and discoveries' };
+const PART_NAMES = { memories: 'Memories', lessons: 'Lessons', achievements: 'Achievements', archivists: 'Archivists', improvements: 'Improvements and discoveries', roads: 'Roads taken' };
 
 function Rows({ rows }) {
   return <dl className="stat-list">{rows.map(([k, v]) => <div key={k} className="stat-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
@@ -131,7 +131,7 @@ function Strata({ state }) {
 }
 
 export function Stats({ state }) {
-  const parts = Object.entries(getMultiplierParts(state)).filter(([, value]) => value > 1.0001);
+  const parts = Object.entries(getMultiplierParts(state)).filter(([, value]) => Math.abs(value - 1) > 1e-4);
   return (
     <div className="stats">
       <Rows rows={[

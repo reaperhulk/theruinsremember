@@ -141,7 +141,30 @@ function AwayArt() {
   );
 }
 
-const ART = { away: AwayArt,  whole: WholeArt, firstCycle: CycleArt, ending: EndingArt, epilogue: EpilogueArt };
+// Two ways on from a signpost with nothing written on it yet.
+function RoadsArt() {
+  return (
+    <>
+      <defs>
+        <linearGradient id="art-eve" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#c06a4c" /><stop offset=".45" stopColor="#5b3d62" /><stop offset="1" stopColor="#1d2a5c" /></linearGradient>
+        <linearGradient id="art-dim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#080b1e" stopOpacity=".85" /><stop offset="1" stopColor="#080b1e" stopOpacity="0" /></linearGradient>
+        <radialGradient id="art-near"><stop offset="0" stopColor="#ffe6ac" /><stop offset="1" stopColor="#ff9a4a" stopOpacity="0" /></radialGradient>
+        <radialGradient id="art-far"><stop offset="0" stopColor="#d6e6ff" /><stop offset="1" stopColor="#6a8cff" stopOpacity="0" /></radialGradient>
+      </defs>
+      <path d="M0 0h560v230H0z" fill="url(#art-eve)" /><path d="M0 0h560v150H0z" fill="url(#art-dim)" /><Stars count={48} />
+      <circle cx="86" cy="142" r="80" fill="url(#art-near)" opacity=".7" className="art-breathe" /><circle cx="470" cy="66" r="46" fill="url(#art-far)" className="art-breathe" /><path d="M470 50l3 13 13 3-13 3-3 13-3-13-13-3 13-3z" fill="#fff" />
+      <path d="M300 160l50-40 34 20 60-62 46 44 30-18 40 34v70H300z" fill="#2c2f5e" /><path d="M0 154q90-24 190-4 100 18 370-4v84H0z" fill="#2b2140" />
+      {/* One way goes down to the lights, the other up to the star. */}
+      <path d="M52 150v-14l10-8 10 8v14zM80 150v-20l12-9 12 9v20zM112 150v-12l9-7 9 7v12z" fill="#1a1328" /><path d="M59 139h6v7h-6zM88 133h7v8h-7zM118 140h5v6h-5z" fill="#ffd27a" />
+      <path d="M0 176q150-18 300-8 150 8 260-6v68H0z" fill="#181226" />
+      <path d="M246 230q14-34-38-44-50-10-100-32l-10 2q46 26 84 36 34 10 8 38zM300 230q-4-34 62-54 52-16 80-48l6 3q-20 34-66 54-40 18-28 45z" fill="#c99a6a" opacity=".55" />
+      <path d="M276 210v-86" stroke="#0e0a17" strokeWidth="7" strokeLinecap="round" /><path d="M280 130h-46l-10 9 10 9h46zM272 153h48l10 9-10 9h-48z" fill="#5d4438" stroke="#0e0a17" strokeWidth="3" strokeLinejoin="round" />
+      <path d={FIGURE} transform="translate(316 216) scale(-.95 .95)" fill="#0b0814" />
+    </>
+  );
+}
+
+const ART = { away: AwayArt, roads: RoadsArt,  whole: WholeArt, firstCycle: CycleArt, ending: EndingArt, epilogue: EpilogueArt };
 
 export function StoryArt({ id }) {
   const Art = ART[id];

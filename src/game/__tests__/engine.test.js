@@ -4,7 +4,7 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, openParcel, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, openParcel, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
 } from '../engine.js';
 import { VOWS } from '../vows.js';
 import { VOICES, pickVoice } from '../lore.js';
@@ -673,5 +673,39 @@ describe('the midwinter parcel', () => {
     expect(openParcel(opened, null)).toBe(opened);
     expect(turnCycle(opened).parcel).toBe(2026);
     expect(openParcel(opened, 2027).parcel).toBe(2027);
+  });
+});
+
+describe('crossroads', () => {
+  const state = { ...createState(0), cycles: 1, era: 4, highestEra: 4, runEarned: 2e8, totalEarned: 2e13, buildings: { camp: 10 } };
+
+  it('asks one question per era, oldest first, once a cycle has turned', () => {
+    expect(getCrossroads({ ...state, cycles: 0 })).toBe(null);
+    expect(takeRoad({ ...state, cycles: 0 }, 2, 0).roads).toEqual({});
+    expect(getCrossroads(state)).toBe(2);
+    const later = takeRoad(takeRoad(takeRoad(state, 2, 0), 3, 1), 4, 0);
+    expect(later.roads).toEqual({ 2: 0, 3: 1, 4: 0 });
+    expect(getCrossroads(later)).toBe(null);
+  });
+
+  it('closes the road not taken until the cycle turns', () => {
+    const taken = takeRoad(state, 2, 0);
+    expect(takeRoad(taken, 2, 1)).toBe(taken);
+    expect(takeRoad(state, 5, 0)).toBe(state);
+    expect(takeRoad(state, 2, 2)).toBe(state);
+    const next = turnCycle({ ...taken, runEarned: 2e13 });
+    expect(next.roads).toEqual({});
+    expect(next.last.roads).toEqual({ 2: 0 });
+  });
+
+  it('gives something and takes something', () => {
+    // Taking a road also settles any achievements due, so take one first.
+    const settled = { ...takeRoad(state, 2, 0), roads: {} };
+    expect(getBaseSps(takeRoad(settled, 2, 0))).toBeCloseTo(getBaseSps(settled) * 1.06);
+    expect(getRelicDigs(takeRoad(state, 2, 0))).toBeGreaterThan(getRelicDigs(state));
+    expect(getRelicDigs(takeRoad(state, 2, 1))).toBeLessThan(getRelicDigs(state));
+    expect(getOfflineEfficiency(takeRoad(state, 3, 0))).toBeCloseTo(getOfflineEfficiency(state) + 0.25);
+    expect(getBuildingCost(takeRoad(state, 3, 1), 'camp')).toBeGreaterThan(getBuildingCost(state, 'camp'));
+    expect(getBuffDuration(takeRoad({ ...state, era: 6 }, 6, 0), 10)).toBeCloseTo(13);
   });
 });

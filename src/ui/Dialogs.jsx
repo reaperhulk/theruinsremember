@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { ACHIEVEMENTS } from '../game/data.js';
 import { MESSAGES, STORY } from '../game/lore.js';
+import { CROSSROADS } from '../game/roads.js';
 import { playStory } from './AudioManager.js';
 import { StoryArt } from './StoryArt.jsx';
 import { formatAmount, formatTime } from './format.js';
@@ -15,6 +16,26 @@ export function StoryModal({ id, children, onClose, action, secondary }) {
       {/* The epilogue sets its own page, with the chosen message first. */}
       {id !== 'epilogue' && story.paragraphs.map(text => <p key={text}>{text}</p>)}
       {children}
+    </Modal>
+  );
+}
+
+// A question the era asks, and its two answers.
+export function Crossroads({ era, last, onTake, onClose }) {
+  const { question, roads } = CROSSROADS[era];
+  return (
+    <Modal art={<StoryArt id="roads" />} title="A crossroads" className="crossroads" action="Not yet" onClose={onClose}>
+      <p className="away-line">{question}</p>
+      <div className="message-choices" role="group" aria-label="Your answer">
+        {roads.map((road, which) => (
+          <button key={road.name} type="button" onClick={() => onTake(era, which)}>
+            <strong>{road.name}</strong>
+            <small className="message-effect">{road.effect}</small>
+            {last === which && <small>You said this last time.</small>}
+          </button>
+        ))}
+      </div>
+      <p className="muted">Whichever you leave is closed until the cycle turns.</p>
     </Modal>
   );
 }

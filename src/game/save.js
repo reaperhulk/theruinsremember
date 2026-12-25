@@ -1,5 +1,6 @@
 // Saving, loading, and carrying players over from the original game.
 import { MESSAGES } from './lore.js';
+import { CROSSROADS } from './roads.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
@@ -12,7 +13,7 @@ export const LEGACY_SAVE_KEY = 'incremental-game-save';
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 // Log entries that can't be told without an era.
-const NAMES_ERA = new Set(['era', 'visitor', 'shelf', 'sight']);
+const NAMES_ERA = new Set(['era', 'visitor', 'shelf', 'sight', 'road']);
 const amount = value => Number.isFinite(value) && value >= 0;
 
 function flags(value, known) {
@@ -23,6 +24,11 @@ function flags(value, known) {
 // Seconds into a cycle at which each era was reached.
 function eraTimes(value) {
   return isObject(value) ? Object.fromEntries(Object.entries(value).filter(([era, time]) => ERA_NAMES[era] && amount(time))) : {};
+}
+
+// Which road was taken at each crossroads.
+function roads(value, era = Infinity) {
+  return isObject(value) ? Object.fromEntries(Object.entries(value).filter(([at, which]) => at <= era && Object.hasOwn(CROSSROADS, at) && (which === 0 || which === 1))) : {};
 }
 
 // Validate and normalise a parsed save. Unknown ids are dropped so data
@@ -81,12 +87,13 @@ export function parseSave(text) {
     : [];
   const timer = saved.echo?.timer;
   state.echo = { timer: amount(timer) ? timer : fresh.echo.timer, active: null };
+  state.roads = roads(saved.roads, state.era);
   state.eraTimes = eraTimes(saved.eraTimes);
   if (isObject(saved.last) && amount(saved.last.earned) && amount(saved.last.time)) {
     const { buildings, earned, time, passed } = saved.last;
     state.last = {
       buildings: Object.fromEntries(Object.entries(isObject(buildings) ? buildings : {}).filter(([id, n]) => BUILDING_BY_ID[id] && Number.isSafeInteger(n) && n > 0)),
-      eraTimes: eraTimes(saved.last.eraTimes), earned, time, ...(passed === true && { passed }),
+      roads: roads(saved.last.roads), eraTimes: eraTimes(saved.last.eraTimes), earned, time, ...(passed === true && { passed }),
     };
   }
   // No more layers than cycles turned.
