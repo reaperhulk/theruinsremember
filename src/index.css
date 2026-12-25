@@ -729,3 +729,11 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .large-text { font-size: 155%; }
   .layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 530px; }
 }
+
+/* High contrast: what is chosen, affordable or filling up is told by color alone elsewhere. */
+@media (forced-colors: active) {
+  :is(.buy-mode, .mobile-nav, .tabs) button.active, .message-choices .chosen { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  :is(.upgrade-tile, .building).affordable { border-color: Highlight; }
+  :is(.bar, .buff) { border: 1px solid CanvasText; }
+  :is(.bar, .tier-bar) span { background: Highlight; forced-color-adjust: none; }
+}
