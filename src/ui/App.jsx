@@ -5,7 +5,7 @@ import {
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, SIGHTS, pickDiscovery } from '../game/lore.js';
-import { RELIC_BY_ID } from '../game/relics.js';
+import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
@@ -166,6 +166,9 @@ export function App() {
       } else if (entry.kind === 'relic') {
         const relic = RELIC_BY_ID[entry.id];
         toast('relic', `Relic found: ${relic.name}`, relic.text, { icon: relic.id, era: relic.era });
+      } else if (entry.kind === 'shelf') {
+        toast('discovery', `Shelf complete: ${SHELVES[entry.era].name}`, `${SHELVES[entry.era].text} Finding one of them again is now worth ×${SHELF_BONUS}.`, { icon: 'chronicle', era: entry.era });
+        playDiscovery();
       } else if (entry.kind === 'sight') {
         toast('discovery', SIGHTS[entry.era].name, SIGHTS[entry.era].text, { icon: 'sight', era: entry.era });
         playDiscovery();

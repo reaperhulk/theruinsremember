@@ -6,7 +6,7 @@ import {
 } from '../game/engine.js';
 import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS } from '../game/lore.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
-import { RELICS, RELIC_BY_ID } from '../game/relics.js';
+import { RELICS, RELIC_BY_ID, SHELVES } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
 import { Icon } from './icons.jsx';
 import { Lessons } from './Lessons.jsx';
@@ -38,6 +38,7 @@ function logText(entry) {
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;
     case 'sight': return `Seen passing: ${SIGHTS[entry.era]?.name}. ${SIGHTS[entry.era]?.text ?? ''}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
+    case 'shelf': return `Shelf complete: ${SHELVES[entry.era]?.name}. ${SHELVES[entry.era]?.text ?? ''}`;
     case 'message': return `You left a message for the next civilization: “${MESSAGES[entry.id]?.text}”`;
     case 'legacy': return `The ruins remember your earlier civilization: ${entry.memories} memories carried forward.`;
     default: return '';

@@ -4,9 +4,9 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, strikeSeam,
 } from '../engine.js';
-import { RELICS, RELIC_DIG_BONUS } from '../relics.js';
+import { RELICS, RELIC_DIG_BONUS, SHELF_BONUS } from '../relics.js';
 
 const rng = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 const rich = (state, salvage = 1e30) => ({ ...state, salvage, runEarned: Math.max(state.runEarned, salvage), totalEarned: Math.max(state.totalEarned, salvage) });
@@ -174,6 +174,20 @@ describe('the long memory', () => {
 
 describe('relics', () => {
   const need = getRelicDigs(createState(0));
+
+  it('are worth more found again once all three of an era are on the shelf, and say so once', () => {
+    const near = { ...createState(0), relics: { compass: 1, tag: 1 }, dig: { relic: 'mug', progress: 9999, seam: null, chain: 0 } };
+    expect(getFullShelves(near).size).toBe(0);
+    const state = click(near, 1, () => 0.9);
+    expect([...getFullShelves(state)]).toEqual([1]);
+    const mug = { ...state, dig: { ...state.dig, relic: 'mug' } };
+    const { tag, ...missing } = mug.relics;
+    expect(tag).toBe(1);
+    const bonus = s => getRelicReward(s) / getClickValue(s);
+    expect(bonus(mug)).toBeCloseTo(bonus({ ...mug, relics: missing }) * SHELF_BONUS);
+    const again = click({ ...state, dig: { ...state.dig, relic: 'mug', progress: 9999 } }, 1, () => 0.9);
+    expect(again.log.filter(entry => entry.kind === 'shelf')).toHaveLength(1);
+  });
 
   it('are freed by digging and pay out once', () => {
     let state = click(createState(0), need - 1, () => 0);

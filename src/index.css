@@ -349,7 +349,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .log .log-achievement { color: var(--muted); }
 .log .log-era, .log .log-cycle, .log .log-message { border-color: var(--chapter); }
 .log .log-discovery, .log .log-sight { border-color: color-mix(in srgb, var(--chapter) 55%, var(--line)); font-style: italic; }
-.log .log-echo, .log .log-relic { border-color: #f4c95d; }
+.log .log-echo, .log .log-relic, .log .log-shelf { border-color: #f4c95d; }
 .chronicle { display: flex; flex-direction: column; gap: 0.8rem; }
 
 .stat-list { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; font-size: 0.9rem; }
@@ -425,9 +425,11 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 
 .relics { display: flex; flex-direction: column; gap: 0.7rem; }
 .relic-detail { min-height: 5.2em; padding: 0.7rem 0.8rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; justify-content: center; }
-.shelf { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; border-bottom: 3px solid color-mix(in srgb, var(--tile) 45%, #20180f); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tile) 12%, transparent)); }
+.shelf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; border-bottom: 3px solid color-mix(in srgb, var(--tile) 45%, #20180f); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tile) 12%, transparent)); }
 .tab-body .shelf h3 { margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--tile) 75%, var(--text)); }
+.shelf h3 small { display: block; font-weight: 400; color: var(--muted); }
 .shelf-row { display: flex; gap: 0.4rem; }
+.shelf p { flex-basis: 100%; font-size: 0.85rem; font-style: italic; color: var(--muted); }
 .relic { width: 50px; height: 50px; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
 button.relic { background: transparent; border-color: transparent; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6)); }
 button.relic.selected { border-color: var(--tile); background: color-mix(in srgb, var(--tile) 18%, transparent); }

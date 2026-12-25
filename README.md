@@ -21,7 +21,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 ## How It Works
 
 - **Dig.** Click the ruins to recover salvage. Nothing digs or buys for you at the start.
-- **Unearth relics.** Something is buried under every dig. Enough digs break its crust and free it: thirty relics from ten eras, kept on a shelf across every cycle, each making your digging a little stronger.
+- **Unearth relics.** Something is buried under every dig. Enough digs break its crust and free it: thirty relics from ten eras, kept on a shelf across every cycle, each making your digging a little stronger. The three of one era tell a story together, and are worth more when found again.
 - **Strike the seams.** While you dig, a bright crack sometimes opens in the crust. Hit it before it closes for the worth of several digs, and hit the next one too: each in a row is worth more.
 - **Build.** Twenty buildings across ten eras, from Scavengers to the Echo of Yourself. Each costs 15% more than the last of its kind, and every one you own keeps working, including while you're away.
 - **Improve.** Over 700 upgrades: a boost for every building every few purchases of it, kinships that let neighboring buildings strengthen each other, click upgrades that add a share of production to every dig, chronicle and archivist upgrades for each era, and 132 discoveries. A discovery turns up at least each time a cycle doubles its salvage, with a piece of the story.

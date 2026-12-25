@@ -34,6 +34,22 @@ export const RELICS = [
 ];
 export const RELIC_BY_ID = Object.fromEntries(RELICS.map(r => [r.id, r]));
 
+// The three relics of an era say something together that none says alone. With
+// the shelf full, finding any of them again is worth this many times as much.
+export const SHELF_BONUS = 3;
+export const SHELVES = {
+  1: { name: 'The First Crash', text: 'The compass, the tag and the mug belonged to one person, who came down here before you and took the same amount of sugar.' },
+  2: { name: 'The Night Shift', text: 'The gear fits the machine, the wrench fits the gear, and the lamp is still warm. Whoever was working here only stepped out.' },
+  3: { name: 'The Minutes', text: 'The reel, the chip and the receiver agree on a street and a time. You look them up. It is this room, on Thursday.' },
+  4: { name: 'Flight 412', text: 'The key opens the airlock on the patch. Behind it hangs a suit with a fogged visor, and a list of four hundred and eleven flights, crossed out.' },
+  5: { name: 'The Garden Before', text: 'Set in the middle band of the core, the seed sprouts by morning. The rover’s wheels fit the tracks already around it.' },
+  6: { name: 'The Way Back', text: 'Lay the chart under the glass and the sand settles on one star. The beacon is there. It has been giving you directions.' },
+  7: { name: 'Half a Second', text: 'In the mirror the ember is still burning, and the word inside the diadem reads the right way round.' },
+  8: { name: 'The Empty Chair', text: 'Put on the mask, take up the gavel, and the chamber rises. The treaty was never missing a signature. It was missing you.' },
+  9: { name: 'The Other End', text: 'Ring the bell by the lantern’s light and one of the shadows looks up. Pull the knot, gently. Something pulls back.' },
+  10: { name: 'The Last Page', text: 'The prism throws eleven hands across the last page of the ledger. One of them is stone. All of them are reaching.' },
+};
+
 // Digs needed to free a relic: quick at first, then steady work.
 export const RELIC_FIRST_DIGS = 25;
 export const RELIC_DIGS_STEP = 10;

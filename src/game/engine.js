@@ -7,7 +7,7 @@ import { ERA_NAMES,
 } from './data.js';
 import { MESSAGES } from './lore.js';
 import { VOW_BUILDING_LIMIT, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
-import { RELICS, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS } from './relics.js';
+import { RELICS, RELIC_BY_ID, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS, SHELF_BONUS } from './relics.js';
 
 export const SAVE_VERSION = 1;
 
@@ -195,6 +195,18 @@ export function getMultiplierParts(state) {
 export function getGlobalMultiplier(state) {
   const parts = getMultiplierParts(state);
   return parts.memories * parts.lessons * parts.achievements * parts.archivists * parts.improvements;
+}
+
+// The eras whose three relics have all been found.
+const shelfCache = new WeakMap();
+export function getFullShelves(state) {
+  let full = shelfCache.get(state.relics);
+  if (!full) {
+    full = new Set(RELICS.map(relic => relic.era));
+    for (const relic of RELICS) if (!state.relics[relic.id]) full.delete(relic.era);
+    shelfCache.set(state.relics, full);
+  }
+  return full;
 }
 
 export function getBuildingMultiplier(state, buildingId) {
@@ -490,7 +502,10 @@ export function getRelicDigs(state) {
 // What freeing the buried relic would give. Buffs don't count, so nothing is
 // gained by timing it.
 export function getRelicReward(state) {
-  return getClickValue(withoutBuffs(state)) * RELIC_REWARD_DIGS + (state.relics[state.dig.relic] ? 0 : getBaseSps(state) * RELIC_REWARD_SECONDS);
+  const { id, era } = RELIC_BY_ID[state.dig.relic];
+  const digs = getClickValue(withoutBuffs(state)) * RELIC_REWARD_DIGS;
+  if (!state.relics[id]) return digs + getBaseSps(state) * RELIC_REWARD_SECONDS;
+  return digs * (getFullShelves(state).has(era) ? SHELF_BONUS : 1);
 }
 
 // The next relic comes from an era this civilization has reached: sometimes
@@ -511,6 +526,8 @@ function freeRelic(state, rng) {
   const first = !state.relics[id];
   let next = { ...earn(state, amount), clickEarned: state.clickEarned + amount, relics: { ...state.relics, [id]: (state.relics[id] || 0) + 1 } };
   if (first) next = addLog(next, { kind: 'relic', id, amount });
+  const { era } = RELIC_BY_ID[id];
+  if (first && getFullShelves(next).has(era)) next = addLog(next, { kind: 'shelf', era });
   return { ...next, dig: { ...next.dig, relic: buryRelic(next, rng), progress: 0, seam: null } };
 }
 
