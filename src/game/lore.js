@@ -924,6 +924,11 @@ export const AWAY_LINES = [
   'They saved you a share. They say you asked them to, a very long time ago.',
   'The ruins were quiet. Everyone agrees they were waiting.',
   'Nothing was lost. Nothing here ever is.',
+  'Your shovel was where you left it. Somebody had sharpened it.',
+  'The cook had kept a plate for you. It is still hot. You decide not to ask.',
+  'They had started a list of things to tell you. It is mostly about the weather.',
+  'There was an argument about whether you would be back. Everybody won.',
+  'Somebody had been sitting in your place to keep it warm. They get up as if they had only been passing.',
 ];
 export const STORY = {
   firstCycle: {
