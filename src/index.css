@@ -472,6 +472,9 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .shelf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; border-bottom: 3px solid color-mix(in srgb, var(--tile) 45%, #20180f); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tile) 12%, transparent)); }
 .tab-body .shelf h3 { margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--tile) 75%, var(--text)); }
 .shelf h3 small { display: block; font-weight: 400; color: var(--muted); }
+.marks { display: flex; gap: 0.3rem; margin-top: 0.2rem; }
+.marks .icon { width: 18px; height: 18px; display: block; }
+.marks .unfound { opacity: 0.28; filter: grayscale(1); }
 .shelf-row { display: flex; gap: 0.4rem; }
 .shelf p { flex-basis: 100%; font-size: 0.85rem; font-style: italic; color: var(--muted); }
 .relic { width: 50px; height: 50px; padding: 6px; border-radius: 8px; display: grid; place-items: center; }
