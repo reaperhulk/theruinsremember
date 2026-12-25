@@ -24,15 +24,17 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Unearth relics.** Something is buried under every dig. Enough digs break its crust and free it: thirty relics from ten eras, kept on a shelf across every cycle, each making your digging a little stronger.
 - **Strike the seams.** While you dig, a bright crack sometimes opens in the crust. Hit it before it closes for the worth of several digs, and hit the next one too: each in a row is worth more.
 - **Build.** Twenty buildings across ten eras, from Scavengers to the Echo of Yourself. Each costs 15% more than the last of its kind, and every one you own keeps working, including while you're away.
-- **Improve.** Over 400 upgrades: a boost for every building every few purchases of it, click upgrades that add a share of production to every dig, chronicle and archivist upgrades for each era, and 93 discoveries. A discovery turns up each time a cycle doubles its salvage, with a piece of the story.
-- **Catch glimmers.** Every few minutes a memory glimmers in the ruins. Catch it for a cache of salvage, seventy-seven seconds of ×7 production, cheaper buildings, looser earth, thirteen seconds where every dig also recovers ten seconds of production, or a trail of lights to follow.
-- **Reach new eras.** Each era is revealed by how much this civilization has recovered, with its own chapter, scene, music and discoveries.
+- **Improve.** Over 700 upgrades: a boost for every building every few purchases of it, kinships that let neighboring buildings strengthen each other, click upgrades that add a share of production to every dig, chronicle and archivist upgrades for each era, and 132 discoveries. A discovery turns up at least each time a cycle doubles its salvage, with a piece of the story.
+- **Catch glimmers.** Every few minutes a memory glimmers in the ruins. Catch it for a cache of salvage, seventy-seven seconds of ×7 production, cheaper buildings, looser earth, thirteen seconds where every dig also recovers ten seconds of production, or a trail of lights to follow. Now and then two appear at once and you choose which to take.
+- **Reach new eras.** Each era is revealed by how much this civilization has recovered, with its own chapter, scene, music and discoveries. The journal can take you back to see and hear any era you have reached.
 - **Let the cycle turn.** Everything returns to the ruins, and what you recovered becomes memories. They multiply all production forever (ten memories already make you about 2.6× faster), and buy permanent lessons such as a head start, starting buildings and better offline production. The cycle screen shows how much faster you'll be before you commit.
 - **Take a vow.** Once you have turned the cycle twice and learned the Starter Kit, you can live a cycle under a rule: no improvements, no salvage from digging, twenty minutes on the clock. Keep one of the six vows until its goal era and it changes every cycle after.
-- **Remember.** After the first cycle the ruins become personal: the camp is where you left it, and the notes are in your handwriting. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins.
-- **Achievements.** 165 of them, each worth +1% production.
+- **Remember.** After the first cycle the ruins become personal: the camp is where you left it, the notes are in your handwriting, and the last cycle's buildings stand half buried in the scene. Each era tells you how much sooner you got there. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins.
+- **Achievements.** 175 of them, each worth +1% production.
 
 A first cycle takes a few hours of active play. The later eras take many cycles over days, and the Multiverse is a long-term goal.
+
+The game saves by itself, installs like an app and works offline. Options lists the keyboard shortcuts.
 
 Players of the original resource-management version begin with bonus memories for how far their civilizations reached. Their old save is left untouched.
 

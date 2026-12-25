@@ -28,6 +28,10 @@ export function createMusicInstrument(ctx, destination) {
   mix.connect(reverb); reverb.connect(wet); wet.connect(limiter);
   const waves = Object.fromEntries(Object.entries({ felt: [0, 1, 0.3, 0.08, 0.025], glass: [0, 1, 0.2, 0.06] }).map(([name, values]) => [name, ctx.createPeriodicWave(new Float32Array(values), new Float32Array(values.length))]));
   const voices = new Set();
+  // Every note of a piece passes through one gain, so the piece can fade as a
+  // whole. Cancelling a note's own envelope would make it jump first.
+  let piece = ctx.createGain();
+  piece.connect(mix);
   function note(event, score, start, secondsPerBeat) {
     // Do not schedule whole phrases ahead: this cap covers active and queued voices.
     if ([...voices].filter(voice => voice.end > start).length >= 24) return;
@@ -50,19 +54,19 @@ export function createMusicInstrument(ctx, destination) {
       envelope.gain.linearRampToValueAtTime(0, start + length);
     } else envelope.gain.exponentialRampToValueAtTime(0.0001, start + length);
     pan.pan.value = event.pan;
-    osc.connect(envelope); envelope.connect(pan); pan.connect(mix);
+    osc.connect(envelope); envelope.connect(pan); pan.connect(piece);
     const voice = { osc, envelope, pan, start, end: start + length };
     voices.add(voice);
     osc.onended = () => { osc.disconnect(); envelope.disconnect(); pan.disconnect(); voices.delete(voice); };
     osc.start(start); osc.stop(voice.end + 0.02);
   }
   function silence(fade = 0.08) {
-    for (const voice of voices) {
-      const now = ctx.currentTime;
-      voice.envelope.gain.cancelScheduledValues(now);
-      voice.envelope.gain.setTargetAtTime(0, now, fade / 4);
-      voice.osc.stop(now + fade);
-    }
+    const now = ctx.currentTime, leaving = piece;
+    leaving.gain.setTargetAtTime(0, now, fade / 4);
+    for (const voice of voices) voice.osc.stop(now + fade);
+    setTimeout(() => leaving.disconnect(), fade * 1000 + 200);
+    piece = ctx.createGain();
+    piece.connect(mix);
   }
   return { note, silence, get voices() { return voices.size; } };
 }
@@ -87,22 +91,23 @@ export function createMusicPlayer(ctx, destination) {
       if (time >= ctx.currentTime - 0.05) instrument.note(event, score, Math.max(time, ctx.currentTime), beat);
     }
   }
-  const start = () => {
+  const start = (after = 0.04) => {
     if (timer !== null) return;
-    nextBar = ctx.currentTime + 0.04; pending = [];
+    nextBar = ctx.currentTime + after; pending = [];
     schedule(); timer = setInterval(schedule, 100);
   };
-  const stop = () => { clearInterval(timer); timer = null; pending = []; instrument.silence(); };
+  const stop = fade => { clearInterval(timer); timer = null; pending = []; instrument.silence(fade); };
   return {
-    start, stop,
+    start: () => start(), stop: () => stop(),
     setScene(nextEra, nextCycle = 0, nextActivity = 0) {
       // The band picks up from the next bar; only a new place starts a new piece.
       activity = nextActivity;
       nextEra = SCORE[nextEra] ? nextEra : 1;
       if (nextEra === era && nextCycle === cycle) return;
       const playing = timer !== null;
-      stop(); era = nextEra; cycle = nextCycle; bar = 0;
-      if (playing) start();
+      // The old piece rings out before the new one begins.
+      stop(playing ? 1.8 : undefined); era = nextEra; cycle = nextCycle; bar = 0;
+      if (playing) start(1.1);
     },
     get playing() { return timer !== null; },
     get voices() { return instrument.voices; },

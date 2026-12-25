@@ -90,11 +90,12 @@ function Buffs({ state }) {
 }
 
 // Notices never take input, so they can't cover a button mid-click.
-function Toasts({ toasts }) {
+// They leave by themselves. Where they cover the store, a tap sends one away.
+function Toasts({ toasts, onDismiss }) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map(t => (
-        <div key={t.id} className={`toast toast-${t.kind}${t.icon ? ` with-icon era-${t.era}` : ''}`}>
+        <div key={t.id} className={`toast toast-${t.kind}${t.icon ? ` with-icon era-${t.era}` : ''}`} onClick={() => onDismiss(t.id)}>
           {t.icon && <Icon id={t.icon} />}
           {t.title && <strong>{t.title}</strong>}
           <span>{t.text}</span>
@@ -401,7 +402,7 @@ export function App() {
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />
-        <Toasts toasts={toasts} />
+        <Toasts toasts={toasts} onDismiss={id => setToasts(list => list.filter(t => t.id !== id))} />
       </main>
       {game.welcome != null && (
         <Modal title="The ruins remember you" onClose={game.dismissWelcome}>

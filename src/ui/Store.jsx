@@ -84,7 +84,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
               </button>
             )}
           </div>
-          <div className="upgrade-detail" aria-live="polite">
+          <div className={`upgrade-detail${focus ? '' : ' empty'}${Object.keys(upgrades).length < 3 ? ' teaching' : ''}`} aria-live="polite">
             {focus ? (
               <>
                 <strong>{focus.name}</strong>
@@ -137,7 +137,7 @@ function Buildings({ state, sps, mode, onBuy }) {
         <li>
           <div className={`building locked era-${next.era}`} aria-label="An undiscovered building">
             <span className="building-icon silhouette"><Icon id={next.id} /></span>
-            <span className="building-name">???<small>Recover {formatAmount(next.cost * 0.5)} salvage this cycle to discover it</small></span>
+            <span className="building-name">???<small>Revealed after {formatAmount(next.cost * 0.5)} salvage this cycle</small></span>
             <span className="building-cost">{formatAmount(next.cost)}</span>
             <span className="tier-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(state.runEarned / (next.cost * 0.5) * 100))}%` }} /></span>
           </div>

@@ -552,6 +552,16 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .store, .journal { flex: 1; }
   .vow-banner .rule { display: none; }
   .toasts { right: 0.5rem; left: 0.5rem; bottom: calc(3.6rem + env(safe-area-inset-bottom)); max-width: none; font-size: 0.85rem; }
+  .toast { pointer-events: auto; }
+  .toast span { -webkit-line-clamp: 2; }
+  .toast.with-icon { grid-template-columns: 34px 1fr; }
+  .toast.with-icon .icon { width: 34px; height: 34px; }
+  /* Improvements in one row that slides, so the buildings start higher up. */
+  .upgrade-grid { display: flex; overflow-x: auto; margin: 0 -0.9rem; padding: 2px 0.9rem 4px; scrollbar-width: none; }
+  .upgrade-grid > * { flex: none; width: 46px; }
+  .building:not(.affordable) .building-story { display: none; }
+  .upgrade-detail { min-height: 0; }
+  .upgrade-detail.empty:not(.teaching) { display: none; }
   /* One notice at a time: more would cover the store. */
   .toast:not(:last-child) { display: none; }
   .toast-achievement { flex-direction: row; gap: 0.6em; }
