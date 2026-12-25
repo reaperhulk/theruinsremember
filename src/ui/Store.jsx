@@ -147,7 +147,7 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
           if (affordable) { onBuy(id, amount); return; }
           refuse(event.currentTarget.querySelector('.building-cost'));
           // With nothing to point with, a tap that can't buy shows what there is to know.
-          if (window.matchMedia('(hover: none)').matches) onPoint(id, event.currentTarget, true);
+          if (event.nativeEvent.pointerType === 'touch' || window.matchMedia('(hover: none)').matches) onPoint(id, event.currentTarget, true);
         }}
         onPointerEnter={event => event.pointerType === 'mouse' && onPoint(id, event.currentTarget)} onPointerLeave={() => onPoint(null)}
         onFocus={event => event.currentTarget.matches(':focus-visible') && onPoint(id, event.currentTarget)} onBlur={() => onPoint(null)}

@@ -35,6 +35,7 @@ export function formatNumber(n) {
     return scale ? (n / 1000 ** scale).toFixed(1) + SCALES[scale - 1][0] : n.toExponential(1);
   }
   if (n < 0.01 && n > 0) return n.toExponential(1);
+  if (n < 0.1) return n.toFixed(2);
   return n.toFixed(1).replace('.0', '');
 }
 
