@@ -1,0 +1,95 @@
+// The dialogs that stop the game: the story, the ending's choice, and the welcome back.
+import { useEffect, useRef } from 'react';
+import { ACHIEVEMENTS } from '../game/data.js';
+import { MESSAGES, STORY } from '../game/lore.js';
+import { playStory } from './AudioManager.js';
+import { StoryArt } from './StoryArt.jsx';
+import { formatAmount, formatTime } from './format.js';
+
+// A chapter of the story: the first cycle, and the ending with its choice.
+export function StoryModal({ id, children, onClose, action, secondary }) {
+  const story = STORY[id];
+  useEffect(() => { playStory(); }, [id]);
+  return (
+    <Modal art={<StoryArt id={id} />} title={story.title} onClose={onClose} action={action} secondary={secondary} className="story">
+      {/* The epilogue sets its own page, with the chosen message first. */}
+      {id !== 'epilogue' && story.paragraphs.map(text => <p key={text}>{text}</p>)}
+      {children}
+    </Modal>
+  );
+}
+
+export function EndingChoice({ current, onChoose }) {
+  return (
+    <div className="message-choices" role="group" aria-label="Your message">
+      {Object.entries(MESSAGES).map(([id, message]) => (
+        <button key={id} type="button" className={current === id ? 'chosen' : ''} aria-pressed={current === id} onClick={() => onChoose(id)}>
+          <strong>{message.label}</strong>
+          <span>“{message.text}”</span>
+          <small>{message.description}</small>
+          <small className="message-effect">{message.effect}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// The close of the story: what the chosen message becomes, and a look back
+// at the whole journey before the cycle turns on purpose.
+export function Epilogue({ state }) {
+  const message = MESSAGES[state.message];
+  const rows = [
+    ['Time in the ruins', formatTime(state.totalTime)],
+    ['Cycles turned', state.cycles.toLocaleString('en-US')],
+    ['Salvage recovered', formatAmount(state.totalEarned)],
+    ['Dug by hand', `${state.clicks.toLocaleString('en-US')} times`],
+    ['Glimmers caught', state.echoesCaught.toLocaleString('en-US')],
+    ['Achievements', `${Object.keys(state.achievements).length} of ${ACHIEVEMENTS.length}`],
+  ];
+  return (
+    <>
+      <blockquote className="epilogue-message">“{message.text}”</blockquote>
+      {message.epilogue.map(text => <p key={text}>{text}</p>)}
+      {STORY.epilogue.paragraphs.map(text => <p key={text}>{text}</p>)}
+      <dl className="stat-list epilogue-stats">{rows.map(([k, v]) => <div key={k} className="stat-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <p className="muted">{message.effect} You can rewrite the message whenever you own an Echo of Yourself.</p>
+    </>
+  );
+}
+
+export function Modal({ art, title, children, onClose, action = 'Continue', secondary, className = '' }) {
+  const ref = useRef(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = secondary?.onClick || onClose; });
+  // Take the focus, keep it inside, leave on Escape, and give it back.
+  useEffect(() => {
+    const before = document.activeElement;
+    ref.current?.focus({ preventScroll: true });
+    const dialog = ref.current?.closest('[role="dialog"]');
+    const onKey = event => {
+      if (event.key === 'Escape') { event.preventDefault(); close.current(); }
+      if (event.key !== 'Tab' || !dialog) return;
+      const stops = [...dialog.querySelectorAll('button:not(:disabled)')];
+      const edge = event.shiftKey ? stops[0] : stops.at(-1);
+      if (document.activeElement === edge || !dialog.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('keydown', onKey); before?.focus?.({ preventScroll: true }); };
+  }, []);
+  const primary = <button ref={ref} type="button" className="primary" onClick={onClose}>{action}</button>;
+  return (
+    <div className="modal-backdrop" role="presentation">
+      <div className={`modal ${className}`} role="dialog" aria-modal="true" aria-label={title}>
+        {art}
+        <h2>{title}</h2>
+        {children}
+        {secondary ? (
+          <div className="modal-actions">
+            <button type="button" onClick={secondary.onClick}>{secondary.label}</button>
+            {primary}
+          </div>
+        ) : primary}
+      </div>
+    </div>
+  );
+}

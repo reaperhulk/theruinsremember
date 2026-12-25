@@ -39,9 +39,10 @@ export function createMusicInstrument(ctx, destination) {
     const length = event.beats * secondsPerBeat;
     const pad = event.instrument === 'pad', bass = event.instrument === 'bass';
     const percussion = event.instrument === 'pulse' || event.instrument === 'tick';
-    osc.type = pad ? score.pad : event.instrument === 'tick' || event.instrument === 'keys' && score.keys === 'wood' ? 'triangle' : 'sine';
+    const keys = event.keys || score.keys;
+    osc.type = pad ? score.pad : event.instrument === 'tick' || event.instrument === 'keys' && keys === 'wood' ? 'triangle' : 'sine';
     osc.frequency.value = frequency(event.note);
-    if (event.instrument === 'keys' && waves[score.keys]) osc.setPeriodicWave(waves[score.keys]);
+    if (event.instrument === 'keys' && waves[keys]) osc.setPeriodicWave(waves[keys]);
     if (event.instrument === 'pulse') {
       osc.frequency.setValueAtTime(95, start); osc.frequency.exponentialRampToValueAtTime(42, start + length);
     }

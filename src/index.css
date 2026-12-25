@@ -208,7 +208,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .vow-banner { position: relative; overflow: hidden; display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; padding: 0.35em 0.8em; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--chapter) 60%, var(--line)); background: color-mix(in srgb, var(--chapter) 12%, var(--panel)); --tile: var(--chapter); }
 .vow-banner::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p) * 100%); background: var(--chapter); }
 .vow-banner .icon { flex: none; width: 26px; height: 26px; }
-.ticker { font-size: 0.9rem; color: var(--muted); font-style: italic; min-height: 4.4em; text-align: center; }
+.ticker { font-size: 0.9rem; color: var(--muted); font-style: italic; min-height: 4.4em; text-align: center; text-wrap: balance; }
 
 /* Store */
 .store { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem; display: flex; flex-direction: column; gap: 0.6rem; }
@@ -460,7 +460,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .toast { padding: 0.5em 0.8em; border-radius: 8px; opacity: 0.96; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); animation: toast-in 200ms ease-out; }
 .toast.with-icon { display: grid; grid-template-columns: 44px 1fr; column-gap: 0.7rem; }
 .toast.with-icon .icon { width: 44px; height: 44px; grid-row: 1 / 3; align-self: center; }
-.toast span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.toast span { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .toast strong { color: var(--chapter); }
 .toast-echo { border-color: #f4c95d; }
 .toast-era, .toast-discovery, .toast-relic { border-color: var(--chapter); }
@@ -564,7 +564,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .vow-banner .rule { display: none; }
   .toasts { right: 0.5rem; left: 0.5rem; bottom: calc(3.6rem + env(safe-area-inset-bottom)); max-width: none; font-size: 0.85rem; }
   .toast { pointer-events: auto; }
-  .toast span { -webkit-line-clamp: 2; }
+  .toast span { -webkit-line-clamp: 4; }
   .toast.with-icon { grid-template-columns: 34px 1fr; }
   .toast.with-icon .icon { width: 34px; height: 34px; }
   /* Improvements in one row that slides, so the buildings start higher up. */

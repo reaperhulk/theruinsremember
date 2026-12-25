@@ -53,14 +53,17 @@ export function scoreBar(era, bar, cycle = 0, activity = 0) {
   const away = pass % 2 === 1 && (section === 1 || section === 2);
   const [offset, third] = score.chords[(bar + (away ? 4 : 0)) % 8];
   const root = score.root + offset, chord = [0, third, 7, 12];
+  // The last era hears the others again: once its own theme has been told, the
+  // middle sections borrow a tune, and its voice, from each earlier era in turn.
+  const tune = era === 10 && pass && (section === 1 || section === 2) ? SCORE[2 + (pass * 2 + section) % 8] : score;
   const notes = [];
-  const add = (instrument, note, at, beats, gain, pan = 0) => notes.push({ instrument, note, at, beats, gain, pan });
+  const add = (instrument, note, at, beats, gain, pan = 0) => notes.push({ instrument, note, at, beats, gain, pan, ...(tune !== score && { keys: tune.keys }) });
   for (const [i, tone] of chord.slice(0, 3).entries()) add('pad', root + 12 + tone, i * 0.025, 4.5, 0.075, (i - 1) * 0.45);
   add('bass', root - 12, 0, 3.8, 0.19);
   // Every third pass the tune sinks an octave and the keys leave room above it.
   const low = pass % 3 === 2 && section !== 3;
   if (section !== 2 || bar % 2 === 0) {
-    const melody = TELLINGS[telling(era, pass, section)](score.melody[(bar + (section === 1 ? 2 : 0)) % score.melody.length]);
+    const melody = TELLINGS[tune === score ? telling(era, pass, section) : 0](tune.melody[(bar + (section === 1 ? 2 : 0)) % tune.melody.length]);
     for (const [i, degree] of melody.entries()) {
       if (degree < 0) continue;
       const voice = section === 1 && i === 6 ? 3 : degree;
