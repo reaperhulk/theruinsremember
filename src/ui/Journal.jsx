@@ -135,7 +135,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
         {state.roads[page] !== undefined && <p className="sighting"><strong>{CROSSROADS[page].roads[state.roads[page]].name}.</strong> {CROSSROADS[page].roads[state.roads[page]].effect}</p>}
         {state.cycles > 0 && CROSSROADS[page] && <RoadsHere era={page} walked={state.walked} />}
         {state.sights[page] ? <p className="sighting"><strong>{SIGHTS[page].name}.</strong> {SIGHTS[page].text}</p>
-          : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. Point at it when it does.</p>}
+          : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. <span className="for-mouse">Point at</span><span className="for-touch">Tap</span> it when it does.</p>}
         {state.sights[page + ERA_COUNT] && <p className="sighting"><strong>{SIGHTS[page + ERA_COUNT].name}.</strong> {SIGHTS[page + ERA_COUNT].text}</p>}
         {state.sights[page] && !state.sights[page + ERA_COUNT] && state.cycles > 0 && <p className="sighting muted">Something else has started to pass here, now that you have been before.</p>}
         {state.songs[page] ? <p className="sighting"><strong>{TUNES[page].name}.</strong> {TUNES[page].text}</p>
