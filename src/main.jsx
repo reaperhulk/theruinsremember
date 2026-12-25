@@ -2,6 +2,7 @@ import { Component, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App.jsx';
 import { surviveTranslation } from './ui/translated.js';
+import { countBothThumbs } from './ui/twoThumbs.js';
 import './index.css';
 
 // Lock zoom and stray text selection while playing. iOS Safari ignores
@@ -27,6 +28,7 @@ class Shelter extends Component {
 }
 
 surviveTranslation();
+countBothThumbs();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

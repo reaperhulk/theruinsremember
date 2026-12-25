@@ -574,6 +574,16 @@ async function back() {
   await page.waitForSelector('.cycle .confirm');
   const asked = await page.$$eval('.cycle .confirm > p, .cycle .confirm > button', parts => parts.every(part => { const r = part.getBoundingClientRect(); return part.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
   check(asked, 'back: the question before a vow is out of sight');
+  // One thumb digs while the other catches: a browser gives that second tap no click.
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, echo: { timer: 0, active: { id: 'cache', effectId: 'cache', x: 0.5, y: 0.2, remaining: 60, duration: 60 } } })));
+  const centre = async selector => { const box = await (await page.waitForSelector(selector)).boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+  const [orbX, orbY] = await centre('button.echo-orb');
+  const caught = await page.evaluate(() => window.__game.getState().echoesCaught);
+  const digging = await page.touchscreen.touchStart(orbX - 90, orbY + 110);
+  const catching = await page.touchscreen.touchStart(orbX, orbY);
+  await catching.end();
+  await digging.end();
+  await page.waitForFunction(n => window.__game.getState().echoesCaught === n + 1, { timeout: 2000 }, caught).catch(() => failures.push('back: the second thumb caught nothing, or caught twice'));
   // A tap on what can't be bought yet says what there is to know about it.
   await tap('.mobile-nav button:first-child');
   await tap('button.building[aria-disabled="true"]');

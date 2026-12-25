@@ -40,6 +40,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `relicSounds.js` — what each relic sounds like when picked up from its shelf
   - `ambience.js` — each era's place sounds, and `sightSounds.js` what passes by; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`
     and retells its theme on every 32-bar pass, on another instrument each cycle. Every pitched note stays in the chord under it (a unit test checks this).
+  - `twoThumbs.js` — gives a tap its click while another finger is down (browsers don't), so one thumb can dig and the other buy
   - `useBack.js` — Android's Back closes what is open instead of leaving the game
   - `uncover.js` — scrolls a question into view on phones when it opens below the fold
   - `settings.js`, `useShortcuts.js` — device settings and keyboard shortcuts (listed in Options)
