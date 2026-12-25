@@ -27,7 +27,7 @@ golden-cookie moments; letting the cycle turn is prestige.
     `roadside.js` stands what came of the crossroads at the edges of the scene.
     `vowed.js` changes the place to suit the vow being lived under.
     `weather.js` gives each place a minute of weather about every five, which `ambience.js` can be heard following.
-    `midwinter.js` hangs lamps in every scene from December 18 to January 3, with fireworks on December 31 and January 1, and leaves a parcel by the ring once a year (`openParcel`).
+    `midwinter.js` hangs lamps in every scene from December 18 to January 3 (the music has bells then, `withBells`), with fireworks on December 31 and January 1, and leaves a parcel by the ring once a year (`openParcel`).
   - `StoryArt.jsx` — the pictures at the head of the three big story moments, coming back, and crossroads; `Lessons.jsx` — the constellation
   - `postcard.js` — the scene as a picture to download, from the journal
   - `relicDig.js` — the crusted relic drawn over every scene; the crust is made of something different in each era (`GRAIN`)

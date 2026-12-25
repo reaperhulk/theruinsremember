@@ -1,4 +1,5 @@
-import { SCORE, scoreBar } from './score.js';
+import { SCORE, scoreBar, withBells } from './score.js';
+import { isMidwinter } from './scenes/midwinter.js';
 
 const frequency = midi => 440 * 2 ** ((midi - 69) / 12);
 
@@ -106,7 +107,7 @@ export function createMusicPlayer(ctx, destination) {
     if (nextBar <= horizon) {
       const { score, notes } = scoreBar(era, bar++, cycle, activity);
       const beat = 60 / score.tempo;
-      pending.push(...notes.map(event => ({ event, score, beat, time: nextBar + event.at * beat })));
+      pending.push(...(isMidwinter() ? withBells(notes) : notes).map(event => ({ event, score, beat, time: nextBar + event.at * beat })));
       pending.sort((a, b) => a.time - b.time);
       nextBar += 4 * beat;
     }

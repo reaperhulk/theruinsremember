@@ -85,7 +85,7 @@ const GIFTS = {
   },
   // The ground shifts.
   looseEarth({ tone, hiss }) {
-    hiss(130, { at: 0.25, length: 0.9, gain: 0.17, q: 0.7, to: 60, attack: 0.12, type: 'lowpass' }); tone(62, { at: 0.25, length: 0.7, gain: 0.08, to: 40, attack: 0.05 });
+    hiss(130, { at: 0.25, length: 0.9, gain: 0.17, q: 0.7, to: 60, attack: 0.12, type: 'lowpass' }); tone(62, { at: 0.25, length: 0.7, gain: 0.04, to: 40, attack: 0.05 });
     for (let i = 0; i < 6; i++) hiss(900 + (i * 577) % 900, { at: 0.4 + i * 0.09, length: 0.03, gain: 0.05, q: 2, pan: (i % 3 - 1) * 0.5 });
   },
   // Somebody has already started building: three taps and a nail home.

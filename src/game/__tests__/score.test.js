@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCORE, scoreBar } from '../../ui/score.js';
+import { SCORE, scoreBar, withBells } from '../../ui/score.js';
 
 const pass = (era, n, cycle = 0) => Array.from({ length: 32 }, (_, i) => scoreBar(era, n * 32 + i, cycle).notes);
 const tune = bars => JSON.stringify(bars.map(notes => notes.filter(n => n.instrument === 'keys').map(n => [n.at, n.note])));
@@ -21,6 +21,12 @@ describe('the score', () => {
         for (const note of notes.filter(n => ['keys', 'bass', 'arp'].includes(n.instrument))) expect(chord.has(note.note % 12)).toBe(true);
       }
     }
+  });
+
+  it('has bells at midwinter that only ever follow the tune, above it and softer', () => {
+    const bars = pass(1, 0), added = bars.flatMap(notes => withBells(notes).slice(notes.length)), keys = bars.flat().filter(n => n.instrument === 'keys');
+    expect(added.length).toBeGreaterThan(40);
+    for (const bell of added) expect(keys.some(n => n.at === bell.at && n.note === bell.note - 12 && n.gain > bell.gain * 2)).toBe(true);
   });
 
   it('opens a later cycle with the theme it knows, on another instrument, and then tells it differently', () => {

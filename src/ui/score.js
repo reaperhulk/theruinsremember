@@ -96,3 +96,8 @@ export function scoreBar(era, bar, cycle = 0, activity = 0) {
   if (activity > 1) for (let i = 0; i < 4; i++) add('tick', root, i + 0.5, 0.12, 0.018, i % 2 ? 0.3 : -0.3);
   return { score, notes };
 }
+
+// At midwinter somebody follows the tune on small bells, an octave up, for as
+// much of it as falls on the beat.
+export const withBells = notes => [...notes, ...notes.filter(({ instrument, at }) => instrument === 'keys' && at % 1 === 0)
+  .map(event => ({ ...event, keys: 'bell', note: event.note + 12, beats: 1.6, gain: event.gain * 0.36, pan: 0.4 }))];
