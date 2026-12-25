@@ -1,6 +1,6 @@
 // Pure game logic. Every function takes a state and returns a new one (or the
 // same object when nothing changed); nothing here touches the browser.
-import {
+import { ERA_NAMES,
   ACHIEVEMENTS, BUILDINGS, BUILDING_BY_ID, COST_SCALE, ECHO_EFFECTS, ECHO_LIFETIME, KIN_BONUS, PAIR_CHANCE, PAIR_FROM, PAIR_LIFETIME,
   ARCHIVE_RATE, DEPTH, tierBonus, ECHO_SPAWN_MAX, ECHO_SPAWN_MIN, ERA_COUNT, ERA_THRESHOLDS, MEMORY_DIVISOR, TIER_COUNTS,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
@@ -37,6 +37,8 @@ export function createState(now = Date.now()) {
     dig: { relic: RELICS[0].id, progress: 0, seam: null, chain: 0 },
     relics: {},
     strikes: 0,
+    // The passers-by noticed, by era.
+    sights: {},
     memories: 0,
     bonusMemories: 0,
     memoryUpgrades: {},
@@ -80,6 +82,7 @@ function startCycle(state, vow = null) {
     dig: state.dig,
     relics: state.relics,
     strikes: state.strikes,
+    sights: state.sights,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
     memoryUpgrades: state.memoryUpgrades,
@@ -400,6 +403,12 @@ function checkVow(state) {
   if (vow.limit && state.runTime > vow.limit) return addLog({ ...state, vow: null }, { kind: 'vowBroken', id: vow.id });
   if (state.era < vow.goal) return state;
   return addLog({ ...state, vow: null, vows: { ...state.vows, [vow.id]: true } }, { kind: 'vow', id: vow.id });
+}
+
+// Notice what is passing behind the ruins of an era you have reached.
+export function noticeSight(state, era) {
+  if (!ERA_NAMES[era] || era > state.highestEra || state.sights[era]) return state;
+  return checkAchievements(addLog({ ...state, sights: { ...state.sights, [era]: true } }, { kind: 'sight', era }));
 }
 
 export function checkAchievements(state) {

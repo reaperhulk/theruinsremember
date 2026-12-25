@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, pickDiscovery } from '../lore.js';
-import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, leaveMessage, turnCycle } from '../engine.js';
+import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, SIGHTS, pickDiscovery } from '../lore.js';
+import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, leaveMessage, noticeSight, turnCycle } from '../engine.js';
 import { parseSave, serializeSave } from '../save.js';
 
 const sequence = (...values) => { let i = 0; return () => values[i++ % values.length]; };
@@ -28,6 +28,22 @@ describe('the story', () => {
     const carved = pickDiscovery({ era: 3, cycles: 2, message: 'guide' }, sequence(0.05, 0, 0));
     expect(carved).toBe(MESSAGE_DISCOVERIES[1].replace('{message}', MESSAGES.guide.text));
     expect(pickDiscovery({ era: 5, cycles: 1 }, sequence(0.6, 0))).toBe(DISCOVERIES[5][0]);
+  });
+});
+
+describe('sights', () => {
+  it('are noticed once each, only in eras reached, and stay noticed through cycles and saves', () => {
+    const state = { ...createState(0), highestEra: 3 };
+    expect(noticeSight(state, 4)).toBe(state);
+    expect(noticeSight(state, 'x')).toBe(state);
+    const seen = noticeSight(state, 2);
+    expect(seen.sights).toEqual({ 2: true });
+    expect(seen.log[0]).toMatchObject({ kind: 'sight', era: 2 });
+    expect(seen.achievements['sights:1']).toBe(true);
+    expect(noticeSight(seen, 2)).toBe(seen);
+    expect(parseSave(serializeSave(seen)).sights).toEqual({ 2: true });
+    expect(turnCycle({ ...seen, runEarned: 1e13, totalEarned: 1e13 }).sights).toEqual({ 2: true });
+    for (let era = 1; era <= 10; era++) expect(SIGHTS[era].name && SIGHTS[era].text).toBeTruthy();
   });
 });
 

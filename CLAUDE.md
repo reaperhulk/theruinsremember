@@ -17,7 +17,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `scenes/` — one scene per era: `back` and `front` layers painted once (repainted when building counts change) and
     `live` parts drawn every frame. `kit.js` has the shared brushes and the ring of ruins every era keeps. Draw static
     detail in a layer, never in `live`. `moods.js` paints glimmer effects over any scene,
-    `sights.js` sends a rare passer-by behind the ruins, and `remnants.js` leaves the last cycle's buildings half buried.
+    `sights.js` sends a rare passer-by behind the ruins (pointing at one notices it, `noticeSight`), and `remnants.js` leaves the last cycle's buildings half buried.
   - `StoryArt.jsx` — the pictures at the head of the three big story moments; `Lessons.jsx` — the constellation
   - `relicDig.js` — the crusted relic drawn over every scene
   - `effects.js` — synthesized effects, pitched to the key of the current era's music

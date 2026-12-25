@@ -4,7 +4,7 @@ import {
   areVowsKnown, getAvailableMemories, getNextMemoryAt,
   canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories,
 } from '../game/engine.js';
-import { BEYOND_TEXT, CHAPTERS, MESSAGES } from '../game/lore.js';
+import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS } from '../game/lore.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
@@ -35,6 +35,7 @@ function logText(entry) {
     case 'vow': return `${VOW_BY_ID[entry.id]?.name} kept. ${VOW_BY_ID[entry.id]?.reward}`;
     case 'vowBroken': return `${VOW_BY_ID[entry.id]?.name} lapsed.`;
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;
+    case 'sight': return `Seen passing: ${SIGHTS[entry.era]?.name}. ${SIGHTS[entry.era]?.text ?? ''}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
     case 'message': return `You left a message for the next civilization: “${MESSAGES[entry.id]?.text}”`;
     case 'legacy': return `The ruins remember your earlier civilization: ${entry.memories} memories carried forward.`;
@@ -94,6 +95,8 @@ function Chronicle({ state, here, onVisit, onRewriteMessage, onOpenCycle }) {
         <p className="chapter-discovery">{chapter.discovery}</p>
         <p>{chapter.entry}</p>
         {(page < ERA_COUNT ? state.highestEra > page : Boolean(state.message)) && <p>{chapter.leaving}</p>}
+        {state.sights[page] ? <p className="sighting"><strong>{SIGHTS[page].name}.</strong> {SIGHTS[page].text}</p>
+          : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. Point at it when it does.</p>}
         {page !== state.era ? (
           <span className="back">
             {page !== here && <button type="button" onClick={() => onVisit(page)}>Go back there</button>}

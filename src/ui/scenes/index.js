@@ -7,7 +7,7 @@ import { H, W } from './kit.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
-import { drawSight } from './sights.js';
+import { drawSight, sightAt } from './sights.js';
 import { dyson, interstellar, orbit, solar } from './space.js';
 
 const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: interstellar, 7: dyson, 8: galactic, 9: intergalactic, 10: multiverse };
@@ -50,13 +50,21 @@ export function createSceneRenderer() {
     ctx.drawImage(layers.back, ...place(0.25));
     live(ctx, width, height, scale, place(0.25), layers.back);
     scene.liveBack?.(ctx, t, counts);
-    if (!calm) drawSight(ctx, t, counts.era);
+    drawSight(ctx, t, counts.era, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(layers.front, ...place(0.9));
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
+}
+
+// Where the passer-by appears in a view of this size, and how near counts.
+export function sightInView(width, height, t, era, calm) {
+  const sight = sightAt(t, era, calm);
+  if (!sight) return null;
+  const scale = Math.max(width / W, height / H) * BLEED;
+  return { x: width / 2 + (sight.x - W / 2) * scale, y: height / 2 + (sight.y - H / 2) * scale, reach: sight.reach * scale };
 }
 
 function live(ctx, width, height, scale, [x, y], layer) {

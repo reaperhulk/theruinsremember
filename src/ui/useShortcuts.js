@@ -5,6 +5,7 @@ export const SHORTCUTS = [
   ['F', 'Strike the bright seam'],
   ['G', 'Catch the glimmer (the left one of a pair)'],
   ['H', 'Catch the right one of a pair'],
+  ['L', 'Look up at whatever is passing'],
   ['1 – 0', 'Buy a building, newest first'],
   ['U', 'Buy every improvement you can afford'],
   ['B', 'Change how many buildings you buy at once'],

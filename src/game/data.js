@@ -357,6 +357,9 @@ function buildAchievements() {
   add('moments', 'beyond', 1, 'Further Than Before', 'Recover more in a cycle than the cycle before it.', s => (s.last?.passed ? 1 : 0));
   add('moments', 'swift:5', 1, 'The Short Way', `Reach the ${ERA_NAMES[5]} era within 15 minutes of the cycle turning.`, s => (s.eraTimes[5] <= 900 ? 1 : 0));
   add('moments', 'swift:8', 1, 'You Know the Road', `Reach the ${ERA_NAMES[8]} era within an hour of the cycle turning.`, s => (s.eraTimes[8] <= 3600 ? 1 : 0));
+  for (const [count, name] of [[1, 'Looking Up'], [5, 'Skywatcher'], [10, 'Nothing Passes Unseen']]) {
+    add('moments', `sights:${count}`, count, name, `Notice ${count === 1 ? 'something' : `${count} different things`} passing behind the ruins.`, s => Object.keys(s.sights).length);
+  }
   add('glimmers', 'trail', 1, 'Where It Was Leading', 'Follow a trail of light to its end.', s => s.trails);
   add('cycle', 'message', 1, 'The Ruins Remember', 'Leave a message for the next civilization.', s => (s.message ? 1 : 0));
   return list;

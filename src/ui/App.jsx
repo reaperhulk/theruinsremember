@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, MESSAGES, SIGHTS, STORY, pickDiscovery } from '../game/lore.js';
 import { RELIC_BY_ID } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -201,6 +201,7 @@ export function App() {
   const [mobileView, setMobileView] = useState('store');
   setScientific(settings.scientific);
   const digRef = useRef(null);
+  const lookRef = useRef(null);
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
   const [story, setStory] = useState(null);
@@ -247,6 +248,9 @@ export function App() {
       } else if (entry.kind === 'relic') {
         const relic = RELIC_BY_ID[entry.id];
         toast('relic', `Relic found: ${relic.name}`, relic.text, { icon: relic.id, era: relic.era });
+      } else if (entry.kind === 'sight') {
+        toast('discovery', SIGHTS[entry.era].name, SIGHTS[entry.era].text, { icon: 'sight', era: entry.era });
+        playDiscovery();
       } else if (entry.kind === 'vow') {
         const vow = VOW_BY_ID[entry.id];
         toast('discovery', `${vow.name} kept`, vow.reward, { icon: vow.id, era: vow.goal });
@@ -296,7 +300,6 @@ export function App() {
 
   const sps = getSps(state);
   const clickValue = getClickValue(state);
-  useEffect(() => { document.title = `${formatAmount(state.salvage)} salvage · The Ruins Remember`; }, [state.salvage]);
 
   // Dig once, or strike the open seam. Returns the relic this freed, and what the strike gave.
   const dig = useCallback(aimed => {
@@ -318,6 +321,8 @@ export function App() {
   }, [update, here]);
   // A glimmer makes a sound when it surfaces, and a smaller one if it fades.
   const glimmer = !!state.echo.active;
+  // The tab says so too, for whoever is reading something else.
+  useEffect(() => { document.title = `${glimmer ? '✦ A glimmer · ' : ''}${formatAmount(state.salvage)} salvage · The Ruins Remember`; }, [state.salvage, glimmer]);
   const wasGlimmer = useRef(null);
   useEffect(() => {
     if (glimmer) playGlimmer(here, !!state.echo.active.pair);
@@ -346,6 +351,7 @@ export function App() {
   const onBuyMemory = useCallback(id => { update(s => { playImprove(here); return buyMemoryUpgrade(s, id); }); }, [update, here]);
 
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
+  const onSight = useCallback(era => update(s => noticeSight(s, era)), [update]);
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
   const setBuyMode = useCallback(buyMode => changeSettings({ buyMode }), [changeSettings]);
@@ -355,6 +361,7 @@ export function App() {
     f: () => { if (state.dig.seam) digRef.current?.(true); },
     g: () => { if (state.echo.active) catchTheEcho(); },
     h: () => { if (state.echo.active?.pair) catchTheEcho(1); },
+    l: () => lookRef.current?.(),
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,
@@ -383,7 +390,7 @@ export function App() {
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
             {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>

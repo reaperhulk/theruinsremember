@@ -5,7 +5,7 @@ import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDi
 import { CHAPTERS } from '../game/lore.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
-import { createSceneRenderer, sceneCounts } from './scenes/index.js';
+import { createSceneRenderer, sceneCounts, sightInView } from './scenes/index.js';
 import { Icon } from './icons.jsx';
 import { formatAmount, formatNumber } from './format.js';
 
@@ -16,7 +16,7 @@ const SEAM_REACH = 30;
 // Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
 const FALL = { 4: 0.22, 5: 0.45, 6: 0.6, 9: 0.06 };
 
-export function RuinsCanvas({ children, digRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -110,6 +110,17 @@ export function RuinsCanvas({ children, digRef, state, era, clickValue, showNumb
     return () => cancelAnimationFrame(raf);
   }, [lowPower]);
 
+  // Point at whatever is passing, or tap it, to have noticed it. With no place
+  // given, look up at whatever is there.
+  const look = useCallback((x, y) => {
+    if (state.sights[era]) return;
+    const { width, height } = wrapRef.current.getBoundingClientRect();
+    const sight = sightInView(width, height, performance.now() / 1000, era, calmRef.current);
+    if (!sight || sight.x < 0 || sight.x > width || (x != null && Math.hypot(x - sight.x, y - sight.y) > sight.reach)) return;
+    onSight(era);
+  }, [state.sights, era, onSight]);
+  useEffect(() => { lookRef.current = look; }, [lookRef, look]);
+
   const dig = useCallback((clientX, clientY, aimed = false) => {
     const rect = wrapRef.current.getBoundingClientRect();
     const seam = seamAt(siteRef.current, rect.width, rect.height);
@@ -146,6 +157,7 @@ export function RuinsCanvas({ children, digRef, state, era, clickValue, showNumb
       onPointerMove={e => {
         const rect = wrapRef.current.getBoundingClientRect();
         pointerRef.current = { x: (e.clientX - rect.left) / rect.width - 0.5, y: (e.clientY - rect.top) / rect.height - 0.5 };
+        look(e.clientX - rect.left, e.clientY - rect.top);
       }}>
       <canvas ref={canvasRef} aria-hidden="true" />
       <button
@@ -157,6 +169,8 @@ export function RuinsCanvas({ children, digRef, state, era, clickValue, showNumb
           e.preventDefault();
           setPressed(true);
           dig(e.clientX, e.clientY);
+          const rect = wrapRef.current.getBoundingClientRect();
+          look(e.clientX - rect.left, e.clientY - rect.top);
         }}
         onPointerUp={() => setPressed(false)}
         onPointerLeave={() => setPressed(false)}

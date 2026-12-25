@@ -333,6 +333,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .chapter h3 { font-size: 1.2rem; margin: 0; }
 .chapter > p:not(.chapter-discovery) { font-size: 0.92rem; line-height: 1.55; color: color-mix(in srgb, var(--text) 85%, var(--muted)); }
 .chapter-discovery { font-style: italic; }
+.chapter .sighting { font-size: 0.85rem; padding-top: 0.4rem; border-top: 1px dashed color-mix(in srgb, var(--chapter) 35%, transparent); }
 .era-progress { display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.3rem; }
 .era-progress small, .chapter small { color: var(--muted); }
 .bar { height: 8px; border-radius: 999px; background: var(--bg); overflow: hidden; }
@@ -342,7 +343,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .log li { padding-left: 0.7rem; border-left: 2px solid var(--line); }
 .log .log-achievement { color: var(--muted); }
 .log .log-era, .log .log-cycle, .log .log-message { border-color: var(--chapter); }
-.log .log-discovery { border-color: color-mix(in srgb, var(--chapter) 55%, var(--line)); font-style: italic; }
+.log .log-discovery, .log .log-sight { border-color: color-mix(in srgb, var(--chapter) 55%, var(--line)); font-style: italic; }
 .log .log-echo, .log .log-relic { border-color: #f4c95d; }
 .chronicle { display: flex; flex-direction: column; gap: 0.8rem; }
 

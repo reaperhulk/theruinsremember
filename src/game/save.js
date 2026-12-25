@@ -65,6 +65,7 @@ export function parseSave(text) {
   if (Number.isSafeInteger(saved.depth) && saved.depth > 0) {
     while (state.depth < saved.depth && budget >= getDepthCost(state.depth)) budget -= getDepthCost(state.depth++);
   }
+  state.sights = flags(saved.sights, ERA_NAMES);
   state.vows = flags(saved.vows, VOW_BY_ID);
   state.vow = VOW_BY_ID[saved.vow] && !state.vows[saved.vow] ? saved.vow : null;
   state.era = Math.max(getEraForEarned(state.runEarned), Number.isInteger(saved.era) ? Math.min(10, Math.max(1, saved.era)) : 1);

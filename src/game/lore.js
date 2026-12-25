@@ -77,6 +77,20 @@ export const CHAPTERS = {
   }
 };
 
+// What passes behind the ruins of each era now and then, for whoever looks up.
+export const SIGHTS = {
+  1: { name: 'The flock', text: 'Nine birds, going home. They turn where the old tower must have stood.' },
+  2: { name: 'The freight airship', text: 'No depot has it on the books. The crew wave, and someone waves back before asking who they were.' },
+  3: { name: 'The thing in the network', text: 'It is made of everything the network forgot. It seems to be in very good health.' },
+  4: { name: 'The comet', text: 'The old tables give the hour of its return. They were made here, and they are right.' },
+  5: { name: 'The second moon', text: 'For a moment it fits the sun exactly. Work stops. Nobody has to say why.' },
+  6: { name: 'The ship that came back', text: 'It left before the gate was finished. The pilot reports a short trip and asks what year it is.' },
+  7: { name: 'The arc', text: 'The star reaches out, finds nothing, and draws its hand back in.' },
+  8: { name: 'The procession', text: 'Twelve lights on their way to a vote. The first is always a little brighter, so that the last can find the way.' },
+  9: { name: 'The swimmer', text: 'It has no name for itself. It slows down as it passes you, and you have the feeling of being remembered.' },
+  10: { name: 'The falling ship', text: 'In another sky, somebody is about to count the survivors twice.' },
+};
+
 export const DISCOVERIES = {
   "1": [
     "While clearing rubble from the crash site, you find a sealed crate already stencilled with your colony's name. Someone packed it for you, long ago.",

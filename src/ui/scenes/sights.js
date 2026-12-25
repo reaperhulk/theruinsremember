@@ -8,6 +8,21 @@ const LASTS = { 1: 16, 2: 38, 3: 26, 4: 11, 5: 9, 6: 7, 7: 13, 8: 24, 9: 28, 10:
 const rise = p => Math.min(1, p * 6, (1 - p) * 6);
 const across = (p, from, to) => from + (to - from) * p;
 
+// Where each sight is, and how wide it is to point at. Those that fly keep to
+// this path as they are drawn.
+const PATHS = {
+  1: (t, p) => [across(p, -30, W + 60) - 16, 52 - p * 14, 24],
+  2: (t, p) => [across(p, W + 40, -45), 34 + Math.sin(t * 0.3) * 1.5, 26],
+  3: (t, p) => [across(p, -70, W + 70), 48 + Math.sin(t * 0.4) * 5, 34],
+  4: (t, p) => [across(p, W + 30, 60), across(p, 8, 62), 22],
+  5: (t, p) => [across(p, 4, 78), across(p, 40, 26), 14],
+  6: (t, p) => { const far = Math.max(0, (p - 0.1) / 0.9) ** 2.6; return [W / 2 + far * 190, 62 - far * 70, 20]; },
+  7: (t, p) => [W / 2 + 40, 57 - 34, 14 + Math.sin(p * Math.PI) * 26],
+  8: (t, p) => { const u = Math.min(1, Math.max(0, p * 1.5 - 0.12)); return [across(u, -10, W + 10), 84 - Math.sin(u * Math.PI) * 58, 26]; },
+  9: (t, p) => [across(p, W + 45, -45), 46 + Math.sin(t * 0.5) * 9, 26],
+  10: (t, p) => [across(p, 20, 226), 14 + p * p * 92, 20],
+};
+
 const SIGHTS = {
   // A flock going home, in no hurry.
   1(ctx, t, p) {
@@ -20,7 +35,7 @@ const SIGHTS = {
   },
   // A freight airship, running lights on.
   2(ctx, t, p) {
-    const x = across(p, W + 40, -45), y = 34 + Math.sin(t * 0.3) * 1.5;
+    const [x, y] = PATHS[2](t, p);
     ctx.save(); ctx.translate(x, y);
     ctx.fillStyle = '#3a2a2c'; ctx.beginPath(); ctx.ellipse(0, 0, 27, 7.5, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(232,150,96,0.35)'; ctx.beginPath(); ctx.ellipse(-1, 2.6, 23, 4, 0, 0, TAU); ctx.fill();
@@ -35,7 +50,7 @@ const SIGHTS = {
   },
   // Something large, made of whatever the network forgot.
   3(ctx, t, p) {
-    const x = across(p, -70, W + 70), y = 48 + Math.sin(t * 0.4) * 5, a = 0.75 * rise(p);
+    const [x, y] = PATHS[3](t, p), a = 0.75 * rise(p);
     ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'lighter';
     glow(ctx, 0, 0, 60, '#2ad0b0', 0.16 * a, 0.45);
     for (let i = 0; i < 190; i++) {
@@ -56,7 +71,7 @@ const SIGHTS = {
   },
   // A comet, close enough to see it boil.
   4(ctx, t, p) {
-    const x = across(p, W + 30, 60), y = across(p, 8, 62), a = rise(p);
+    const [x, y] = PATHS[4](t, p), a = rise(p);
     ctx.globalCompositeOperation = 'lighter';
     for (const [bend, color, length] of [[0, '#9fd4ff', 95], [14, '#ffe9c8', 70]]) {
       for (let i = 0; i < 26; i++) {
@@ -68,7 +83,7 @@ const SIGHTS = {
   },
   // Another moon crosses the pale sun.
   5(ctx, t, p) {
-    const x = across(p, 4, 78), y = across(p, 40, 26), a = rise(p);
+    const [x, y] = PATHS[5](t, p), a = rise(p);
     ctx.globalAlpha = a;
     disc(ctx, x, y, 7, '#3a2430'); disc(ctx, x - 1.8 * Math.sign(x - 38), y - 0.6, 5.8, '#1c1119');
     ctx.globalAlpha = 1;
@@ -120,7 +135,7 @@ const SIGHTS = {
   },
   // It swims between galaxies, and does not mind being seen.
   9(ctx, t, p) {
-    const x = across(p, W + 45, -45), y = 46 + Math.sin(t * 0.5) * 9, a = rise(p), beat = Math.sin(t * 1.7);
+    const [x, y] = PATHS[9](t, p), a = rise(p), beat = Math.sin(t * 1.7);
     ctx.globalCompositeOperation = 'lighter';
     glow(ctx, x, y, 30, '#7f6cff', 0.4 * a);
     for (let k = 0; k < 9; k++) {
@@ -138,7 +153,7 @@ const SIGHTS = {
   },
   // In another sky, a ship you know is falling for the first time.
   10(ctx, t, p) {
-    const x = across(p, 20, 226), y = 14 + p * p * 92, a = rise(p);
+    const [x, y] = PATHS[10](t, p), a = rise(p);
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 30; i++) {
       const u = i / 30, q = Math.max(0, p - u * 0.28);
@@ -159,11 +174,28 @@ function begins(slot) {
   return slot * EVERY + 18 + (spread - Math.floor(spread)) * 28;
 }
 
-export function drawSight(ctx, t, era) {
+// How far along the current sight is, or null while nothing passes.
+function progress(t, era) {
   const p = (t - begins(Math.floor(t / EVERY))) / LASTS[era];
-  if (p <= 0 || p >= 1) return;
+  return p > 0 && p < 1 ? p : null;
+}
+
+// With `calm`, it holds still in the middle of its path instead of crossing.
+const pose = (t, p, calm) => (calm ? [0, 0.45] : [t, p]);
+
+export function drawSight(ctx, t, era, calm = false) {
+  const p = progress(t, era);
+  if (p === null) return;
   ctx.save();
   ctx.beginPath(); ctx.rect(-20, -20, W + 40, H + 40); ctx.clip();
-  SIGHTS[era](ctx, t, p);
+  SIGHTS[era](ctx, ...pose(t, p, calm));
   ctx.restore();
+}
+
+// The passer-by in scene units, or null while there is nothing to see.
+export function sightAt(t, era, calm = false) {
+  const p = progress(t, era);
+  if (p === null || p < 0.06 || p > 0.94) return null;
+  const [x, y, reach] = PATHS[era](...pose(t, p, calm));
+  return x < 0 || x > W || y < 0 ? null : { x, y, reach };
 }
