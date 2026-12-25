@@ -19,7 +19,7 @@ const rich = (state, salvage = 1e30) => ({ ...state, salvage, runEarned: Math.ma
 describe('new kinds of glimmer', () => {
   const lit = state => ({ ...state, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5 } } });
   const roll = id => {
-    const entries = Object.entries(ECHO_EFFECTS).filter(([other]) => !['ancientHands', 'goodCompany'].includes(other));
+    const entries = Object.entries(ECHO_EFFECTS).filter(([other]) => !['ancientHands', 'goodCompany', 'lastCrew'].includes(other));
     const total = entries.reduce((sum, [, e]) => sum + e.weight, 0);
     let at = 0;
     for (const [other, effect] of entries) { if (other === id) return () => (at + effect.weight / 2) / total; at += effect.weight; }
@@ -583,6 +583,21 @@ describe('echoes', () => {
     // Nobody to keep company: it isn't among what a glimmer can give.
     const alone = { ...lone, buildings: { scavenger: 14 }, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5 } } };
     for (let i = 0; i < 100; i++) expect(catchEcho(alone, rng(i / 100)).effect.id).not.toBe('goodCompany');
+  });
+
+  it('The Last Crew comes back once there has been one, as many as they left', () => {
+    const shining = { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5 } };
+    const last = { buildings: { camp: 120, scavenger: 80 }, roads: {}, eraTimes: {}, earned: 1e13, time: 9000 };
+    const first = { ...rich(createState(0)), era: 3, buildings: { camp: 10 }, echo: shining };
+    const gifts = state => new Set(Array.from({ length: 200 }, (_, i) => catchEcho(state, rng(i / 200)).effect.id));
+    expect(gifts(first)).not.toContain('lastCrew');
+    expect(gifts({ ...first, last })).toContain('lastCrew');
+    // Nobody can come back who has been forgotten.
+    expect(gifts({ ...first, last, vow: 'amnesia' })).not.toContain('lastCrew');
+    const helped = many => catchEcho({ ...first, last: { ...last, buildings: { camp: many } }, echo: { timer: 0, active: { ...shining.active, pair: ['lastCrew', 'cache'] } } }, rng(0)).state;
+    expect(getSps(helped(200)) / getBaseSps(helped(200))).toBeCloseTo(3);
+    expect(getSps(helped(5000)) / getBaseSps(helped(5000))).toBeCloseTo(6);
+    expect(parseSave(JSON.stringify(helped(200))).buffs[0].production).toBeCloseTo(3);
   });
 
   it('never grant Ancient Hands before the Digital Age', () => {

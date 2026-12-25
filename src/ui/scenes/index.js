@@ -38,7 +38,7 @@ export function sceneCounts(state, era = state.era) {
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
   // Whoever is here at midwinter finds a parcel, and wears what was in it.
   const year = midwinterOf();
-  return { past, era, crew, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, before: state.strata.at(-1)?.era ?? 1, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {

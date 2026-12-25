@@ -103,7 +103,7 @@ function ChapterCard({ small, title, text, note, onDone }) {
 
 function Buffs({ state }) {
   const { buffs } = state;
-  const what = buff => (buff.building ? `${state.buildings[buff.building]} ${BUILDING_BY_ID[buff.building].plural} · ×${buff.production.toFixed(1)}` : ECHO_EFFECTS[buff.id].short);
+  const what = buff => (buff.building ? `${state.buildings[buff.building]} ${BUILDING_BY_ID[buff.building].plural} · ×${buff.production.toFixed(1)}` : ECHO_EFFECTS[buff.id].perLeft ? `production ×${buff.production.toFixed(1)}` : ECHO_EFFECTS[buff.id].short);
   if (!buffs.length) return null;
   return (
     <div className="buffs">

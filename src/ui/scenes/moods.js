@@ -1,4 +1,5 @@
 // What a glimmer's gift looks like while it lasts, drawn over any era.
+import { drawLastCrew } from './crew.js';
 import { DAIS, H, W, glow, line, rgba, seeded } from './kit.js';
 
 const TAU = Math.PI * 2;
@@ -52,6 +53,13 @@ const MOODS = {
     }
     ctx.globalCompositeOperation = 'lighter';
     glow(ctx, CRUST.x, CRUST.y, 78, '#8fc4ff', level * (0.28 + 0.1 * Math.sin(t * 15)));
+  },
+  // A cool light from the ground, and the last civilization standing in it.
+  lastCrew(ctx, t, level, before) {
+    ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, DAIS.x, DAIS.y + 8, 130, '#9cc4ff', level * 0.3, 0.35);
+    ctx.globalCompositeOperation = 'source-over';
+    drawLastCrew(ctx, t, level, before);
   },
   // The ground will not lie still.
   looseEarth(ctx, t, level) {
@@ -108,7 +116,7 @@ const MOODS = {
 export function createMoods() {
   const levels = {};
   let last = null;
-  return function drawMoods(ctx, width, height, t, active, calm) {
+  return function drawMoods(ctx, width, height, t, active, calm, before) {
     const step = last === null ? 0 : Math.min(0.1, t - last) * 2.5;
     last = t;
     const scale = Math.max(width / W, height / H);
@@ -117,7 +125,7 @@ export function createMoods() {
       if (!levels[id]) continue;
       ctx.save();
       ctx.setTransform(scale, 0, 0, scale, (width - W * scale) / 2, (height - H * scale) / 2);
-      MOODS[id](ctx, calm ? 0.6 : t, levels[id]);
+      MOODS[id](ctx, calm ? 0.6 : t, levels[id], before);
       ctx.restore();
     }
   };

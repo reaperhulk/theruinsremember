@@ -272,6 +272,9 @@ export const ECHO_EFFECTS = {
   // One kind of building, the more of it the likelier, works as one. Its worth
   // follows how many there are, so building more of them while it lasts helps.
   goodCompany: { name: 'Good Company', weight: 10, duration: 60, perBuilding: 0.05, from: 15, most: 80, short: '+5% per building of one kind', description: 'One kind of building works as one: for 60 seconds, production +5% for each of them, up to 80. Build more while it lasts.' },
+  // Only from the second cycle on: whoever dug here last comes back to help, and
+  // the more they left behind the more of them there are.
+  lastCrew: { name: 'The Last Crew', weight: 10, duration: 60, perLeft: 0.01, most: 500, short: '+1% per building they left', description: 'Whoever dug here before you is back, and has brought a pick. For 60 seconds, production +1% for every building they left, up to 500.' },
   // Each dig during Ancient Hands also recovers this many seconds of base
   // production. Bounded by how fast anyone can click, and unaffected by other
   // buffs, so it can't eclipse the rest of the economy.

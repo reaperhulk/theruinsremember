@@ -681,6 +681,9 @@ export function getBuffDuration(state, seconds) {
 // The kinds of building there are enough of to keep each other company.
 const getCrowds = state => BUILDINGS.filter(b => count(state, b.id) >= ECHO_EFFECTS.goodCompany.from);
 
+// How many buildings the last civilization left, for those who remember it.
+export const getLeft = state => (state.last && state.vow !== 'amnesia' ? Object.values(state.last.buildings).reduce((sum, n) => sum + n, 0) : 0);
+
 function pickCrowd(state, rng) {
   const crowds = getCrowds(state);
   let roll = rng() * crowds.reduce((sum, b) => sum + count(state, b.id), 0);
@@ -690,7 +693,7 @@ function pickCrowd(state, rng) {
 // Ancient Hands is held back until the Digital Age so a lucky first echo
 // cannot skip the opening eras.
 function pickEchoEffect(state, rng, except = []) {
-  const effects = Object.entries(ECHO_EFFECTS).filter(([id]) => (id !== 'ancientHands' || state.era >= 3) && (id !== 'goodCompany' || getCrowds(state).length) && !except.includes(id));
+  const effects = Object.entries(ECHO_EFFECTS).filter(([id]) => (id !== 'ancientHands' || state.era >= 3) && (id !== 'goodCompany' || getCrowds(state).length) && (id !== 'lastCrew' || getLeft(state)) && !except.includes(id));
   let roll = rng() * effects.reduce((sum, [, effect]) => sum + effect.weight, 0);
   for (const [id, effect] of effects) {
     roll -= effect.weight;
@@ -729,7 +732,7 @@ export function catchEcho(state, rng = Math.random, choice = 0) {
     next = { ...next, echo: { timer: 0, active: trailLight(1, rng) } };
   } else {
     building = effectId === 'goodCompany' ? pickCrowd(state, rng) : null;
-    const buff = createBuff(effectId, getBuffDuration(state, effect.duration), building, state.buildings);
+    const buff = createBuff(effectId, getBuffDuration(state, effect.duration), building, state.buildings, getLeft(state));
     next = { ...next, buffs: [...next.buffs.filter(b => b.id !== effectId), buff] };
   }
   next = addLog(next, { kind: 'echo', effect: effectId, amount });
@@ -737,9 +740,10 @@ export function catchEcho(state, rng = Math.random, choice = 0) {
 }
 
 // A buff carries whatever its effect changes: production, digs, prices.
-export function createBuff(id, remaining, building = null, buildings = {}) {
-  const { production, clickSeconds, digs, discount, perBuilding, most } = ECHO_EFFECTS[id];
+export function createBuff(id, remaining, building = null, buildings = {}, left = 0) {
+  const { production, clickSeconds, digs, discount, perBuilding, perLeft, most } = ECHO_EFFECTS[id];
   if (perBuilding) return { id, remaining, building, production: 1 + perBuilding * Math.min(most, buildings[building] || 0) };
+  if (perLeft) return { id, remaining, production: 1 + perLeft * Math.min(most, left) };
   return { id, remaining, ...(production && { production }), ...(clickSeconds && { clickSeconds }), ...(digs && { digs }), ...(discount && { discount }) };
 }
 

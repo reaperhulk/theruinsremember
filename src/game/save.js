@@ -4,7 +4,7 @@ import { CROSSROADS, ROADS } from './roads.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
-import { SAVE_VERSION, createBuff, createState, getDepthCost, getEraForEarned } from './engine.js';
+import { SAVE_VERSION, createBuff, createState, getDepthCost, getEraForEarned, getLeft } from './engine.js';
 
 export const SAVE_KEY = 'the-ruins-remember-save';
 export const BACKUP_KEY = `${SAVE_KEY}-backup`;
@@ -82,9 +82,6 @@ export function parseSave(text) {
   if (Number.isInteger(saved.visitor)) state.visitor = Math.min(state.highestEra, Math.max(0, saved.visitor));
   if (Number.isInteger(saved.parcel) && saved.parcel > 0 && saved.parcel < 10000) state.parcel = saved.parcel;
   state.whole = saved.whole === true;
-  state.buffs = Array.isArray(saved.buffs)
-    ? saved.buffs.filter(b => isObject(b) && ECHO_EFFECTS[b.id]?.duration && amount(b.remaining) && (!ECHO_EFFECTS[b.id].perBuilding || state.buildings[b.building] > 0)).map(b => createBuff(b.id, b.remaining, b.building, state.buildings))
-    : [];
   const timer = saved.echo?.timer;
   state.echo = { timer: amount(timer) ? timer : fresh.echo.timer, active: null };
   state.roads = roads(saved.roads, state.era);
@@ -96,6 +93,9 @@ export function parseSave(text) {
       roads: roads(saved.last.roads), eraTimes: eraTimes(saved.last.eraTimes), earned, time, ...(passed === true && { passed }),
     };
   }
+  state.buffs = Array.isArray(saved.buffs)
+    ? saved.buffs.filter(b => isObject(b) && ECHO_EFFECTS[b.id]?.duration && amount(b.remaining) && (!ECHO_EFFECTS[b.id].perBuilding || state.buildings[b.building] > 0)).map(b => createBuff(b.id, b.remaining, b.building, state.buildings, getLeft(state)))
+    : [];
   // Saves from before roads were counted still know this cycle's and the last one's.
   state.walked = flags(saved.walked, ROADS);
   for (const taken of [state.roads, state.last?.roads ?? {}]) for (const [era, which] of Object.entries(taken)) state.walked[`${era}:${which}`] = true;

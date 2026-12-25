@@ -205,6 +205,22 @@ export function crewAt(t, { era, crew }, calm) {
   return SPOTS.slice(0, crew).map(([x, y, size], i) => ({ i, era: ageOf(era, i, calm ? 0 : t), x, y: y - 7 * size, reach: 8 }));
 }
 
+// Whoever dug here last time, back for a minute between the others and dressed
+// as they were, each a little out of step.
+const PLACES = [[112, 147, 0.82], [170, 147, 0.82], [40, 160, 0.95], [241, 160, 0.95], [119, 175, 1.12], [163, 175, 1.12], [141, 178, 1.18]];
+
+export function drawLastCrew(ctx, t, level, before) {
+  PLACES.forEach(([x, y, size], i) => {
+    const here = Math.max(0, Math.min(1, level * 2 - i / PLACES.length));
+    if (!here) return;
+    const beat = wrap(t * 0.9 + i * 0.37, 1), swing = beat < 0.45 ? Math.sin(beat / 0.45 * Math.PI) : 0;
+    ctx.globalAlpha = here * (0.6 + 0.12 * Math.sin(t * 1.1 + i * 1.9));
+    person(ctx, DRESS[ageOf(before, i, t)], i + 1, x, y, size, t, { swing, cheer: 0, up: 0 });
+    glow(ctx, x, y - 7, 13, '#cfe4ff', 0.4);
+  });
+  ctx.globalAlpha = 1;
+}
+
 // doing: { digs, hitAt, freedAt, glimmer, cameAt, spoke: { i, at } }
 export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves, again }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm, whole, scarves);

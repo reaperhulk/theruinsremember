@@ -106,7 +106,7 @@ function shouldTurnCycle(state, sinceNew) {
 // Of two glimmers, take the one a player would: more production over a cache,
 // digging power only if they dig, and cheaper buildings last.
 function choosePair(state) {
-  const order = ['remembrance', 'goodCompany', 'ancientHands', 'cache', 'looseEarth', 'familiarGround'];
+  const order = ['remembrance', 'goodCompany', 'lastCrew', 'ancientHands', 'cache', 'looseEarth', 'familiarGround'];
   const { pair } = state.echo.active;
   return pair && order.indexOf(pair[1]) < order.indexOf(pair[0]) ? 1 : 0;
 }

@@ -159,7 +159,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
       view.x += (target.x - view.x) * follow; view.y += (target.y - view.y) * follow;
       try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : view, calmRef.current, doingRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      drawMoods(ctx, canvas.width, canvas.height, t, buffsRef.current, calmRef.current);
+      drawMoods(ctx, canvas.width, canvas.height, t, buffsRef.current, calmRef.current, sceneRef.current.before);
       drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });
       passage.draw(ctx, canvas.width, canvas.height, t, CHAPTERS[scene.era].color);
       // Dust kicked up by digging.
