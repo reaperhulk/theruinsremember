@@ -8,6 +8,9 @@ import { sightAt } from './sights.js';
 const JOINS = [5, 15, 40, 90, 170, 300];
 // Where they stand, nearest the dig first, and how tall the distance makes them.
 const SPOTS = [[76, 160, 0.92], [205, 161, 0.95], [97, 169, 1.05], [186, 170, 1.08], [58, 168, 1.02], [224, 169, 1.04]];
+// The last of them makes room for a relic on show.
+const ASIDE = [243, 167, 1.02];
+const spotOf = (i, shown) => (shown && i === SPOTS.length - 1 ? ASIDE : SPOTS[i]);
 const SWING = 0.34;
 const CHEER = 2;
 // How much of a passer-by's crossing everyone watches, before most go back to work.
@@ -201,8 +204,11 @@ function drawPorters(ctx, t, { era, crew, scarves }) {
 const ageOf = (era, i, clock) => (era === 10 ? 1 + (i * 2 + Math.floor((clock + i * 11) / GHOST_TIME)) % 9 : era);
 
 // Everyone who can be pointed at, in scene units.
-export function crewAt(t, { era, crew }, calm) {
-  return SPOTS.slice(0, crew).map(([x, y, size], i) => ({ i, era: ageOf(era, i, calm ? 0 : t), x, y: y - 7 * size, reach: 8 }));
+export function crewAt(t, { era, crew, shown }, calm) {
+  return SPOTS.slice(0, crew).map((_, i) => {
+    const [x, y, size] = spotOf(i, shown);
+    return { i, era: ageOf(era, i, calm ? 0 : t), x, y: y - 7 * size, reach: 8 };
+  });
 }
 
 // Whoever dug here last time, back for a minute between the others and dressed
@@ -225,13 +231,13 @@ export function drawLastCrew(ctx, t, level, before) {
 }
 
 // doing: { digs, hitAt, freedAt, glimmer, cameAt, spoke: { i, at } }
-export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves, again }, doing, calm) {
+export function drawCrew(ctx, t, { era, crew, visited, whole, vow, scarves, again, shown }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm, whole, scarves);
   if (!calm) drawPorters(ctx, t, { era, crew, scarves });
   const freed = t - doing.freedAt;
   const sight = calm ? null : sightAt(t, era, again);
   for (let i = crew - 1; i >= 0; i--) {
-    const [x, y, size] = SPOTS[i];
+    const [x, y, size] = spotOf(i, shown);
     // They take the digs in turn, two at a time.
     const mine = doing.digs % Math.ceil(crew / 2) === i >> 1;
     const beat = (t - doing.hitAt - (i % 2) * 0.05) / SWING;
