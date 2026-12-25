@@ -2,7 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createPortal } from 'react-dom';
 import { BUILDINGS, BUILDING_BY_ID, ERA_NAMES, UPGRADES } from '../game/data.js';
 import {
-  getAvailableUpgrades, getBuildingCost, getBuildingRoom, getBuildingUnitSps, getClickValue, getMaxAffordable, getNextTier, getSps,
+  getAvailableUpgrades, getBuildingCost, getBuildingRoom, getBuildingUnitSps, getBuyAmount, getClickValue, getNextTier, getSps,
   getUpgradeCost, isBuildingRevealed, previewUpgrade,
 } from '../game/engine.js';
 import { playRefused } from './AudioManager.js';
@@ -216,7 +216,7 @@ function Buildings({ state, sps, mode, onBuy }) {
       )}
       {revealed.map(building => {
         const owned = state.buildings[building.id] || 0;
-        const amount = mode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : mode;
+        const amount = getBuyAmount(state, building.id, mode);
         const full = getBuildingRoom(state, building.id) < amount;
         const cost = getBuildingCost(state, building.id, amount);
         const unit = getBuildingUnitSps(state, building.id);
@@ -244,8 +244,8 @@ export function Store({ state, mode, onMode, onBuyBuilding, onBuyUpgrade, onBuyA
         <h2>Buildings</h2>
         <div className="buy-mode" role="radiogroup" aria-label="Buy amount">
           {BUY_MODES.map(m => (
-            <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'active' : ''} onClick={() => onMode(m)}>
-              {m === 'max' ? 'Max' : `×${m}`}
+            <button key={m} type="button" role="radio" aria-checked={mode === m} title={m === 'next' ? 'As many as the next improvement needs' : undefined} className={mode === m ? 'active' : ''} onClick={() => onMode(m)}>
+              {m === 'max' ? 'Max' : m === 'next' ? 'Next' : `×${m}`}
             </button>
           ))}
         </div>

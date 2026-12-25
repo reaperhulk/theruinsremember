@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 
-export const BUY_MODES = [1, 10, 100, 'max'];
+export const BUY_MODES = [1, 10, 100, 'next', 'max'];
 
 const SETTINGS_KEY = 'the-ruins-remember-settings';
 const DEFAULT_SETTINGS = { music: true, muted: false, background: false, musicVolume: 0.45, effectsVolume: 0.7, ambienceVolume: 0.5, lowPower: false, numbers: true, vibration: true, hold: false, scientific: false, largeText: false, buyMode: 1 };

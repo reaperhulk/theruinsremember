@@ -441,6 +441,15 @@ export function getNextTier(state, buildingId) {
   return next ? { next, previous: TIER_COUNTS.filter(n => n <= owned).pop() ?? 0 } : null;
 }
 
+// How many one press of the button asks for: a plain number, as many as the
+// salvage covers ('max'), or just enough to reveal the next improvement ('next').
+export function getBuyAmount(state, buildingId, mode) {
+  if (mode === 'max') return Math.max(1, getMaxAffordable(state, buildingId));
+  if (mode !== 'next') return mode;
+  const tier = getNextTier(state, buildingId);
+  return tier ? Math.max(1, Math.min(tier.next - count(state, buildingId), getBuildingRoom(state, buildingId))) : 1;
+}
+
 // --- Crossroads ------------------------------------------------------------
 
 // The oldest question still waiting for an answer, by its era, or null.

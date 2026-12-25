@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, ARCHIVE_RATE, BUILDINGS, EARLY_TIER_BONUS, ECHO_EFFECTS, ERA_THRESHOLDS, TIER_BONUS, UPGRADES, tierBonus } from '../data.js';
 import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
-  getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
+  getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getBuyAmount, getNextTier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
   createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, SIGHT_COUNT, openParcel, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
 } from '../engine.js';
@@ -69,6 +69,20 @@ describe('new kinds of glimmer', () => {
   });
 });
 
+describe('buying up to the next improvement', () => {
+  it('asks for exactly as many as are missing', () => {
+    const state = { ...createState(0), salvage: 1e12, buildings: { camp: 7 } };
+    const { next } = getNextTier(state, 'camp');
+    expect(getBuyAmount(state, 'camp', 'next')).toBe(next - 7);
+    const bought = buyBuilding(state, 'camp', next - 7);
+    expect(bought.buildings.camp).toBe(next);
+    expect(getBuyAmount(bought, 'camp', 'next')).toBe(getNextTier(bought, 'camp').next - next);
+    expect(getBuyAmount({ ...state, buildings: { camp: 1e6 } }, 'camp', 'next')).toBe(1);
+    expect(getBuyAmount(state, 'camp', 10)).toBe(10);
+    expect(getBuyAmount({ ...state, salvage: 0 }, 'camp', 'max')).toBe(1);
+  });
+});
+
 describe('seams', () => {
   const opened = () => {
     const state = { ...createState(0), clicks: 20 };
@@ -119,6 +133,7 @@ describe('vows', () => {
     expect(getAvailableUpgrades(rich(turnCycle(ready, 'bareHands')))).toEqual([]);
     const restrained = rich(turnCycle(ready, 'scarcity'));
     expect(getMaxAffordable(restrained, 'scavenger')).toBe(15);
+    expect(getBuyAmount({ ...restrained, buildings: { scavenger: 14 } }, 'scavenger', 'next')).toBe(1);
     expect(buyBuilding(restrained, 'scavenger', 16)).toBe(restrained);
     const dark = { ...turnCycle(ready, 'darkness'), echo: { timer: 1, active: null } };
     expect(tick(dark, 100).echo.active).toBeNull();
