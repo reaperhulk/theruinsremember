@@ -343,9 +343,9 @@ export function App() {
     playSpeak(here, 3, 'I would start with that one.');
   }, [toast, here]);
   const [voice, setVoice] = useState(null);
-  const onVoice = useCallback((age, i) => {
+  const onVoice = useCallback((age, i, back) => {
     const { vow, cycles, roads } = present.current;
-    const text = pickVoice({ era: age, who: i, vow, cycles, roads });
+    const text = pickVoice({ era: age, who: i, vow, cycles, roads, back });
     setVoice({ era: here, text });
     playSpeak(here, i, text.slice(text.indexOf('“') + 1));
   }, [here]);

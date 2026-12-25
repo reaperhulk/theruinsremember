@@ -209,6 +209,9 @@ export function crewAt(t, { era, crew }, calm) {
 // as they were, each a little out of step.
 const PLACES = [[112, 147, 0.82], [170, 147, 0.82], [40, 160, 0.95], [241, 160, 0.95], [119, 175, 1.12], [163, 175, 1.12], [141, 178, 1.18]];
 
+// They can be pointed at too, and count on from where the present crew ends.
+export const lastCrewAt = (t, before) => PLACES.map(([x, y, size], i) => ({ i: SPOTS.length + i, back: true, era: ageOf(before, i, t), x, y: y - 7 * size, reach: 8 }));
+
 export function drawLastCrew(ctx, t, level, before) {
   PLACES.forEach(([x, y, size], i) => {
     const here = Math.max(0, Math.min(1, level * 2 - i / PLACES.length));

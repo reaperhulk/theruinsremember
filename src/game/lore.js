@@ -311,11 +311,28 @@ const AGAIN_VOICES = [
   'My grandmother had a story about you. You were taller.',
 ];
 
+// What the last civilization has to say while it is back for a minute.
+const BACK_VOICES = [
+  'You kept the wall. We weren’t sure about the wall.',
+  'Is that my shovel? No, keep it. It suits you.',
+  'We only stopped because it got dark.',
+  'You dig just the way we did. A bit too far to the left.',
+  'So it was you. We used to wonder who it would be.',
+  'I can’t stay. I have a civilization on. Had. I had one on.',
+  'There’s a note for you under the third stone. It only says hello.',
+  'It’s smaller than I remember. Or I am.',
+  'Who’s looking after the goats? Oh, good. Good.',
+  'We thought it was the end as well. You have a much nicer evening for it.',
+  'Don’t mind us. Carry on. You’re doing it nearly right.',
+  'Nobody told us it would be this green afterwards.',
+];
+
 const roadVoices = ([era, which]) => CROSSROADS[era].roads[which].voices;
 
 // What someone says when pointed at: usually what is on their own mind.
 // Otherwise the vow they live under, a road they were sent down, or you.
-export function pickVoice({ era, who, vow = null, cycles = 0, roads = {} }, rng = Math.random) {
+export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back = false }, rng = Math.random) {
+  if (back) return `Someone from before: “${BACK_VOICES[Math.floor(rng() * BACK_VOICES.length)]}”`;
   const own = VOICES[era][who], roll = rng();
   const taken = Object.entries(roads);
   const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : taken.length && roll > 0.4 ? roadVoices(taken[Math.floor(rng() * taken.length)]) : null;

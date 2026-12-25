@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { ECHO_EFFECTS } from '../game/data.js';
-import { getCacheAmount, getRelicDigs } from '../game/engine.js';
+import { getCacheAmount, getLeft, createBuff, getRelicDigs } from '../game/engine.js';
 import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDigSite } from './relicDig.js';
 import { CHAPTERS } from '../game/lore.js';
 import { VOW_BY_ID } from '../game/vows.js';
@@ -198,8 +198,8 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     // So does anyone else, each time they are pointed at.
     if (x == null) return;
     const near = place => Math.hypot(x - place.x, y - place.y);
-    const [someone] = crewInView(width, height, t, sceneRef.current, calmRef.current).filter(seen).sort((a, b) => near(a) - near(b));
-    if (someone && someone.i !== pointedRef.current) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i); }
+    const [someone] = crewInView(width, height, t, sceneRef.current, calmRef.current, buffsRef.current.includes('lastCrew')).filter(seen).sort((a, b) => near(a) - near(b));
+    if (someone && someone.i !== pointedRef.current) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i, someone.back); }
     pointedRef.current = someone?.i ?? null;
   }, [state.sights, era, onSight, onParcel, onVisitor, onVoice]);
   // To someone who has sat down, people talk without being asked.
@@ -207,11 +207,11 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     if (!sitting) return undefined;
     const timer = setInterval(() => {
       const t = performance.now() / 1000;
-      const people = crewInView(1, 1, t, sceneRef.current, calmRef.current);
+      const people = crewInView(1, 1, t, sceneRef.current, calmRef.current, buffsRef.current.includes('lastCrew'));
       const someone = people[Math.floor(Math.random() * people.length)];
       if (!someone || document.hidden) return;
       doingRef.current.spoke = { i: someone.i, at: t };
-      onVoice(someone.era, someone.i);
+      onVoice(someone.era, someone.i, someone.back);
     }, CHAT_EVERY);
     return () => clearInterval(timer);
   }, [sitting, onVoice]);
@@ -318,7 +318,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
             <button key={id} type="button" className="echo-choice" style={{ top: `${echo.y * 100}%` }} onClick={() => onCatchEcho(i)}>
               <span className="echo-orb"><Icon id={id === 'ancientHands' ? 'hand' : id} /></span>
               <strong>{ECHO_EFFECTS[id].name}</strong>
-              <small>{id === 'cache' ? `+${formatAmount(getCacheAmount(state))} salvage` : ECHO_EFFECTS[id].short}</small>
+              <small>{id === 'cache' ? `+${formatAmount(getCacheAmount(state))} salvage` : id === 'lastCrew' ? `production ×${createBuff(id, 1, null, {}, getLeft(state)).production.toFixed(1)}` : ECHO_EFFECTS[id].short}</small>
             </button>
           ))}
         </div>

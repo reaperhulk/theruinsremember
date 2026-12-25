@@ -4,7 +4,7 @@
 // the most the scene has room for.
 import { BUILDINGS } from '../../game/data.js';
 import { H, W } from './kit.js';
-import { crewAt, crewSize, drawCrew, visitorAt } from './crew.js';
+import { crewAt, crewSize, drawCrew, lastCrewAt, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
 import { drawFireworks, drawMidwinter, drawParcel, isMidwinter, isNewYear, midwinterOf, parcelAt } from './midwinter.js';
@@ -126,7 +126,8 @@ export function createSceneRenderer() {
 export const sightInView = (width, height, t, era, again, calm) => inView(width, height, sightAt(t, era, again, calm));
 export const visitorInView = (width, height, t, cameAt, calm, stays) => inView(width, height, visitorAt(t, cameAt, calm, stays));
 export const parcelInView = (width, height) => inView(width, height, parcelAt());
-export const crewInView = (width, height, t, counts, calm) => crewAt(t, counts, calm).map(someone => inView(width, height, someone));
+// `back`: the last civilization's people are here as well.
+export const crewInView = (width, height, t, counts, calm, back) => [...crewAt(t, counts, calm), ...(back ? lastCrewAt(t, counts.before) : [])].map(someone => inView(width, height, someone));
 
 // Nothing asks for a steadier hand than this, in CSS pixels.
 const FINGER = 22;

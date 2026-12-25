@@ -109,6 +109,10 @@ describe('voices', () => {
   });
 
 
+  it('come from the last civilization while it is back', () => {
+    expect(pickVoice({ era: 6, who: 8, cycles: 1, back: true }, sequence(0))).toMatch(/^Someone from before: “.+”$/);
+  });
+
   it('bring up the roads people were sent down', () => {
     const { voices } = CROSSROADS[2].roads[1];
     const said = pickVoice({ era: 3, who: 1, cycles: 1, roads: { 2: 1 } }, sequence(0.5, 0, 0.9));
