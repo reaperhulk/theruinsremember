@@ -1,6 +1,6 @@
 // What a glimmer's gift looks like while it lasts, drawn over any era.
 import { drawLastCrew } from './crew.js';
-import { DAIS, H, W, glow, line, rgba, seeded } from './kit.js';
+import { DAIS, H, SKY_CUT, W, glow, line, rgba, seeded } from './kit.js';
 
 const TAU = Math.PI * 2;
 const CRUST = { x: DAIS.x, y: H * 0.635 };
@@ -124,7 +124,7 @@ export function createMoods() {
       levels[id] = Math.max(0, Math.min(1, (levels[id] || 0) + (active.includes(id) ? step : -step)));
       if (!levels[id]) continue;
       ctx.save();
-      ctx.setTransform(scale, 0, 0, scale, (width - W * scale) / 2, (height - H * scale) / 2);
+      ctx.setTransform(scale, 0, 0, scale, (width - W * scale) / 2, (height - H * scale) * SKY_CUT);
       MOODS[id](ctx, calm ? 0.6 : t, levels[id], before);
       ctx.restore();
     }

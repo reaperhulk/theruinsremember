@@ -45,7 +45,8 @@ async function play(name, viewport, setup) {
   const s = await session(name, viewport, setup);
   const { page } = s;
   // Below 1100px the store and journal share a column behind section buttons.
-  const mobile = viewport.width <= 1100;
+  // A tablet held upright shows the store and the journal at once.
+  const mobile = viewport.width <= 1100 && !(viewport.width > 700 && viewport.height > 900 && viewport.height >= viewport.width);
   await page.evaluate(() => window.__game.setSpeed(0));
   await s.shot('start');
 

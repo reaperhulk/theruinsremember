@@ -3,7 +3,7 @@
 // They are given how many of the era's two buildings you own (a and b), up to
 // the most the scene has room for.
 import { BUILDINGS } from '../../game/data.js';
-import { H, W } from './kit.js';
+import { H, SKY_CUT, W } from './kit.js';
 import { animalsAt, drawAnimal } from './animals.js';
 import { crewAt, crewSize, drawCrew, lastCrewAt, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
@@ -52,7 +52,7 @@ export function createSceneRenderer() {
     canvas ??= document.createElement('canvas');
     canvas.width = Math.ceil(width * BLEED); canvas.height = Math.ceil(height * BLEED);
     const ctx = canvas.getContext('2d');
-    ctx.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) / 2);
+    ctx.setTransform(scale, 0, 0, scale, (canvas.width - W * scale) / 2, (canvas.height - H * scale) * SKY_CUT);
     draw(ctx);
     if (light) {
       // Colors turn, light and dark stay, and what was empty stays empty.
@@ -138,9 +138,9 @@ const FINGER = 22;
 function inView(width, height, sight) {
   if (!sight) return null;
   const scale = Math.max(width / W, height / H) * BLEED;
-  return { ...sight, x: width / 2 + (sight.x - W / 2) * scale, y: height / 2 + (sight.y - H / 2) * scale, reach: Math.max(FINGER, sight.reach * scale) };
+  return { ...sight, x: width / 2 + (sight.x - W / 2) * scale, y: height / 2 + (sight.y - H / 2) * scale + (height * BLEED - H * scale) * (SKY_CUT - 0.5), reach: Math.max(FINGER, sight.reach * scale) };
 }
 
 function live(ctx, width, height, scale, [x, y], layer) {
-  ctx.setTransform(scale, 0, 0, scale, x + (layer.width - W * scale) / 2, y + (layer.height - H * scale) / 2);
+  ctx.setTransform(scale, 0, 0, scale, x + (layer.width - W * scale) / 2, y + (layer.height - H * scale) * SKY_CUT);
 }

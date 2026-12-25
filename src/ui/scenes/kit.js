@@ -2,6 +2,8 @@
 // space: static parts are painted once into layers, moving parts every frame.
 export const W = 280;
 export const H = 180;
+// In a view wider than the scene, most of what is cut is sky: people stand on the ground.
+export const SKY_CUT = 0.92;
 // Where the relic rests. Every era keeps the same carved ring around it.
 export const DAIS = { x: 140, y: 150 };
 const TAU = Math.PI * 2;
