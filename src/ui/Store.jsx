@@ -296,6 +296,7 @@ export function Store({ state, mode, slow, onMode, onBuyBuilding, onBuyUpgrade, 
           ))}
         </div>
       </div>
+      {mode === 'next' && <p className="for-touch mode-told muted">Buys as many as the next improvement needs.</p>}
       <Buildings state={state} sps={sps} mode={mode} slow={slow} onBuy={buy} />
     </section>
   );
