@@ -3,7 +3,7 @@ import { canVibrate } from './settings.js';
 import { SHORTCUTS } from './useShortcuts.js';
 
 const VOLUMES = [['musicVolume', 'Music'], ['effectsVolume', 'Effects'], ['ambienceVolume', 'Ambience']];
-const TOGGLES = [['numbers', 'Floating numbers when digging'], ['scientific', 'Scientific notation (1.2e9)'], ['lowPower', 'Low-power animation'], ['hold', 'Hold to keep digging, five times a second'], ...(canVibrate ? [['vibration', 'Vibrate on strikes and finds']] : [])];
+const TOGGLES = [['largeText', 'Larger text'], ['numbers', 'Floating numbers when digging'], ['scientific', 'Scientific notation (1.2e9)'], ['lowPower', 'Low-power animation'], ['hold', 'Hold to keep digging, five times a second'], ...(canVibrate ? [['vibration', 'Vibrate on strikes and finds']] : [])];
 
 function Toggle({ label, checked, onChange }) {
   return <label className="row"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /> {label}</label>;

@@ -16,6 +16,10 @@
   background: var(--bg);
 }
 
+/* Everything is sized in rem, so it all grows together. */
+.large-text { font-size: 118%; }
+@media (prefers-contrast: more) { :root { --muted: #c9cddd; --line: #6a7396; --bg: #05060a; --panel: #0b0e18; } }
+
 * { box-sizing: border-box; }
 /* Clip, not hidden: a hidden body becomes the scroller sticky things hold to, and it never scrolls. */
 html, body { margin: 0; min-height: 100%; background: var(--bg); overflow-x: clip; }
@@ -331,6 +335,8 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 /* Sits on the tab's shoulder, so a big number never wraps the row. */
 .journal { container-type: inline-size; }
 @container (max-width: 350px) { .tabs button { font-size: 0.72rem; padding: 0.5em 0.25em; } }
+/* One row of tabs matters more than their size. */
+.large-text .tabs button { font-size: 0.7rem; padding: 0.5em 0.22em; }
 .badge { position: absolute; top: -0.75em; right: -0.7em; padding: 0 0.45em; border-radius: 999px; background: var(--chapter); color: #111; font-size: 0.62rem; font-weight: 700; }
 .tab-body { padding: 0.9rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.8rem; }
 .tab-body h3 { font-size: 0.95rem; margin-top: 0.4rem; }
@@ -573,6 +579,9 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .topbar { padding: 0.4rem 0.75rem; gap: 0.6rem; }
   .topbar h1 { font-size: 0.95rem; white-space: nowrap; }
   .era-label { min-width: 0; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .large-text .topbar h1 { font-size: 0.8rem; letter-spacing: 0; }
+  .large-text .topbar { gap: 0.4rem; }
+  .large-text .era-label { font-size: 0.72rem; }
   .music-word { display: none; }
   /* A stack, not a grid: a grid row would hold the pinned ruins back. */
   .layout { display: flex; flex-direction: column; align-items: stretch; padding: 0 0.6rem 0.6rem; gap: 0.5rem; }

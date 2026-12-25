@@ -1,9 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 
 export const BUY_MODES = [1, 10, 100, 'max'];
 
 const SETTINGS_KEY = 'the-ruins-remember-settings';
-const DEFAULT_SETTINGS = { music: true, muted: false, background: false, musicVolume: 0.45, effectsVolume: 0.7, ambienceVolume: 0.5, lowPower: false, numbers: true, vibration: true, hold: false, scientific: false, buyMode: 1 };
+const DEFAULT_SETTINGS = { music: true, muted: false, background: false, musicVolume: 0.45, effectsVolume: 0.7, ambienceVolume: 0.5, lowPower: false, numbers: true, vibration: true, hold: false, scientific: false, largeText: false, buyMode: 1 };
 
 function loadSettings() {
   try {
@@ -19,6 +19,7 @@ export function useSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* settings are a convenience */ }
     return next;
   }), []);
+  useLayoutEffect(() => { document.documentElement.classList.toggle('large-text', settings.largeText); }, [settings.largeText]);
   return [settings, change];
 }
 
