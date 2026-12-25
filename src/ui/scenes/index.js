@@ -6,6 +6,7 @@ import { BUILDINGS } from '../../game/data.js';
 import { H, W } from './kit.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
+import { drawMidwinter, isMidwinter } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawSight, sightAt } from './sights.js';
 import { dyson, interstellar, orbit, solar } from './space.js';
@@ -27,6 +28,7 @@ export function sceneCounts(state, era = state.era) {
 
 export function createSceneRenderer() {
   const layers = { back: null, front: null, key: '' };
+  const midwinter = isMidwinter();
   // What the last repaint added, as light: the two paintings' difference.
   const fresh = { canvas: null, at: -Infinity };
   const paint = (canvas, width, height, scale, draw) => {
@@ -80,6 +82,7 @@ export function createSceneRenderer() {
     }
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
+    if (midwinter) drawMidwinter(ctx, t, counts.era, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
 }

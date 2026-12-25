@@ -12,6 +12,7 @@ import {
   getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playStory, playStrike, playTrail,
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
+import { isMidwinter } from './scenes/midwinter.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
 import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
@@ -37,7 +38,7 @@ function Ticker({ era, cycles, message, last }) {
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 700px)');
     const remnants = BUILDINGS.map(b => ({ owned: last?.buildings[b.id] || 0, plural: b.plural })).filter(b => b.owned > 1);
-    const found = { era, cycles, message, remnants };
+    const found = { era, cycles, message, remnants, midwinter: isMidwinter() };
     const fits = text => !recent.current.includes(text) && !(narrow.matches && text.length > TICKER_SHORT);
     const pick = () => {
       let next = pickDiscovery(found);

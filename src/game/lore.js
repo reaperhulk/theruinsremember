@@ -419,6 +419,16 @@ export const MESSAGE_DISCOVERIES = {
   10: 'In every nearby universe, the ruins say the same thing: \u201c{message}\u201d',
 };
 
+// For the last days of the year, when lamps hang between the columns.
+export const MIDWINTER_LINES = [
+  'Someone has hung lamps between the old columns. Nobody will say who.',
+  'The hooks for the lamps were already in the stone, at the right height.',
+  'It is the longest night of the year here. The digging stops early, and nobody minds.',
+  'A parcel has been left on the ring with your name on it. Inside is a pair of dry socks.',
+  'They sing on the old steps tonight. The ruins are very good at the low part.',
+  'There is one more place at the table than there are people. It is like that every year.',
+];
+
 // What happened while nobody was watching.
 export const AWAY_LINES = [
   'The crews kept your fire lit. Nobody remembers who first told them to.',
@@ -473,9 +483,10 @@ export const REMNANT_LINES = [
   'The dust lies thinner where {n} {buildings} used to be.',
 ];
 
-export function pickDiscovery({ era, cycles = 0, message = null, remnants = [] }, rng = Math.random) {
+export function pickDiscovery({ era, cycles = 0, message = null, remnants = [], midwinter = false }, rng = Math.random) {
   const pick = lines => lines[Math.floor(rng() * lines.length)];
   const roll = rng();
+  if (midwinter && roll > 0.85) return pick(MIDWINTER_LINES);
   const carved = Object.entries(MESSAGE_DISCOVERIES).filter(([e]) => Number(e) <= era);
   if (message && MESSAGES[message] && carved.length && roll < 0.15) {
     return pick(carved)[1].replace('{message}', MESSAGES[message].text);

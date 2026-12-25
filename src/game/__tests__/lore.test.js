@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, SIGHTS, pickDiscovery } from '../lore.js';
+import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, pickDiscovery } from '../lore.js';
 import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, leaveMessage, noticeSight, turnCycle } from '../engine.js';
 import { parseSave, serializeSave } from '../save.js';
 
@@ -27,6 +27,8 @@ describe('the story', () => {
     expect(CYCLE_DISCOVERIES[3]).toContain(pickDiscovery({ era: 3, cycles: 1 }, sequence(0.1, 0)));
     const carved = pickDiscovery({ era: 3, cycles: 2, message: 'guide' }, sequence(0.05, 0, 0));
     expect(carved).toBe(MESSAGE_DISCOVERIES[1].replace('{message}', MESSAGES.guide.text));
+    expect(pickDiscovery({ era: 3, midwinter: true }, sequence(0.9, 0))).toBe(MIDWINTER_LINES[0]);
+    expect(MIDWINTER_LINES).not.toContain(pickDiscovery({ era: 3 }, sequence(0.9, 0, 0)));
     expect(pickDiscovery({ era: 5, cycles: 1 }, sequence(0.6, 0))).toBe(DISCOVERIES[5][0]);
   });
 });
