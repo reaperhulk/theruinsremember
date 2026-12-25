@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { getRelicDigs } from '../game/engine.js';
 import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDigSite } from './relicDig.js';
 import { CHAPTERS } from '../game/lore.js';
+import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
 import { createSceneRenderer, sceneCounts } from './scenes/index.js';
 import { Icon } from './icons.jsx';
@@ -21,11 +22,14 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
   const siteRef = useRef(createDigSite());
   const calmRef = useRef(false);
   const cyclesRef = useRef(state.cycles);
+  const buffsRef = useRef([]);
   const [floaters, setFloaters] = useState([]);
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
   useEffect(() => { sceneRef.current = sceneCounts(state); cyclesRef.current = state.cycles; }, [state.era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { buffsRef.current = state.buffs.map(buff => buff.id); }, [state.buffs]);
 
   useEffect(() => {
     const finds = Object.values(state.relics).reduce((sum, n) => sum + n, 0);
@@ -66,6 +70,7 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
     const interval = lowPower ? 100 : 0;
     const drawScene = createSceneRenderer();
     const passage = createPassage();
+    const drawMoods = createMoods();
     let shown = sceneRef.current;
     let cycle = cyclesRef.current;
     const frame = now => {
@@ -78,6 +83,7 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
       shown = scene; cycle = cyclesRef.current;
       try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      drawMoods(ctx, canvas.width, canvas.height, t, buffsRef.current, calmRef.current);
       drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });
       passage.draw(ctx, canvas.width, canvas.height, t, CHAPTERS[scene.era].color);
       // Dust kicked up by digging.

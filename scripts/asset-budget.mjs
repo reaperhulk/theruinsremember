@@ -7,7 +7,8 @@ for (const name of files) {
   totals[name.endsWith('.js') ? 'javascript' : 'css'] += bytes.length;
   totals.gzip += gzipSync(bytes).length;
 }
-// Measured after the clicker rebuild; leave room for small authored additions.
-const limits = { javascript: 450000, css: 30000, gzip: 150000 };
+// Raised from 450000/30000/150000 for the scenes, sounds, relics and story added
+// in the December 2026 polish. Everything is authored in code: no image or audio downloads.
+const limits = { javascript: 520000, css: 36000, gzip: 180000 };
 for (const key of Object.keys(limits)) if (totals[key] > limits[key]) throw new Error(`${key}: ${totals[key]} bytes exceeds ${limits[key]}`);
 console.log(`Asset budgets pass: ${JSON.stringify(totals)} bytes`);

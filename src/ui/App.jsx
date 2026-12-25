@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
+import { AWAY_LINES, CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
 import { RELIC_BY_ID } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -61,12 +61,13 @@ function ChapterCard({ era, onDone }) {
   );
 }
 
-function Buffs({ buffs }) {
+function Buffs({ state }) {
+  const { buffs } = state;
   if (!buffs.length) return null;
   return (
     <div className="buffs">
       {buffs.map(buff => (
-        <span key={buff.id} className={`buff buff-${buff.id}`}>
+        <span key={buff.id} className={`buff buff-${buff.id}`} style={{ '--left': `${Math.min(100, buff.remaining / getBuffDuration(state, ECHO_EFFECTS[buff.id].duration) * 100)}%` }}>
           {ECHO_EFFECTS[buff.id].name} · {ECHO_EFFECTS[buff.id].short} · {Math.ceil(buff.remaining)}s
         </span>
       ))}
@@ -358,7 +359,7 @@ export function App() {
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} onDone={() => setChapterCard(null)} />}
           </RuinsCanvas>
           {state.vow && <VowBanner state={state} />}
-          <Buffs buffs={state.buffs} />
+          <Buffs state={state} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} />
           <Settlement buildings={state.buildings} />
         </section>
@@ -382,8 +383,9 @@ export function App() {
       )}
       {game.away && !game.welcome && (
         <Modal title="While you were away" onClose={game.dismissAway}>
-          <p>For {formatTime(game.away.seconds)} the ruins kept working and recovered <strong>{formatAmount(game.away.earned)} salvage</strong>.</p>
-          {game.away.eraAfter > game.away.eraBefore && <p>Your civilization reached the {ERA_NAMES[game.away.eraAfter]} era.</p>}
+          <p className="away-line">{AWAY_LINES[Math.floor(game.away.seconds) % AWAY_LINES.length]}</p>
+          <p className="away-total"><strong>+{formatAmount(game.away.earned)}</strong> salvage in {formatTime(game.away.seconds)}</p>
+          {game.away.eraAfter > game.away.eraBefore && <p>Your civilization reached a new era: {ERA_NAMES[game.away.eraAfter]}.</p>}
         </Modal>
       )}
       {story === 'firstCycle' && !game.welcome && (

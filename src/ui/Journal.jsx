@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, DEPTH, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, MEMORY_UPGRADES, UPGRADE_BY_ID } from '../game/data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  areVowsKnown, getAvailableMemories, getDepthCost, getNextMemoryAt,
-  canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories, isMemoryUpgradeAvailable,
+  areVowsKnown, getAvailableMemories, getNextMemoryAt,
+  canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories,
 } from '../game/engine.js';
 import { CHAPTERS, MESSAGES } from '../game/lore.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
+import { Lessons } from './Lessons.jsx';
 import { Options } from './Options.jsx';
 import { Relics } from './Relics.jsx';
 import { Stats } from './Stats.jsx';
@@ -170,32 +171,8 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
           {pending < 1 && !vow ? 'Recover more before the cycle can turn' : `Let the cycle turn${pending > 0 ? ` (+${formatAmount(pending)})` : ''}${vow ? ` under the ${vow.name}` : ''}`}
         </button>
       )}
+      <Lessons state={state} onBuy={onBuyMemory} onBuyDepth={onBuyDepth} />
       <Vows state={state} chosen={chosen} onChoose={id => { setChosen(id); setConfirming(false); }} onBreakVow={onBreakVow} />
-      <h3>Lessons</h3>
-      <ul className="lessons">
-        {MEMORY_UPGRADES.map(upgrade => {
-          const owned = !!state.memoryUpgrades[upgrade.id];
-          const available = isMemoryUpgradeAvailable(state, upgrade.id);
-          const affordable = available && getAvailableMemories(state) >= upgrade.cost;
-          return (
-            <li key={upgrade.id} className={owned ? 'owned' : ''}>
-              <div><strong>{upgrade.name}</strong><span>{upgrade.description}</span></div>
-              {owned ? <span className="tag">Learned</span> : (
-                <button type="button" disabled={!affordable} onClick={() => onBuyMemory(upgrade.id)}
-                  title={!available ? `Requires ${MEMORY_UPGRADES.find(u => u.id === upgrade.requires)?.name}` : undefined}>
-                  {formatAmount(upgrade.cost)} {upgrade.cost === 1 ? 'memory' : 'memories'}
-                </button>
-              )}
-            </li>
-          );
-        })}
-        {state.memoryUpgrades[DEPTH.requires] && (
-          <li>
-            <div><strong>{DEPTH.name}{state.depth ? ` · level ${state.depth}` : ''}</strong><span>All production +{Math.round((DEPTH.bonus - 1) * 100)}% for each level (now ×{(DEPTH.bonus ** state.depth).toFixed(2)}). It has no end.</span></div>
-            <button type="button" disabled={getAvailableMemories(state) < getDepthCost(state.depth)} onClick={onBuyDepth}>{formatAmount(getDepthCost(state.depth))} memories</button>
-          </li>
-        )}
-      </ul>
     </div>
   );
 }

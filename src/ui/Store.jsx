@@ -113,7 +113,7 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
           <small>{owned ? `${total}/s · ${share}%` : `${ERA_NAMES[building.era]} · ${unit}/s each`}</small>
         </span>
         <span className="building-cost">{amount > 1 ? `×${amount} ` : ''}{cost}{wait ? <small> · {wait}</small> : null}</span>
-        <span className="building-owned" aria-label={`${owned} owned`}>{owned || ''}</span>
+        <span key={owned} className="building-owned" aria-label={`${owned} owned`}>{owned || ''}</span>
         {owned > 0 && tier && <span className="tier-bar" aria-hidden="true"><span style={{ width: `${tierProgress}%` }} /></span>}
       </button>
     </li>

@@ -557,6 +557,16 @@ export const MESSAGE_DISCOVERIES = {
   10: 'In every nearby universe, the ruins say the same thing: \u201c{message}\u201d',
 };
 
+// What happened while nobody was watching.
+export const AWAY_LINES = [
+  'The crews kept your fire lit. Nobody remembers who first told them to.',
+  'Someone swept the ring while you were gone. There are footprints, and they are your size.',
+  'The work carried on without orders, the way it always has.',
+  'A chair was left out for you. It was still warm when you sat down.',
+  'They saved you a share. They say you asked them to, a very long time ago.',
+  'The ruins were quiet. Everyone agrees they were waiting.',
+  'Nothing was lost. Nothing here ever is.',
+];
 export const STORY = {
   firstCycle: {
     title: 'The cycle turns',
