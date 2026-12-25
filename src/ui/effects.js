@@ -132,7 +132,10 @@ export function createEffects(ctx, bus) {
       const note = key(era);
       tone(120, { length: 0.14, gain: 0.17, to: 48, echo: 0.2 });
       hiss(700, { length: 0.07, gain: 0.12, q: 0.7, echo: 0.2 });
-      tone(note(owned % 5 + 5, 1), { at: 0.03, length: 0.35, gain: 0.04, type: 'triangle', echo: 0.6 });
+      // Built of what its own era digs through.
+      const { scrape: [pitch, q, length], ring, wave } = GROUND[era] || GROUND[1];
+      hiss(pitch * 0.8, { at: 0.05, length: length * 1.6, gain: 0.05 + q * 0.015, q, echo: 0.4 });
+      ring.forEach((ratio, i) => tone(note(owned % 5 + 5, 1) * ratio, { at: 0.03 + i * 0.02, length: 0.35, gain: (wave === 'square' ? 0.02 : 0.04) / (1 + i), type: i ? 'sine' : wave, echo: 0.6 }));
     },
     improve(era) {
       const note = key(era);

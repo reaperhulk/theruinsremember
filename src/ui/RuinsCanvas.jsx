@@ -81,6 +81,14 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     sceneRef.current = sceneCounts(state, era);
   }, [state.visitor, state.whole]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A first of its kind, or an achievement, gets a cheer as a relic does.
+  const firsts = Object.keys(state.buildings).length + Object.keys(state.achievements).length;
+  const firstsRef = useRef(firsts);
+  useEffect(() => {
+    if (firsts > firstsRef.current) doingRef.current.freedAt = performance.now() / 1000;
+    firstsRef.current = firsts;
+  }, [firsts]);
+
   const glimmer = !!state.echo.active;
   useEffect(() => { doingRef.current.glimmer = glimmer; }, [glimmer]);
 
