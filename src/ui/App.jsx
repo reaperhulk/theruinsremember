@@ -116,13 +116,13 @@ function Buffs({ state }) {
   );
 }
 
-// Notices never take input, so they can't cover a button mid-click.
-// They leave by themselves. Where they cover the store, a tap sends one away.
-function Toasts({ toasts, onDismiss }) {
+// Notices never take input, so they can't cover a button mid-click, and leave
+// by themselves. On phones they lie over the caption, and never over the store.
+function Toasts({ toasts }) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map(t => (
-        <div key={t.id} className={`toast toast-${t.kind}${t.icon ? ` with-icon era-${t.era}` : ''}`} onClick={() => onDismiss(t.id)}>
+        <div key={t.id} className={`toast toast-${t.kind}${t.icon ? ` with-icon era-${t.era}` : ''}`}>
           {t.icon && <Icon id={t.icon} />}
           {t.title && <strong>{t.title}</strong>}
           <span>{t.text}</span>
@@ -131,6 +131,10 @@ function Toasts({ toasts, onDismiss }) {
     </div>
   );
 }
+
+// The same phones as in index.css.
+const PHONES = window.matchMedia('(max-width: 560px), (max-width: 700px) and (min-height: 480px)');
+const onPhones = listener => { PHONES.addEventListener('change', listener); return () => PHONES.removeEventListener('change', listener); };
 
 export function App() {
   const game = useGame();
@@ -349,6 +353,7 @@ export function App() {
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
   const shift = useShift();
+  const phone = useSyncExternalStore(onPhones, () => PHONES.matches);
   const buyMode = shift && settings.buyMode === 1 ? 10 : settings.buyMode;
   // Whoever is sitting can let the ruins take them from one age to the next.
   const wander = () => {
@@ -425,6 +430,7 @@ export function App() {
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} voice={voice?.era === here ? voice : null} />
+          {phone && <Toasts toasts={toasts} />}
           <Settlement buildings={state.buildings} together={state.buffs.find(buff => buff.building)?.building} />
         </section>
         <nav className="mobile-nav" aria-label="Sections">
@@ -437,7 +443,7 @@ export function App() {
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={onImport} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />
-        <Toasts toasts={toasts} onDismiss={id => setToasts(list => list.filter(t => t.id !== id))} />
+        {!phone && <Toasts toasts={toasts} />}
       </main>
       {game.welcome != null && (
         <Modal title="The ruins remember you" onClose={game.dismissWelcome}>
