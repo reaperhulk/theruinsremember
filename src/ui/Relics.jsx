@@ -22,7 +22,7 @@ export function Relics({ state }) {
       </div>
       {eras.map(([era, name]) => (
         <section key={era} className={`shelf era-${era}`} aria-label={name}>
-          <h3>{name}{full.has(Number(era)) && <small>{SHELVES[era].name} · finds ×{SHELF_BONUS}</small>}</h3>
+          <h3>{name}{full.has(Number(era)) && <small>{SHELVES[era].name}</small>}</h3>
           <div className="shelf-row">
             {RELICS.filter(r => r.era === Number(era)).map(r => state.relics[r.id] ? (
               <button key={r.id} type="button" className={`relic${selected === r.id ? ' selected' : ''}`} aria-label={r.name} aria-pressed={selected === r.id}

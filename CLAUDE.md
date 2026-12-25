@@ -27,7 +27,7 @@ golden-cookie moments; letting the cycle turn is prestige.
     `midwinter.js` hangs lamps in every scene from December 18 to January 3.
   - `StoryArt.jsx` — the pictures at the head of the three big story moments; `Lessons.jsx` — the constellation
   - `postcard.js` — the scene as a picture to download, from the journal
-  - `relicDig.js` — the crusted relic drawn over every scene
+  - `relicDig.js` — the crusted relic drawn over every scene; the crust is made of something different in each era (`GRAIN`)
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
   - `relicSounds.js` — what each relic sounds like when picked up from its shelf
   - `ambience.js` — each era's place sounds; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`

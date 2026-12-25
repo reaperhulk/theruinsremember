@@ -67,7 +67,76 @@ function trace(ctx, points) {
   ctx.closePath();
 }
 
-function drawPiece(ctx, piece, tone, glow, alpha = 1) {
+// What the crust is made of in each era, drawn over the face of every piece.
+const dot = (ctx, x, y, r, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+// The piece's own outline, drawn in toward its middle.
+const inset = (piece, by) => piece.points.map(([x, y]) => [piece.x + (x - piece.x) * by, piece.y + (y - piece.y) * by]);
+const stroke = (ctx, points, color, width) => {
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  ctx.beginPath(); points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+};
+const speck = (ctx, { speck: [x, y, r] }, tone) => dot(ctx, x, y, r, rgb(channels(tone.dark), 0.55));
+const GRAIN = {
+  // Packed earth, with something growing on it.
+  1(ctx, piece, tone) {
+    speck(ctx, piece, tone);
+    const [x, y, r] = piece.speck;
+    for (let i = 0; i < 4; i++) dot(ctx, piece.x + (piece.x - x) + (i - 1.5) * 0.05, piece.y + (piece.y - y) + i % 2 * 0.035, 0.025 + r * 0.6, 'rgba(116,146,78,0.75)');
+  },
+  // Iron plate, riveted at the corners.
+  2(ctx, piece, tone) {
+    for (const [x, y] of inset(piece, 0.72)) { dot(ctx, x, y + 0.008, 0.03, tone.dark); dot(ctx, x, y, 0.021, tone.light); }
+  },
+  // Circuitry, still carrying something.
+  3(ctx, piece) {
+    const [a, b] = inset(piece, 0.7);
+    stroke(ctx, [a, [piece.x, a[1]], [piece.x, piece.y], [b[0], piece.y]], 'rgba(125,255,228,0.55)', 0.018);
+    dot(ctx, a[0], a[1], 0.026, '#7dffe4'); dot(ctx, b[0], piece.y, 0.026, '#7dffe4');
+  },
+  // Moon rock, struck a few times.
+  4(ctx, piece, tone) {
+    const [x, y, r] = piece.speck;
+    for (const [cx, cy, size] of [[x, y, r + 0.035], [piece.x * 2 - x, piece.y * 2 - y, r + 0.005]]) {
+      dot(ctx, cx, cy, size, rgb(channels(tone.dark), 0.5));
+      ctx.strokeStyle = rgb(channels(tone.light), 0.7); ctx.lineWidth = 0.013;
+      ctx.beginPath(); ctx.arc(cx, cy, size, 0.2, Math.PI * 0.95); ctx.stroke();
+    }
+  },
+  // Ice, with light held in it.
+  5(ctx, piece) {
+    trace(ctx, inset(piece, 0.66)); ctx.fillStyle = 'rgba(214,255,240,0.2)'; ctx.fill();
+    const [a, b] = inset(piece, 0.5);
+    stroke(ctx, [a, b], 'rgba(255,255,255,0.7)', 0.022);
+  },
+  // Crystal, cut to a point.
+  6(ctx, piece) {
+    const [x, y] = piece.speck;
+    for (const [i, corner] of piece.points.entries()) {
+      const next = piece.points[(i + 1) % piece.points.length];
+      trace(ctx, [[x, y], corner, next]); ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.13)' : 'rgba(20,16,60,0.2)'; ctx.fill();
+    }
+    dot(ctx, x, y, 0.014, 'rgba(255,255,255,0.8)');
+  },
+  // Beaten gold, edged by hand.
+  7(ctx, piece) {
+    trace(ctx, inset(piece, 0.76)); ctx.strokeStyle = 'rgba(255,214,120,0.75)'; ctx.lineWidth = 0.02; ctx.stroke();
+    trace(ctx, inset(piece, 0.3)); ctx.fillStyle = 'rgba(255,205,100,0.4)'; ctx.fill();
+  },
+  // Marble, veined.
+  8(ctx, piece) {
+    const [a, b, c] = inset(piece, 0.96), [x, y] = piece.speck;
+    stroke(ctx, [a, [x, y], c], 'rgba(255,240,250,0.55)', 0.016); stroke(ctx, [[x, y], b], 'rgba(255,214,150,0.6)', 0.011);
+  },
+  // Dark matter: there are stars in it.
+  9(ctx, piece) {
+    trace(ctx, inset(piece, 0.9)); ctx.fillStyle = 'rgba(12,8,36,0.55)'; ctx.fill();
+    inset(piece, 0.55).forEach(([x, y], i) => dot(ctx, x, y, 0.008 + i % 3 * 0.006, i % 2 ? '#d8d0ff' : '#fff6d8'));
+  },
+  // A little of everything that came before.
+  10(ctx, piece, tone) { GRAIN[1 + Math.floor(Math.abs(piece.speck[0] * 977 + piece.speck[1] * 613)) % 9](ctx, piece, tone); },
+};
+
+function drawPiece(ctx, piece, tone, alpha = 1) {
   const shade = Math.max(0, Math.min(1, piece.shade));
   ctx.globalAlpha = alpha;
   trace(ctx, piece.points);
@@ -75,11 +144,24 @@ function drawPiece(ctx, piece, tone, glow, alpha = 1) {
   ctx.fill();
   ctx.lineJoin = 'round';
   ctx.lineWidth = 0.024;
-  ctx.strokeStyle = glow > 0 ? rgb(mix(tone.crack, '#fff0c0', glow), 0.6 + glow * 0.4) : rgb(channels(tone.crack));
+  ctx.strokeStyle = tone.crack;
   ctx.stroke();
-  ctx.fillStyle = rgb(channels(tone.dark), 0.55);
-  ctx.beginPath(); ctx.arc(piece.speck[0], piece.speck[1], piece.speck[2], 0, Math.PI * 2); ctx.fill();
+  (GRAIN[tone.era] ?? GRAIN[1])(ctx, piece, tone);
   ctx.globalAlpha = 1;
+}
+
+// The crust as it stands, painted once for every piece that goes.
+const CRUST_REACH = 1.2;
+function crustImage(site, pieces, gone, tone, radius) {
+  const key = `${tone.era}:${site.finds}:${gone}:${Math.round(radius)}`;
+  if (site.crustKey === key) return site.crust;
+  const canvas = site.crust ??= document.createElement('canvas');
+  canvas.width = canvas.height = Math.max(1, Math.ceil(radius * CRUST_REACH * 2));
+  const ctx = canvas.getContext('2d');
+  ctx.scale(canvas.width / 2 / CRUST_REACH, canvas.width / 2 / CRUST_REACH); ctx.translate(CRUST_REACH, CRUST_REACH);
+  for (let i = pieces.length - 1; i >= gone; i--) drawPiece(ctx, pieces[i], tone);
+  site.crustKey = key;
+  return canvas;
 }
 
 const hex = c => `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`;
@@ -87,7 +169,7 @@ const tones = new Map();
 function stoneTone(era) {
   if (!tones.has(era)) {
     const base = CHAPTERS[era].color;
-    tones.set(era, { dark: hex(mix(base, '#1d1b20', 0.8)), light: hex(mix(base, '#b7ada0', 0.55)), crack: '#17141a' });
+    tones.set(era, { era, dark: hex(mix(base, '#1d1b20', 0.8)), light: hex(mix(base, '#b7ada0', 0.55)), crack: '#17141a' });
   }
   return tones.get(era);
 }
@@ -192,7 +274,14 @@ export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
     if (image.complete && image.naturalWidth) ctx.drawImage(image, -0.66, -0.66, 1.32, 1.32);
     const pieces = crust(site.finds + 1);
     const glow = Math.max(0, site.progress - 0.25) / 0.75;
-    for (let i = pieces.length - 1; i >= Math.floor(site.progress * PIECES); i--) drawPiece(ctx, pieces[i], tone, glow * (0.75 + 0.25 * Math.sin(t * 5)));
+    const gone = Math.floor(site.progress * PIECES);
+    ctx.drawImage(crustImage(site, pieces, gone, tone, radius), -CRUST_REACH, -CRUST_REACH, CRUST_REACH * 2, CRUST_REACH * 2);
+    // The cracks light up as the relic nears the surface.
+    if (glow > 0) {
+      const heat = glow * (0.75 + 0.25 * Math.sin(t * 5));
+      ctx.lineJoin = 'round'; ctx.lineWidth = 0.024; ctx.strokeStyle = rgb(mix(tone.crack, '#fff0c0', heat), 0.6 + heat * 0.4);
+      for (let i = gone; i < pieces.length; i++) { trace(ctx, pieces[i].points); ctx.stroke(); }
+    }
     if (site.seam) drawSeam(ctx, site.seam, t, calm);
     ctx.restore();
   }
@@ -225,7 +314,7 @@ export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
     ctx.translate(x + piece.x * radius * push * age, y + radius * ((burst ? piece.y * 1.1 - 0.5 : -0.3) * age + 2.4 * age * age));
     ctx.scale(radius, radius);
     ctx.translate(piece.x, piece.y); ctx.rotate(piece.x * age * 4); ctx.translate(-piece.x, -piece.y);
-    drawPiece(ctx, piece, tone, 0, 1 - age * age);
+    drawPiece(ctx, piece, tone, 1 - age * age);
     ctx.restore();
   }
 
