@@ -2,6 +2,8 @@
 // from the network first, so a new version is never held back; its files are
 // named by their contents, so a copy already kept is always the right one.
 const CACHE = 'the-ruins-remember';
+// How long a slow connection may take before the kept page is shown, in milliseconds.
+const PATIENCE = 5000;
 const PAGE = new URL('./', self.registration.scope).href;
 const EXTRAS = ['favicon.svg', 'manifest.json', 'icon-192.png'].map(path => new URL(path, PAGE).href);
 
@@ -30,16 +32,17 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(PAGE)) return;
   if (request.mode === 'navigate') {
+    const asked = fetch(request).then(response => {
+      if (response.ok) event.waitUntil(keep(response.clone()).catch(() => {}));
+      return response;
+    });
+    event.waitUntil(asked.catch(() => {}));
     event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response.ok) event.waitUntil(keep(response.clone()).catch(() => {}));
-        return response;
-      } catch (error) {
-        const saved = await caches.match(PAGE);
-        if (saved) return saved;
-        throw error;
-      }
+      const saved = await caches.match(PAGE);
+      if (!saved) return asked;
+      // A connection that hangs is no better than none.
+      const patience = new Promise(resolve => { setTimeout(resolve, PATIENCE, saved); });
+      return Promise.race([asked.catch(() => saved), patience]);
     })());
     return;
   }
