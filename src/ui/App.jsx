@@ -389,9 +389,9 @@ export function App() {
     setVoice({ era: here, text });
     playSpeak(here, i, text.slice(text.indexOf('“') + 1));
   }, [here]);
-  const onPet = useCallback(who => {
+  const onPet = useCallback((who, find) => {
     update(s => petAnimal(s, who));
-    setVoice({ era: here, text: pickPetLine(who, present.current.cycles) });
+    setVoice({ era: here, text: pickPetLine(who, present.current.cycles, find) });
     playPet(who);
   }, [update, here]);
   const onSong = useCallback((era, heard) => {

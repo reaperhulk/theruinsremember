@@ -20,6 +20,20 @@ const HOWL = [0.5, 2.3];
 const DOGS = [['#b5793f', '#f1dcbd'], ['#3d3635', '#c99a68'], ['#e3d6c2', '#8a5a3c'], ['#8c8f99', '#e6e8ec'], ['#c9652f', '#f8e8d2']];
 const CATS = [['#d98a45', '#f4d3a4'], ['#35313a', '#55505c'], ['#a8a4a6', '#dcd8d6'], ['#efe6d8', '#c98f5a']];
 
+// What it has found for itself, one thing on each round, or nothing.
+const FINDS = [null, 'stick', null, 'boot', 'bone', null, 'spoon'];
+const findNow = t => FINDS[Math.floor((t + 9) / ROUND) % FINDS.length];
+
+// Held in the middle, at 0, 0.
+function drawFind(ctx, find) {
+  if (find === 'stick') { line(ctx, [[-3.4, 0.3], [3.6, -0.3]], '#a07848', 0.9); line(ctx, [[1.6, -0.1], [2.8, -1.4]], '#a07848', 0.6); }
+  else if (find === 'bone') {
+    line(ctx, [[-1.7, 0], [1.7, 0]], '#f0e8d6', 0.9);
+    for (const x of [-1.9, 1.9]) { disc(ctx, x, -0.5, 0.65, '#f0e8d6'); disc(ctx, x, 0.5, 0.65, '#f0e8d6'); }
+  } else if (find === 'boot') { poly(ctx, [[-1, -1.4], [0.8, -1.4], [0.8, 0.5], [2.6, 1], [2.6, 2], [-1, 2]], '#a5764f'); line(ctx, [[-1, 2], [2.6, 2]], '#2b1c16', 0.5); }
+  else { line(ctx, [[-2.8, 0], [1.4, 0]], '#c9ced8', 0.6); ctx.fillStyle = '#e3e7ee'; ctx.beginPath(); ctx.ellipse(2.4, 0, 1.4, 0.85, 0, 0, TAU); ctx.fill(); }
+}
+
 function dogNow(t) {
   let into = (t + 9) % ROUND;
   for (const leg of LEGS) {
@@ -39,7 +53,7 @@ function dogNow(t) {
 export function animalsAt(t, { animals }, calm) {
   if (!animals) return [];
   const dog = dogNow(calm ? 0 : t);
-  return [{ who: 'dog', x: dog.x, y: dog.y - 4, reach: 7.5 }, { who: 'cat', x: CAT.x, y: CAT.y - 2, reach: 7 }];
+  return [{ who: 'dog', x: dog.x, y: dog.y - 4, reach: 7.5, find: calm ? null : findNow(t) }, { who: 'cat', x: CAT.x, y: CAT.y - 2, reach: 7 }];
 }
 
 // A bowl of glass, where there is nothing to breathe.
@@ -115,6 +129,14 @@ function drawDog(ctx, t, { coat, airless, scarf, pleased, sinceDig, sinceTune })
   poly(ctx, [[headX - 1.7, headY - 1.4], [headX - 0.1, headY - 1.7], [headX - 0.7, headY + 1.6], [headX - 2, headY + 1.2]], coat % DOGS.length === 2 ? pale : mix(fur, '#20130c', 0.28));
   if (scarf) line(ctx, [[headX - 1.4, headY + 1.9], [headX + 0.8, headY + 2.1]], '#d8473c', 1.2);
   if (airless) bowl(ctx, headX + 0.5, headY, 4);
+  // It trots with what it found, and puts it down to sit by it.
+  const find = findNow(t);
+  if (find) {
+    ctx.save();
+    if (stride) ctx.translate(headX + 2.3, headY + 1.6 + Math.sin(stride * 2) * 0.15);
+    else ctx.translate(8, find === 'boot' ? -1.7 : -0.5);
+    drawFind(ctx, find); ctx.restore();
+  }
   ctx.restore();
   if (happy) heart(ctx, x + facing * 3 + Math.sin(pleased * 3), y - 13 - pleased * 4, 1.5, Math.min(1, pleased * 5, (PLEASED - pleased) * 2));
 }

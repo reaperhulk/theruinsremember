@@ -434,6 +434,13 @@ const PET_LINES = {
     ['It is the same cat. Nobody has the nerve to mention it.', 'The cat saw the last ones out as well. It didn’t get up for that either.', 'The cat kept your place warm. That is what it will say, if anybody asks.'],
   ],
 };
+// And when the dog has something with it.
+const FIND_LINES = {
+  stick: ['The dog has a stick. It would like you to throw it, and it would like to keep it.', 'It is a very good stick. The dog went a long way for it.'],
+  bone: ['The dog has a bone. The survey would like it back.', 'The dog has found a bone that is older than dogs. It isn’t sharing.'],
+  boot: ['The dog has a boot. Somebody in camp is walking in circles.', 'It is one of yours. You are wearing both of yours.'],
+  spoon: ['The dog has the cook’s good spoon. You have not seen the dog.', 'The dog puts down a spoon and looks at you. It is nearly supper.'],
+};
 // And when a tune is played with the dog in earshot.
 export const HOWL_LINES = [
   'The dog has joined in. It is the right note, which nobody expected.',
@@ -442,7 +449,8 @@ export const HOWL_LINES = [
   'The cat opens one eye at the dog, and closes it again.',
 ];
 
-export function pickPetLine(who, cycles = 0, rng = Math.random) {
+export function pickPetLine(who, cycles = 0, find = null, rng = Math.random) {
+  if (find && rng() < 0.7) return FIND_LINES[find][Math.floor(rng() * 2)];
   const [first, later] = PET_LINES[who];
   const lines = cycles && rng() < 0.5 ? later : first;
   return lines[Math.floor(rng() * lines.length)];

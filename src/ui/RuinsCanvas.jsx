@@ -202,7 +202,7 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
     const who = someone?.who ?? someone?.i ?? null;
     if (who === pointedRef.current) return;
     pointedRef.current = who;
-    if (someone?.who) { doingRef.current.petted = { who, at: t }; onPet(who); }
+    if (someone?.who) { doingRef.current.petted = { who, at: t }; onPet(who, someone.find); }
     else if (someone) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i, someone.back); }
   }, [state.sights, era, onSight, onParcel, onVisitor, onVoice, onPet]);
   // To someone who has sat down, people talk without being asked.
@@ -223,8 +223,9 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
     petRef.current = () => {
       if (!sceneRef.current.animals) return;
       const who = doingRef.current.petted?.who === 'dog' ? 'cat' : 'dog';
-      doingRef.current.petted = { who, at: performance.now() / 1000 };
-      onPet(who);
+      const t = performance.now() / 1000;
+      doingRef.current.petted = { who, at: t };
+      onPet(who, animalsInView(1, 1, t, sceneRef.current, calmRef.current).find(animal => animal.who === who)?.find);
     };
   }, [petRef, onPet]);
 

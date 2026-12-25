@@ -449,7 +449,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .pips { display: flex; gap: 3px; }
 .pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .pips i.on { background: var(--tile); }
-.production li { display: grid; grid-template-columns: 24px 8.5rem 1fr 3.2rem; align-items: center; gap: 0.5rem; }
+.production li { display: grid; grid-template-columns: 24px minmax(0, 8.5rem) minmax(0.5rem, 1fr) 3.2rem; align-items: center; gap: 0.5rem; }
 /* The climb through the eras, over the table of the same. */
 .race { margin: 0 0 0.6rem; }
 .race svg { display: block; width: 100%; height: auto; }
