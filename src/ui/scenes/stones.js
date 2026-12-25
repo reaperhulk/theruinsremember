@@ -17,7 +17,10 @@ export function createStones({ onNote, onTune }) {
   let played = [], struck = 0, timers = [];
   const hush = () => { timers.forEach(clearTimeout); timers = []; };
   const later = (run, wait) => timers.push(setTimeout(run, wait));
+  const play = era => TUNES[era].notes.forEach((note, i) => later(() => onNote(note, true), i * BEAT));
   return {
+    // Hummed by themselves, unless somebody is in the middle of striking them.
+    recall(era) { if (!struck) { hush(); play(era); } },
     strike(stone, era, known) {
       const { notes } = TUNES[era];
       hush();
@@ -33,7 +36,7 @@ export function createStones({ onNote, onTune }) {
         // Somebody hammering away at one spot is digging, not asking.
         const asked = struck <= notes.length * 2;
         played = []; struck = 0;
-        if (asked && !known) notes.forEach((note, i) => later(() => onNote(note, true), i * BEAT));
+        if (asked && !known) play(era);
       }, PAUSE);
     },
     hush() { hush(); played = []; struck = 0; },

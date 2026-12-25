@@ -41,6 +41,8 @@ function createPacer(quality, apply) {
     if (average > SLOW_FRAME && quality.current > 0.5) { before = average; quality.current *= 0.75; apply(); }
   };
 }
+// How often a place hums its tune to someone sitting there, in milliseconds.
+const HUM_EVERY = 48000;
 // How near a tap must land to strike a seam, in CSS pixels.
 const SEAM_REACH = 30;
 // Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
@@ -247,6 +249,13 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
     stonesRef.current = stones;
     return () => stones.hush();
   }, [era, onSong]);
+  // To someone sitting, a place hums the tune they learned there now and then.
+  useEffect(() => {
+    if (!sitting || !known) return undefined;
+    const recall = () => { if (!document.hidden) stonesRef.current.recall(era); };
+    const first = setTimeout(recall, 6000), timer = setInterval(recall, HUM_EVERY);
+    return () => { clearTimeout(first); clearInterval(timer); };
+  }, [sitting, known, era]);
   useEffect(() => { stoneRef.current = stone => stonesRef.current.strike(stone, era, known); }, [stoneRef, era, known]);
 
   const dig = useCallback((clientX, clientY, aimed = false) => {
