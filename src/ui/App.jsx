@@ -351,7 +351,7 @@ export function App() {
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
             {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>

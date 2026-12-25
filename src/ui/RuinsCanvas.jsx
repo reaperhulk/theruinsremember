@@ -13,6 +13,7 @@ import { formatAmount, formatNumber } from './format.js';
 const STILL = { x: 0, y: 0 };
 // How long the pointer rests before the view starts to wander, in seconds.
 const IDLE = 5;
+const CHAT_EVERY = 33000;
 const MAX_FLOATERS = 24;
 // Filling a large window is work: past this the scene is painted a little softer.
 const MAX_PIXELS = 2.8e6;
@@ -47,7 +48,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, onVoice, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, onVoice, sitting, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -197,6 +198,19 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     if (someone && someone.i !== pointedRef.current) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i); }
     pointedRef.current = someone?.i ?? null;
   }, [state.sights, era, onSight, onVisitor, onVoice]);
+  // To someone who has sat down, people talk without being asked.
+  useEffect(() => {
+    if (!sitting) return undefined;
+    const timer = setInterval(() => {
+      const t = performance.now() / 1000;
+      const people = crewInView(1, 1, t, sceneRef.current, calmRef.current);
+      const someone = people[Math.floor(Math.random() * people.length)];
+      if (!someone || document.hidden) return;
+      doingRef.current.spoke = { i: someone.i, at: t };
+      onVoice(someone.era, someone.i);
+    }, CHAT_EVERY);
+    return () => clearInterval(timer);
+  }, [sitting, onVoice]);
   useEffect(() => { lookRef.current = look; }, [lookRef, look]);
 
   const dig = useCallback((clientX, clientY, aimed = false) => {
