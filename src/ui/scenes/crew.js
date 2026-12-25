@@ -161,7 +161,7 @@ export function crewAt(t, { era, crew }, calm) {
   return SPOTS.slice(0, crew).map(([x, y, size], i) => ({ i, era: ageOf(era, i, calm ? 0 : t), x, y: y - 7 * size, reach: 8 }));
 }
 
-// doing: { digs, hitAt, freedAt, glimmer, cameAt }
+// doing: { digs, hitAt, freedAt, glimmer, cameAt, spoke: { i, at } }
 export function drawCrew(ctx, t, { era, crew, visited }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm);
   const freed = t - doing.freedAt;
@@ -172,7 +172,10 @@ export function drawCrew(ctx, t, { era, crew, visited }, doing, calm) {
     const beat = (t - doing.hitAt - (i % 2) * 0.05) / SWING;
     const swing = !calm && mine && beat > 0 && beat < 1 ? Math.sin(Math.min(1, beat * 1.6) * Math.PI) : 0;
     const cheer = freed >= 0 && freed < CHEER ? Math.min(1, freed * 5, (CHEER - freed) * 3) : 0;
-    const pose = { swing: cheer ? 0 : swing, cheer, up: doing.glimmer ? 1 : 0 };
+    // Whoever is spoken to raises a hand.
+    const greeted = doing.spoke?.i === i ? t - doing.spoke.at : -1;
+    const wave = greeted >= 0 && greeted < 1.2 ? Math.min(1, greeted * 6, (1.2 - greeted) * 3) * 0.8 : 0;
+    const pose = { swing: cheer || wave ? 0 : swing, cheer: Math.max(cheer, wave), up: doing.glimmer ? 1 : 0 };
     const clock = calm ? 0 : t;
     if (era === 10) {
       // At the end they come back from every age, not quite all here, each

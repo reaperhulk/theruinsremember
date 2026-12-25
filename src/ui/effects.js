@@ -152,6 +152,19 @@ export function createEffects(ctx, bus) {
       const note = key(era);
       [0, 2].forEach((degree, i) => tone(note(step + degree, 4), { at: i * 0.06, length: 0.6, gain: 0.035, echo: 1.3 }));
     },
+    // Somebody says something: a few hummed syllables in the key of the place,
+    // one for each word, each person at a pitch of their own.
+    speak(era, who, words) {
+      const note = key(era);
+      let at = 0;
+      words.split(' ').slice(0, 7).forEach((word, i, { length }) => {
+        const last = i === length - 1, long = 0.07 + Math.min(6, word.length) * 0.014 + (last ? 0.12 : 0);
+        const pitch = note([0, 2, 1, 3, 2, 4][who % 6] + (last ? 0 : (word.charCodeAt(0) + word.length) % 3), 1 + who % 2);
+        tone(pitch, { at, length: long, gain: 0.05, attack: 0.018, type: 'triangle', to: pitch * (last ? 0.94 : 1.02), echo: 0.35 });
+        tone(pitch * 3, { at, length: long * 0.7, gain: 0.012, attack: 0.018, echo: 0.2 });
+        at += long + 0.025;
+      });
+    },
     faded(era) {
       const note = key(era);
       [4, 2, 0].forEach((degree, i) => tone(note(degree, 3), { at: i * 0.12, length: 0.5, gain: 0.014, attack: 0.04, echo: 1 }));

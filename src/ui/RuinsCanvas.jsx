@@ -141,7 +141,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     if (x == null) return;
     const near = place => Math.hypot(x - place.x, y - place.y);
     const [someone] = crewInView(width, height, t, sceneRef.current, calmRef.current).filter(seen).sort((a, b) => near(a) - near(b));
-    if (someone && someone.i !== pointedRef.current) onVoice(someone.era, someone.i);
+    if (someone && someone.i !== pointedRef.current) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i); }
     pointedRef.current = someone?.i ?? null;
   }, [state.sights, era, onSight, onVisitor, onVoice]);
   useEffect(() => { lookRef.current = look; }, [lookRef, look]);

@@ -9,7 +9,7 @@ import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playStrike, playTrail,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playSpeak, playStrike, playTrail,
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { isMidwinter } from './scenes/midwinter.js';
@@ -297,10 +297,14 @@ export function App() {
       !worth ? '“You have built enough. Come and sit down.”'
         : advice.wait ? `“Save for ${name}. It is worth the wait.”`
           : `“I would start with ${name}. It ${advice.payback < 5 ? 'will have paid for itself before I finish saying so' : `earns its keep in ${formatTime(Math.ceil(advice.payback))}`}.”`, { icon: 'chronicle', era: here });
-    playTrail(here, 1);
+    playSpeak(here, 3, 'I would start with that one.');
   }, [toast, here]);
   const [voice, setVoice] = useState(null);
-  const onVoice = useCallback((age, i) => setVoice({ era: here, text: VOICES[age][i] }), [here]);
+  const onVoice = useCallback((age, i) => {
+    const text = VOICES[age][i];
+    setVoice({ era: here, text });
+    playSpeak(here, i, text.slice(text.indexOf('“') + 1));
+  }, [here]);
   const onImport = text => { game.importText(text); seenLog.current = IMPORTED; };
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
