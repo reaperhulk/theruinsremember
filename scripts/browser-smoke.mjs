@@ -281,10 +281,8 @@ async function comforts() {
   });
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForFunction(() => window.__game);
-  // What was made while the page reloaded is announced first.
   await wait(400);
-  await page.evaluate(() => document.querySelector('.modal button.primary')?.click());
-  await wait(200);
+  check(!(await page.$('.modal')), 'comforts: reloading was taken for going away');
 
   await page.keyboard.down('Shift');
   await page.evaluate(() => [...document.querySelectorAll('button.building')].find(b => /Scavenger/.test(b.textContent)).click());
@@ -346,13 +344,30 @@ async function sideways() {
   await s.close();
 }
 
+// A browser told to block site data: playable, and honest about saving.
+async function unsaved() {
+  const s = await session('unsaved', { width: 1280, height: 800 });
+  const { page } = s;
+  await page.evaluateOnNewDocument(() => {
+    const deny = () => { throw new DOMException('denied', 'SecurityError'); };
+    Object.defineProperty(window, 'localStorage', { get: deny });
+    LockManager.prototype.request = async () => deny();
+  });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => window.__game, { timeout: 5000 }).catch(() => failures.push('unsaved: the game does not start without storage'));
+  await page.click('.ruins-stage');
+  await page.waitForFunction(() => window.__game.getState().clicks === 1, { timeout: 2000 }).catch(() => failures.push('unsaved: nothing can be dug without storage'));
+  check(await page.$('.warning'), 'unsaved: no word that nothing will be kept');
+  await s.close();
+}
+
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
 const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }),
-  story, legacy, sideways, people, comforts,
+  story, legacy, sideways, people, comforts, unsaved,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {

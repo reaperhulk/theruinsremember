@@ -8,12 +8,18 @@ const AWAY_AFTER = 300;
 const WORTH_TELLING = 60;
 const SAVE_EVERY = 10000;
 
+// A browser told to block site data refuses even to be asked for its storage.
+// The ruins can still be played then, and say that nothing will be kept.
+const refused = () => { throw new Error('Storage is blocked'); };
+const BLOCKED = { getItem: refused, setItem: refused, removeItem: refused };
+const store = (() => { try { return window.localStorage ?? BLOCKED; } catch { return BLOCKED; } })();
+
 // Only one tab may own the save, so two tabs can never overwrite each other.
 function useSaveOwnership() {
   const [owned, setOwned] = useState(false);
   const [warning, setWarning] = useState(null);
   useEffect(() => {
-    if (!navigator.locks) { setOwned(true); return undefined; }
+    if (!navigator.locks || store === BLOCKED) { setOwned(true); return undefined; }
     let alive = true;
     let release;
     const controller = new AbortController();
@@ -41,7 +47,7 @@ function useSaveOwnership() {
 export function useGame() {
   const ownership = useSaveOwnership();
   const [loaded] = useState(() => {
-    const result = loadSave(localStorage);
+    const result = loadSave(store);
     return { ...result, loadedAt: Date.now() };
   });
   const [state, setState] = useState(() => loaded.state || createState());
@@ -58,7 +64,7 @@ export function useGame() {
   const commit = useCallback(next => { stateRef.current = next; setState(next); }, []);
   const save = useCallback(() => {
     if (!ownsRef.current || blocked.current) return;
-    setWarning(writeSave(localStorage, stateRef.current));
+    setWarning(writeSave(store, stateRef.current));
   }, []);
   const update = useCallback(fn => {
     if (!ownsRef.current || blocked.current) return;
@@ -99,7 +105,7 @@ export function useGame() {
     const saveTimer = setInterval(save, SAVE_EVERY);
     const onHide = () => { if (document.hidden) save(); };
     const onForeignSave = event => {
-      if (event.storageArea !== localStorage || event.key !== SAVE_KEY) return;
+      if (event.storageArea !== store || event.key !== SAVE_KEY) return;
       blocked.current = true;
       setWarning('Another tab changed this save. Reload to continue; this tab has stopped saving.');
     };
@@ -133,7 +139,7 @@ export function useGame() {
   }, [commit, save]);
 
   const reset = useCallback(() => {
-    try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(BACKUP_KEY); } catch { /* reported on the next save */ }
+    try { store.removeItem(SAVE_KEY); store.removeItem(BACKUP_KEY); } catch { /* reported on the next save */ }
     blocked.current = false;
     commit(createState());
     save();
