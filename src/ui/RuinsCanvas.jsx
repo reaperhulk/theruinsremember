@@ -11,6 +11,8 @@ import { formatAmount, formatNumber } from './format.js';
 
 const STILL = { x: 0, y: 0 };
 const MAX_FLOATERS = 24;
+// Filling a large window is work: past this the scene is painted a little softer.
+const MAX_PIXELS = 2.8e6;
 // How near a tap must land to strike a seam, in CSS pixels.
 const SEAM_REACH = 30;
 // Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
@@ -58,7 +60,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     if (!canvas || !wrap) return undefined;
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2, Math.sqrt(MAX_PIXELS / Math.max(1, rect.width * rect.height)));
       const w = Math.max(1, Math.round(rect.width * dpr));
       const h = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

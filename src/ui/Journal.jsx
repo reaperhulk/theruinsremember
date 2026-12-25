@@ -74,7 +74,7 @@ function ReadyToTurn({ state, onOpen }) {
   );
 }
 
-function Chronicle({ state, here, onVisit, onRewriteMessage, onOpenCycle }) {
+function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle }) {
   const [reading, setReading] = useState(null);
   const page = reading ?? state.era;
   const nextEra = state.era < ERA_COUNT ? state.era + 1 : null;
@@ -112,7 +112,12 @@ function Chronicle({ state, here, onVisit, onRewriteMessage, onOpenCycle }) {
             <small>{ERA_NAMES[nextEra]} is revealed after {formatAmount(target)} salvage this cycle ({formatAmount(state.runEarned)} so far).</small>
           </div>
         ) : <small>{state.message ? 'You have reached the last era. The ruins are yours.' : 'Build the Echo of Yourself to choose what the ruins will say.'}</small>}
-        {state.highestEra > 1 && <button type="button" className="postcard" onClick={() => savePostcard(state, page)}>Keep a postcard</button>}
+        {state.highestEra > 1 && (
+          <span className="keepsakes">
+            <button type="button" onClick={onSit}>Sit a while</button>
+            <button type="button" onClick={() => savePostcard(state, page)}>Keep a postcard</button>
+          </span>
+        )}
       </article>
       <ReadyToTurn state={state} onOpen={onOpenCycle} />
       {state.message && (
@@ -201,7 +206,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   );
 }
 
-export function Journal({ state, here, onVisit, tab, onTab, onTurn, onBuyMemory, onBuyDepth, onBreakVow, onRewriteMessage, ...options }) {
+export function Journal({ state, here, onVisit, onSit, tab, onTab, onTurn, onBuyMemory, onBuyDepth, onBreakVow, onRewriteMessage, ...options }) {
   const pending = getPendingMemories(state);
   return (
     <section className="journal" aria-label="Journal">
@@ -213,7 +218,7 @@ export function Journal({ state, here, onVisit, tab, onTab, onTurn, onBuyMemory,
         ))}
       </div>
       <div className="tab-body" role="tabpanel">
-        {tab === 'chronicle' && <Chronicle key={state.era} state={state} here={here} onVisit={onVisit} onRewriteMessage={onRewriteMessage} onOpenCycle={() => onTab('cycle')} />}
+        {tab === 'chronicle' && <Chronicle key={state.era} state={state} here={here} onVisit={onVisit} onSit={onSit} onRewriteMessage={onRewriteMessage} onOpenCycle={() => onTab('cycle')} />}
         {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} />}
         {tab === 'relics' && <Relics state={state} />}
         {tab === 'achievements' && <Achievements state={state} />}

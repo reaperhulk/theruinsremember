@@ -128,6 +128,8 @@ export function App() {
   // An earlier place being visited from the journal. Only what is seen and heard
   // goes there; the game stays in the present, and anything new calls you back.
   const [visit, setVisit] = useState(null);
+  // Sitting a while: only the ruins, filling the window.
+  const [sitting, setSitting] = useState(false);
   const here = visit?.from === state.era && visit.cycle === state.cycles ? visit.era : state.era;
   const [endingDeferred, setEndingDeferred] = useState(false);
   const seenLog = useRef(state.log.length ? state.log[state.log.length - 1] : null);
@@ -288,6 +290,8 @@ export function App() {
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,
+    z: () => setSitting(now => !now),
+    ...(sitting && { escape: () => setSitting(false) }),
     building: index => {
       const building = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse()[index];
       if (!building) return;
@@ -298,7 +302,7 @@ export function App() {
 
   const musicTheme = SCORE[here]?.name;
   return (
-    <div className={`app era-${state.era}${settings.lowPower ? ' low-power' : ''}`} style={{ '--chapter': CHAPTERS[state.era].color }}>
+    <div className={`app era-${state.era}${settings.lowPower ? ' low-power' : ''}${sitting ? ' sitting' : ''}`} style={{ '--chapter': CHAPTERS[state.era].color }}>
       <header className="topbar">
         <h1>The Ruins Remember</h1>
         <span className="era-label">Era {state.era} · {ERA_NAMES[state.era]}</span>
@@ -317,6 +321,7 @@ export function App() {
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
             {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>
+          {sitting && <button type="button" className="get-up" onClick={() => setSitting(false)}>Back to work</button>}
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} />
@@ -328,7 +333,7 @@ export function App() {
           ))}
         </nav>
         <Store state={state} mode={settings.buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
-        <Journal state={state} here={here} onVisit={era => setVisit({ era, from: state.era, cycle: state.cycles })} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
+        <Journal state={state} here={here} onVisit={era => setVisit({ era, from: state.era, cycle: state.cycles })} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />

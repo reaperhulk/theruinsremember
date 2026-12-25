@@ -30,6 +30,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Let the cycle turn.** Everything returns to the ruins, and what you recovered becomes memories. They multiply all production forever (ten memories already make you about 2.6× faster), and buy permanent lessons such as a head start, starting buildings and better offline production. The cycle screen shows how much faster you'll be before you commit.
 - **Take a vow.** Once you have turned the cycle twice and learned the Starter Kit, you can live a cycle under a rule: no improvements, no salvage from digging, twenty minutes on the clock. Keep one of the eight vows until its goal era and it changes every cycle after.
 - **Remember.** After the first cycle the ruins become personal: the camp is where you left it, the notes are in your handwriting, and the last cycle's buildings stand half buried in the scene. Each era tells you how much sooner you got there. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins.
+- **Sit a while.** The ruins can fill the window, with their weather, their music and nothing to do. Press Z, or use the button in the Chronicle.
 - **Achievements.** 175 of them, each worth +1% production.
 
 A first cycle takes a few hours of active play. The later eras take many cycles over days, and the Multiverse is a long-term goal.
