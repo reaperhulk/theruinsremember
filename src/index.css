@@ -484,6 +484,8 @@ button.relic.selected { border-color: var(--tile); background: color-mix(in srgb
 kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5px; border: 1px solid var(--line); border-bottom-width: 2px; background: var(--panel-2); }
 .options { display: flex; flex-direction: column; gap: 0.5rem; }
 .options .row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.options label.row:not(.volume) { flex-wrap: nowrap; }
+.options label.row:not(.volume) input { flex: none; }
 .options textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem; font-family: ui-monospace, monospace; font-size: 0.8rem; }
 
 /* Toasts and dialogs */

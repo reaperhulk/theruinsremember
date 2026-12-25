@@ -346,16 +346,19 @@ const COLLECTION_NAMES = {
 function buildAchievements() {
   const list = [];
   const add = (group, id, goal, name, description, measure) => list.push({ id, group, goal, name, description, measure });
+  // Goals from a million up are read as words, not counted in zeros.
+  const WORDS = ['million', 'billion', 'trillion', 'quadrillion', 'quintillion', 'sextillion', 'septillion', 'octillion'];
+  const say = amount => { let left = amount, word = -2; while (left >= 1000 && word < WORDS.length - 1) { left /= 1000; word++; } return amount < 1e6 ? amount.toLocaleString('en-US') : `${Math.round(left)} ${WORDS[word]}`; };
   const plural = (count, word) => `${count.toLocaleString('en-US')} ${word}${count === 1 ? '' : 's'}`;
   const earned = [[1, 'First Find'], [1e3, 'A Useful Pile'], [1e5, 'Salvage Economy'], [1e6, 'Millionaire of Rubble'], [1e9, 'Billions Buried'],
     [1e12, 'Trillion-Year Midden'], [1e15, 'Deep Strata'], [1e18, 'Geological Record'], [1e21, 'Stellar Inventory'], [1e24, 'Galactic Ledger'], [1e27, 'Everything, Twice']];
-  for (const [amount, name] of earned) add('salvage', `earned:${amount}`, amount, name, `Recover ${amount.toLocaleString('en-US')} salvage in total.`, s => s.totalEarned);
+  for (const [amount, name] of earned) add('salvage', `earned:${amount}`, amount, name, `Recover ${say(amount)} salvage in total.`, s => s.totalEarned);
   const rates = [[1, 'Trickle'], [10, 'Stream'], [100, 'River'], [1e3, 'Flood'], [1e5, 'Industry'], [1e7, 'Planetary'], [1e9, 'Stellar'], [1e11, 'Galaxy-Wide'], [1e13, 'Cosmic'], [1e15, 'Recursive']];
-  for (const [amount, name] of rates) add('salvage', `rate:${amount}`, amount, name, `Reach ${amount.toLocaleString('en-US')} salvage per second.`, (s, stats) => stats.sps);
+  for (const [amount, name] of rates) add('salvage', `rate:${amount}`, amount, name, `Reach ${say(amount)} salvage per second.`, (s, stats) => stats.sps);
   const clicks = [[1, 'Dig'], [100, 'Keep Digging'], [1000, 'Blistered'], [10000, 'Unrelenting'], [100000, 'The Hand Remembers']];
   for (const [amount, name] of clicks) add('digging', `clicks:${amount}`, amount, name, `Dig by hand ${plural(amount, 'time')}.`, s => s.clicks);
   const clickEarned = [[1e3, 'Handful'], [1e6, 'Armful'], [1e9, 'Landslide'], [1e12, 'Hands of the Cycle']];
-  for (const [amount, name] of clickEarned) add('digging', `clickEarned:${amount}`, amount, name, `Dig up ${amount.toLocaleString('en-US')} salvage by hand.`, s => s.clickEarned);
+  for (const [amount, name] of clickEarned) add('digging', `clickEarned:${amount}`, amount, name, `Dig up ${say(amount)} salvage by hand.`, s => s.clickEarned);
   for (const building of BUILDINGS) {
     for (const [index, count] of [1, 50, 100, 150, 200].entries()) {
       add('buildings', `own:${building.id}:${count}`, count, count === 1 ? `First ${building.name}` : COLLECTION_NAMES[building.id][index - 1], `Own ${count} ${count === 1 ? building.name : building.plural}.`, s => s.buildings[building.id] || 0);
