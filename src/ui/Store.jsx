@@ -71,7 +71,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
           <button type="button" className="buy-all" onClick={() => { onBuyAll(); setSelected(null); }}>Buy all {affordableCount}</button>
         )}
       </div>
-      {!available.length ? <p className="store-empty">{state.vow === 'bareHands' ? 'You vowed to live simply. Improvements can’t be bought until the vow is kept.' : 'Keep digging. Improvements appear as the ruins give up their secrets.'}</p> : (
+      {!available.length ? <p className="store-empty">{state.vow === 'bareHands' ? 'You vowed to live simply. Improvements can’t be bought until the vow is kept.' : 'Keep digging, and the ruins will show you.'}</p> : (
         <div className="upgrades">
           <div className="upgrade-grid" role="list">
             {shown.map(upgrade => {
@@ -117,7 +117,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
                     onClick={() => { onBuy(focus.id); setSelected(null); }}>Buy</button>
                 </span>
               </>
-            ) : <span className="muted"><span className="for-mouse">Point at an improvement to see what it does. Click to buy.</span><span className="for-touch">Tap an improvement to see what it does, and again to buy.</span></span>}
+            ) : <span className="muted"><span className="for-mouse">Point at an improvement to see what it does. Click to buy.</span><span className="for-touch">Tap one to see what it does, again to buy.</span></span>}
           </div>
         </div>
       )}
@@ -202,18 +202,19 @@ function Buildings({ state, sps, mode, onBuy }) {
   const buffed = state.buffs.reduce((mult, buff) => mult * (buff.production || 1), 1);
   const shareOf = (owned, unit) => (sps > 0 ? owned * unit * buffed / sps * 100 : 0);
   const at = pointed ? revealed.findIndex(b => b.id === pointed.id) : -1;
+  const undiscovered = next && (
+    <li>
+      <div className={`building locked era-${next.era}`} aria-label="An undiscovered building">
+        <span className="building-icon silhouette"><Icon id={next.id} /></span>
+        <span className="building-name">???<small>Revealed after {formatAmount(next.cost * 0.5)} salvage this cycle</small></span>
+        <span className="building-cost">{formatAmount(next.cost)}</span>
+        <span className="tier-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(state.runEarned / (next.cost * 0.5) * 100))}%` }} /></span>
+      </div>
+    </li>
+  );
   return (
     <ul className="buildings">
-      {next && (
-        <li>
-          <div className={`building locked era-${next.era}`} aria-label="An undiscovered building">
-            <span className="building-icon silhouette"><Icon id={next.id} /></span>
-            <span className="building-name">???<small>Revealed after {formatAmount(next.cost * 0.5)} salvage this cycle</small></span>
-            <span className="building-cost">{formatAmount(next.cost)}</span>
-            <span className="tier-bar" aria-hidden="true"><span style={{ width: `${Math.min(100, Math.round(state.runEarned / (next.cost * 0.5) * 100))}%` }} /></span>
-          </div>
-        </li>
-      )}
+      {revealed.length > 1 && undiscovered}
       {revealed.map(building => {
         const owned = state.buildings[building.id] || 0;
         const amount = getBuyAmount(state, building.id, mode);
@@ -228,6 +229,8 @@ function Buildings({ state, sps, mode, onBuy }) {
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} onPoint={point} />
         );
       })}
+      {/* The very first building comes first, where a phone shows it without scrolling. */}
+      {revealed.length === 1 && undiscovered}
       {at >= 0 && <BuildingCard state={state} id={pointed.id} spot={pointed.spot} keyName={at < 10 ? String((at + 1) % 10) : null}
         unit={getBuildingUnitSps(state, pointed.id)} share={shareOf(state.buildings[pointed.id] || 0, getBuildingUnitSps(state, pointed.id))} />}
     </ul>

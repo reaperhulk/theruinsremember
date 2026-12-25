@@ -620,6 +620,8 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .toast.with-icon { grid-template-columns: 34px 1fr; }
   .toast.with-icon .icon { width: 34px; height: 34px; }
   /* Improvements in one row that slides, so the buildings start higher up. */
+  .buy-mode { gap: 0.15rem; }
+  .buy-mode button { padding: 0.25em 0.42em; font-size: 0.75rem; }
   .upgrade-grid { display: flex; overflow-x: auto; margin: 0 -0.9rem; padding: 2px 0.9rem 4px; scrollbar-width: none; }
   .upgrade-grid > * { flex: none; width: 46px; }
   .building:not(.affordable) .building-story { display: none; }
