@@ -114,10 +114,10 @@ export function createSceneRenderer() {
     const vowed = () => drawVowed(ctx, t, counts.vow, crewAt(t, counts, calm), doing.left, calm);
     // What lies on the ground goes under people's feet.
     if (counts.vow && !VEILS.has(counts.vow)) vowed();
-    drawAnimal(ctx, 'cat', t, counts, doing.petted, calm);
+    drawAnimal(ctx, 'cat', t, counts, doing, calm);
     drawCrew(ctx, t, counts, doing, calm);
     if (counts.parcel) drawParcel(ctx, t, calm);
-    drawAnimal(ctx, 'dog', t, counts, doing.petted, calm);
+    drawAnimal(ctx, 'dog', t, counts, doing, calm);
     if (VEILS.has(counts.vow)) vowed();
     if (!calm) drawWeather(ctx, t, counts.era);
     if (midwinter) drawMidwinter(ctx, t, counts.era, calm);

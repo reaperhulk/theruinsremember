@@ -58,21 +58,34 @@ function heart(ctx, x, y, size, alpha) {
   ctx.globalAlpha = 1;
 }
 
-function drawDog(ctx, t, { coat, airless, scarf, pleased }) {
+function drawDog(ctx, t, { coat, airless, scarf, pleased, sinceDig }) {
   const { x, y, facing, stride, lies } = dogNow(t);
   const [fur, pale] = DOGS[coat % DOGS.length];
   const happy = pleased >= 0 && pleased < PLEASED, down = lies && !happy;
   const wag = Math.sin(t * (happy ? 26 : stride ? 12 : 5)) * (happy ? 1.5 : down ? 0.2 : 0.8);
+  // It does not know what everybody is digging for, but it can dig.
+  const digs = !lies && !stride && !happy && sinceDig < 0.7;
   const hop = happy ? Math.abs(Math.sin(pleased * 8)) * 1.6 * Math.max(0, 1 - pleased / 1.4) : 0;
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 0.2, 5, 1, 0, 0, TAU); ctx.fill();
   ctx.save(); ctx.translate(x, y - hop); ctx.scale(facing, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   let headX = 4.4, headY = -7;
+  if (digs) for (let i = 0; i < 5; i++) {
+    const life = (t * 2.6 + i / 5) % 1;
+    disc(ctx, -3 - life * 5 - i % 3, -0.6 - Math.sin(life * Math.PI) * (2.4 + i % 2 * 1.6), 0.5 + (i % 2) * 0.25, '#a98a66');
+  }
   if (down) {
     const breath = Math.sin(t * 1.4) * 0.18;
     line(ctx, [[-4.4, -1.2], [-6.4, -0.7], [-7, -1.4 + wag]], fur, 1.1);
     ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(-0.8, -2, 4.6, 2.1 + breath, 0, 0, TAU); ctx.fill();
     line(ctx, [[2, -0.6], [5.6, -0.5]], pale, 1.2);
     headX = 4.6; headY = -2.3 + breath * 0.5;
+  } else if (digs) {
+    // Tail up, nose down, both paws going.
+    line(ctx, [[-2.6, -3.8], [-2.8, 0]], pale, 1.2); line(ctx, [[-1.8, -3.8], [-1.6, 0]], fur, 1.2);
+    line(ctx, [[-3.6, -6], [-5, -8.4 + wag], [-4.6, -9.8 + wag]], fur, 1.1);
+    ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(-0.2, -4.4, 4.3, 1.9, 0.32, 0, TAU); ctx.fill();
+    for (const [phase, color] of [[0, fur], [Math.PI, pale]]) { const paw = Math.sin(t * 24 + phase); line(ctx, [[2.6, -2.9], [3.6 + paw * 1.3, -0.3 - Math.max(0, paw) * 0.8]], color, 1.1); }
+    headX = 4.6; headY = -3.6 + Math.sin(t * 12) * 0.25;
   } else if (stride) {
     for (const [at, phase] of [[-2.9, 0], [2.3, Math.PI], [-2.1, Math.PI], [3, 0]]) line(ctx, [[at, -3.4], [at + Math.sin(stride + phase) * 1.4, 0]], phase ? fur : pale, 1.1);
     line(ctx, [[-3.6, -5], [-5.4, -6.8], [-6 + wag * 0.4, -8.2]], fur, 1.1);
@@ -100,9 +113,11 @@ function drawDog(ctx, t, { coat, airless, scarf, pleased }) {
   if (happy) heart(ctx, x + facing * 3 + Math.sin(pleased * 3), y - 13 - pleased * 4, 1.5, Math.min(1, pleased * 5, (PLEASED - pleased) * 2));
 }
 
-function drawCat(ctx, t, { coat, airless, pleased }) {
+function drawCat(ctx, t, { coat, airless, pleased, glimmer }) {
   const [fur, pale] = CATS[coat % CATS.length];
-  const awake = pleased >= 0 && pleased < PLEASED;
+  const petted = pleased >= 0 && pleased < PLEASED;
+  // It would not get up for much, but it will watch a light.
+  const awake = petted || glimmer;
   const breath = Math.sin(t * 1.1) * 0.16;
   ctx.save(); ctx.translate(CAT.x, CAT.y); ctx.lineCap = 'round';
   ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 0.3, 4.6, 1, 0, 0, TAU); ctx.fill();
@@ -119,15 +134,15 @@ function drawCat(ctx, t, { coat, airless, pleased }) {
   if (awake) disc(ctx, -2.5, y, 0.42, '#d7f08a'); else line(ctx, [[-2.8, y + 0.1], [-2.2, y]], '#1c1518', 0.35);
   if (airless) bowl(ctx, -3.1, y - 0.2, 3.1);
   ctx.restore();
-  if (awake && pleased > 0.7) heart(ctx, CAT.x - 2, CAT.y - 9 - pleased * 1.5, 0.95, Math.min(1, (pleased - 0.7) * 3, (PLEASED - pleased) * 2));
+  if (petted && pleased > 0.7) heart(ctx, CAT.x - 2, CAT.y - 9 - pleased * 1.5, 0.95, Math.min(1, (pleased - 0.7) * 3, (PLEASED - pleased) * 2));
 }
 
 const isAirless = era => era === 4 || era === 5;
 
 // The cat lies in the ring, so it goes under people's feet; the dog goes before them.
-export function drawAnimal(ctx, who, t, { era, animals, coat, scarves }, petted, calm) {
+export function drawAnimal(ctx, who, t, { era, animals, coat, scarves }, doing, calm) {
   if (!animals) return;
-  const how = { coat, airless: isAirless(era), scarf: scarves, pleased: !calm && petted?.who === who ? t - petted.at : -1 };
+  const how = { coat, airless: isAirless(era), scarf: scarves, glimmer: doing.glimmer, sinceDig: calm ? Infinity : t - doing.hitAt, pleased: !calm && doing.petted?.who === who ? t - doing.petted.at : -1 };
   if (era === 10) glow(ctx, who === 'cat' ? CAT.x : dogNow(calm ? 0 : t).x, who === 'cat' ? CAT.y : dogNow(calm ? 0 : t).y - 3, 9, '#fff0d0', 0.2);
   (who === 'cat' ? drawCat : drawDog)(ctx, calm ? 0 : t, how);
 }
