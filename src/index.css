@@ -194,6 +194,9 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .pair-prompt { position: absolute; left: 50%; top: 5%; transform: translateX(-50%); z-index: 2; padding: 0.15em 0.8em; border-radius: 999px; background: rgba(12, 10, 20, 0.75); color: #ffe9b0; font-size: 0.8rem; letter-spacing: 0.08em; pointer-events: none; }
 .echo-choice { position: absolute; left: 27%; z-index: 2; transform: translate(-50%, -30px); display: flex; flex-direction: column; align-items: center; width: min(44%, 170px); padding: 0; border: 0; background: none; line-height: 1.25; text-shadow: 0 0 6px #000, 0 1px 3px #000; }
 .echo-choice:last-child { left: 73%; }
+/* It opens over someone digging, whose next clicks are still meant for the ruins. */
+.echo-choice { animation: choice-in 700ms ease-out; }
+@keyframes choice-in { from { opacity: 0; pointer-events: none; } 50% { opacity: 1; } 99% { pointer-events: none; } to { pointer-events: auto; } }
 .echo-choice .echo-orb { position: relative; margin: 0 0 0.5rem; }
 .echo-choice:last-child .echo-orb { animation-delay: -0.6s; }
 .echo-choice .echo-orb .icon { --i-m: #8a5a2c; --i-d: #3d2436; --i-l: #fff3d0; --i-g: #ff9d45; }
