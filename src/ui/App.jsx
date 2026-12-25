@@ -28,6 +28,9 @@ import { useShift, useShortcuts } from './useShortcuts.js';
 // Notices that carry a line of story stay long enough to read it.
 const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 4500 };
 
+// How long a wanderer stays in each age.
+const WANDER_EVERY = 90000;
+
 // A slow ticker of things found in the ruins, from every era reached so far.
 // Phones have room for two lines, so they get the short ones.
 const TICKER_SHORT = 104;
@@ -148,6 +151,7 @@ export function App() {
   const [visit, setVisit] = useState(null);
   // Sitting a while: only the ruins, filling the window.
   const [sitting, setSitting] = useState(false);
+  const [wandering, setWandering] = useState(false);
   useStayAwake(sitting);
   const here = visit?.from === state.era && visit.cycle === state.cycles ? visit.era : state.era;
   const [endingDeferred, setEndingDeferred] = useState(false);
@@ -334,6 +338,23 @@ export function App() {
 
   const shift = useShift();
   const buyMode = shift && settings.buyMode === 1 ? 10 : settings.buyMode;
+  // Whoever is sitting can let the ruins take them from one age to the next.
+  const wander = () => {
+    if (!wandering) setVisit({ era: here % state.highestEra + 1, from: state.era, cycle: state.cycles });
+    setWandering(!wandering);
+  };
+  const getUp = () => {
+    if (wandering) setVisit(null);
+    setWandering(false); setSitting(false);
+  };
+  useEffect(() => {
+    if (!wandering) return undefined;
+    const timer = setInterval(() => {
+      const { era, highestEra, cycles } = present.current;
+      setVisit(last => ({ era: (last?.from === era && last.cycle === cycles ? last.era : era) % highestEra + 1, from: era, cycle: cycles }));
+    }, WANDER_EVERY);
+    return () => clearInterval(timer);
+  }, [wandering]);
   const setBuyMode = useCallback(mode => changeSettings({ buyMode: mode }), [changeSettings]);
   const toggleMusic = () => { changeSettings({ music: !settings.music }); startAmbient(); };
   useShortcuts({
@@ -345,8 +366,8 @@ export function App() {
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,
-    z: () => setSitting(now => !now),
-    ...(sitting && { escape: () => setSitting(false) }),
+    z: () => (sitting ? getUp() : setSitting(true)),
+    ...(sitting && { escape: getUp, ...(state.highestEra > 1 && { w: wander }) }),
     building: index => {
       const building = BUILDINGS.filter(b => isBuildingRevealed(state, b.id)).reverse()[index];
       if (!building) return;
@@ -377,9 +398,14 @@ export function App() {
           </div>
           <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
-            {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
+            {here !== state.era && !wandering && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>
-          {sitting && <button type="button" className="get-up" onClick={() => setSitting(false)}>Back to work</button>}
+          {sitting && (
+            <div className="get-up">
+              {state.highestEra > 1 && <button type="button" aria-pressed={wandering} onClick={wander}>{wandering ? 'Stay here' : 'Wander'}</button>}
+              <button type="button" onClick={getUp}>Back to work</button>
+            </div>
+          )}
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} voice={voice?.era === here ? voice : null} />

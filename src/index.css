@@ -629,8 +629,9 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .strata .deep span { grid-column: 1 / 3; }
 
 /* Sitting a while: the ruins fill the window, and everything to do can wait. */
-.get-up { position: fixed; z-index: 21; top: calc(0.8rem + env(safe-area-inset-top)); right: calc(0.8rem + env(safe-area-inset-right)); font-size: 0.8rem; opacity: 0.55; }
-.get-up:hover, .get-up:focus-visible { opacity: 1; }
+.get-up { position: fixed; z-index: 21; top: calc(0.8rem + env(safe-area-inset-top)); right: calc(0.8rem + env(safe-area-inset-right)); display: flex; gap: 0.4rem; }
+.get-up button { font-size: 0.8rem; opacity: 0.55; }
+.get-up button:is(:hover, :focus-visible) { opacity: 1; }
 .sitting { height: 100dvh; overflow: hidden; }
 .sitting :is(.topbar, .journal, .store, .mobile-nav, .settlement, .vow-banner) { display: none; }
 .sitting .layout { display: block; padding: 0; }
@@ -638,7 +639,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .sitting .ruins-stage { flex: none; width: 100%; height: min(100dvh, 125vw); max-height: none; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; }
 .sitting .counter { position: fixed; z-index: 3; top: 0.8rem; left: 1rem; text-align: left; pointer-events: none; opacity: 0.75; text-shadow: 0 1px 4px #000; }
 .sitting .salvage { font-size: 0.85rem; }
-.sitting .counter { flex-wrap: wrap; justify-content: start; max-width: calc(100% - 9rem); }
+.sitting .counter { flex-wrap: wrap; justify-content: start; max-width: calc(100% - 13.5rem); }
 .sitting .salvage span { font-size: 1.2rem; }
 .sitting .ticker { position: fixed; z-index: 3; left: 50%; bottom: calc(0.6rem + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 44rem); min-height: 0; padding: 0.4em 1em; border-radius: 8px; background: rgba(5, 6, 12, 0.5); color: var(--text); pointer-events: none; }
 .sitting .buffs { position: fixed; z-index: 3; top: 3.6rem; left: 1rem; }

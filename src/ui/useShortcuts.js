@@ -12,6 +12,7 @@ export const SHORTCUTS = [
   ['B', 'Change how many buildings you buy at once'],
   ['M', 'Music on or off'],
   ['Z', 'Sit a while with only the ruins; Z or Escape to get up'],
+  ['W', 'While sitting, wander through the ages'],
 ];
 
 // Keys that work anywhere in the game, except while typing or in a dialog.
