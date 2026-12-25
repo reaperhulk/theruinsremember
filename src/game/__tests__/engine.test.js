@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ARCHIVE_RATE, BUILDINGS, EARLY_TIER_BONUS, ECHO_EFFECTS, ERA_THRESHOLDS, TIER_BONUS, UPGRADES, tierBonus } from '../data.js';
+import { ACHIEVEMENTS, ARCHIVE_RATE, BUILDINGS, EARLY_TIER_BONUS, ECHO_EFFECTS, ERA_THRESHOLDS, TIER_BONUS, ERA_COUNT, UPGRADES, tierBonus } from '../data.js';
 import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getBuyAmount, getNextTier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, SIGHT_COUNT, openParcel, petAnimal, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, learnSong, noticeSight, SIGHT_COUNT, openParcel, petAnimal, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
   getCacheAmount, getEchoLifetime,
 } from '../engine.js';
 import { parseSave } from '../save.js';
 import { CROSSROADS, getQuestion } from '../roads.js';
+import { TUNES, pitch } from '../tunes.js';
 import { VOWS } from '../vows.js';
 import { VOICES, pickVoice } from '../lore.js';
 import { RELICS, RELIC_DIG_BONUS, SHELF_BONUS } from '../relics.js';
@@ -730,6 +731,26 @@ describe('the dog and the cat', () => {
     expect(petAnimal(met, 'toString')).toBe(met);
     expect(turnCycle({ ...petAnimal(met, 'cat'), totalEarned: 2e13, runEarned: 2e13 }).pets).toEqual({ dog: true, cat: true });
     expect(parseSave(JSON.stringify({ ...met, pets: { dog: true, goat: true } })).pets).toEqual({ dog: true });
+  });
+
+  it('learns each tune once, where one has been', () => {
+    const state = { ...createState(), highestEra: 2, era: 2, buildings: { scavenger: 10 } };
+    expect(learnSong(state, 3)).toBe(state);
+    expect(learnSong(state, 'x')).toBe(state);
+    const known = learnSong(state, 2);
+    expect(known.songs).toEqual({ 2: true });
+    expect(known.salvage - state.salvage).toBeCloseTo(getSps(state) * 180);
+    expect(known.achievements['songs:1']).toBe(true);
+    expect(learnSong(known, 2)).toBe(known);
+    expect(turnCycle({ ...known, runEarned: 1e15, totalEarned: 1e15 }).songs).toEqual({ 2: true });
+  });
+
+  it('has a tune for every place, on four stones', () => {
+    for (let era = 1; era <= ERA_COUNT; era++) {
+      expect(TUNES[era].notes.length).toBeGreaterThanOrEqual(3);
+      expect(TUNES[era].notes.every(stone => Number.isInteger(pitch(stone)))).toBe(true);
+    }
+    expect(TUNES[10].notes.slice(0, 3)).toEqual(TUNES[1].notes);
   });
 });
 

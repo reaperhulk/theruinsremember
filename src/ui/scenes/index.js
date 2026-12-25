@@ -3,6 +3,7 @@
 // They are given how many of the era's two buildings you own (a and b), up to
 // the most the scene has room for.
 import { BUILDINGS } from '../../game/data.js';
+import { CHAPTERS } from '../../game/lore.js';
 import { H, SKY_CUT, W } from './kit.js';
 import { animalsAt, drawAnimal } from './animals.js';
 import { crewAt, crewSize, drawCrew, lastCrewAt, visitorAt } from './crew.js';
@@ -11,6 +12,7 @@ import { digital, industry, planetfall } from './ground.js';
 import { drawFireworks, drawMidwinter, drawParcel, isMidwinter, isNewYear, midwinterOf, parcelAt } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawRoadside } from './roadside.js';
+import { drawStones, stoneAt } from './stones.js';
 import { drawSight, sightAt } from './sights.js';
 import { VEILS, drawVowed } from './vowed.js';
 import { drawWeather } from './weather.js';
@@ -111,6 +113,7 @@ export function createSceneRenderer() {
     }
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
+    drawStones(ctx, t, doing.ringing ?? {}, doing.tuned ?? -Infinity, CHAPTERS[counts.era].color, calm);
     const vowed = () => drawVowed(ctx, t, counts.vow, crewAt(t, counts, calm), doing.left, calm);
     // What lies on the ground goes under people's feet.
     if (counts.vow && !VEILS.has(counts.vow)) vowed();
@@ -129,6 +132,11 @@ export function createSceneRenderer() {
 export const sightInView = (width, height, t, era, again, calm) => inView(width, height, sightAt(t, era, again, calm));
 export const visitorInView = (width, height, t, cameAt, calm, stays) => inView(width, height, visitorAt(t, cameAt, calm, stays));
 export const animalsInView = (width, height, t, counts, calm) => animalsAt(t, counts, calm).map(animal => inView(width, height, animal));
+// Which of the standing stones is under a point in the view, if any.
+export function stoneInView(width, height, x, y) {
+  const scale = Math.max(width / W, height / H) * BLEED;
+  return stoneAt((x - width / 2) / scale + W / 2, (y - height / 2 - (height * BLEED - H * scale) * (SKY_CUT - 0.5)) / scale + H / 2);
+}
 export const parcelInView = (width, height) => inView(width, height, parcelAt());
 // `back`: the last civilization's people are here as well.
 export const crewInView = (width, height, t, counts, calm, back) => [...crewAt(t, counts, calm), ...(back ? lastCrewAt(t, counts.before) : [])].map(someone => inView(width, height, someone));

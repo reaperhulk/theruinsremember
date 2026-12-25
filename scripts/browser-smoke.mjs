@@ -3,6 +3,7 @@
 // sizes: dig, buy, catch an echo, reload, and carry over an original-game save.
 // Start the dev server first: npm run dev -- --host 127.0.0.1
 //   node scripts/browser-smoke.mjs [--url http://127.0.0.1:5173/] [--screenshots]
+import { TUNES } from '../src/game/tunes.js';
 import puppeteer, { PUPPETEER_REVISIONS } from 'puppeteer';
 import { Browser, computeExecutablePath, detectBrowserPlatform } from '@puppeteer/browsers';
 import { existsSync, mkdirSync } from 'node:fs';
@@ -319,6 +320,12 @@ async function comforts() {
   check(/muted/.test(await text('.music-toggle')), 'comforts: N did not mute');
   await (await page.$('.music-toggle')).click();
   check(/on/.test(await text('.music-toggle')), 'comforts: the button did not bring the sound back');
+
+  // The old stones play a tune, and know when it is played back.
+  await page.evaluate(() => document.activeElement.blur());
+  const { era } = await s.state();
+  for (const stone of TUNES[era].notes) await page.keyboard.press(['KeyE', 'KeyR', 'KeyT', 'KeyY'][stone]);
+  await page.waitForFunction(at => window.__game.getState().songs[at], { timeout: 5000 }, era).catch(() => failures.push('comforts: the tune was not learned'));
 
   // Two answers, one question at a time, and no way back to the other.
   await page.click('.signpost');

@@ -4,9 +4,12 @@ import { getCacheAmount, getLeft, createBuff, getRelicDigs } from '../game/engin
 import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDigSite } from './relicDig.js';
 import { CHAPTERS } from '../game/lore.js';
 import { VOW_BY_ID } from '../game/vows.js';
+import { pitch } from '../game/tunes.js';
+import { playStone, playTune } from './AudioManager.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
-import { animalsInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
+import { animalsInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, stoneInView, visitorInView } from './scenes/index.js';
+import { createStones } from './scenes/stones.js';
 import { Icon } from './icons.jsx';
 import { formatAmount, formatNumber } from './format.js';
 
@@ -50,7 +53,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, rising, sitting, hold, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, onSong, rising, sitting, hold, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -231,6 +234,21 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, cli
     };
   }, [petRef, onPet]);
 
+  // The standing stones ring when struck, and light up as they do.
+  const known = !!state.songs[era];
+  const stonesRef = useRef(null);
+  useEffect(() => {
+    const doing = doingRef.current;
+    doing.ringing = {}; doing.tuned = -Infinity;
+    const stones = createStones({
+      onNote: (stone, answer) => { doing.ringing[stone] = performance.now() / 1000; playStone(era, pitch(stone), answer); },
+      onTune: () => { doing.tuned = doing.freedAt = performance.now() / 1000; playTune(era); onSong(era); },
+    });
+    stonesRef.current = stones;
+    return () => stones.hush();
+  }, [era, onSong]);
+  useEffect(() => { stoneRef.current = stone => stonesRef.current.strike(stone, era, known); }, [stoneRef, era, known]);
+
   const dig = useCallback((clientX, clientY, aimed = false) => {
     const rect = wrapRef.current.getBoundingClientRect();
     const seam = seamAt(siteRef.current, rect.width, rect.height);
@@ -301,6 +319,8 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, cli
           dig(e.clientX, e.clientY);
           const rect = wrapRef.current.getBoundingClientRect();
           look(e.clientX - rect.left, e.clientY - rect.top);
+          const stone = stoneInView(rect.width, rect.height, e.clientX - rect.left, e.clientY - rect.top);
+          if (stone !== null) stoneRef.current(stone);
         }}
         onPointerMove={e => { heldRef.current.x = e.clientX; heldRef.current.y = e.clientY; }}
         onPointerUp={() => setPressed(false)}

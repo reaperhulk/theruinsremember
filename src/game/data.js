@@ -404,6 +404,9 @@ function buildAchievements() {
   for (const [count, name] of [[1, 'Looking Up'], [5, 'Skywatcher'], [10, 'Nothing Passes Unseen'], [20, 'Old Acquaintances']]) {
     add('moments', `sights:${count}`, count, name, `Notice ${count === 1 ? 'something' : `${count} different things`} passing behind the ruins.`, s => Object.keys(s.sights).length);
   }
+  for (const [count, name] of [[1, 'By Ear'], [5, 'Knows the Words'], [10, 'All of It by Heart']]) {
+    add('moments', `songs:${count}`, count, name, `Play ${count === 1 ? 'a tune' : `${count} tunes`} back to the standing stones.`, s => Object.keys(s.songs).length);
+  }
   add('moments', 'pet:dog', 1, 'Good Dog', 'Make friends with the dog by the ring.', s => (s.pets.dog ? 1 : 0));
   add('moments', 'pet:cat', 1, 'By Appointment', 'Be noticed by the cat.', s => (s.pets.cat ? 1 : 0));
   add('glimmers', 'trail', 1, 'Where It Was Leading', 'Follow a trail of light to its end.', s => s.trails);

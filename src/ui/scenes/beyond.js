@@ -113,6 +113,7 @@ export const intergalactic = {
         const n = span(Math.max(0, d - 0.17)); ctx.strokeStyle = 'rgba(210,200,255,0.5)'; ctx.lineWidth = 0.3 + d * 0.5; ctx.beginPath(); ctx.moveTo(x, s.y - h); ctx.quadraticCurveTo((x + 140 + side * n.w) / 2, n.y, 140 + side * n.w, n.y - (10 + (d - 0.085) ** 2 * 104) * 0.8); ctx.stroke();
       }
     }
+    columns(ctx, { stone: '#8278c4', dark: '#231d48', light: '#ece6ff' });
     dais(ctx, { stone: '#6d63ae', dark: '#1a1636', light: '#dcd2ff', rune: 'rgba(235,225,255,0.95)' });
   },
   live(ctx, t, { a, b }) {

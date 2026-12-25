@@ -6,7 +6,7 @@ export const H = 180;
 export const SKY_CUT = 0.92;
 // Where the relic rests. Every era keeps the same carved ring around it.
 export const DAIS = { x: 140, y: 150 };
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
 export function seeded(seed) {
   let s = (seed * 2654435761) >>> 0;
@@ -194,9 +194,11 @@ export function dais(ctx, { stone, dark, light, rune, wear = 1, seed = 5 }) {
   }
 }
 
-// Broken columns, always in the same places around the ring.
+// Broken columns, always in the same places around the ring: where each one
+// stands, how tall it is, and how far it leans.
+export const COLUMNS = [[47, 141, 52, 0], [66, 133, 25, 0], [216, 133, 40, 0], [236, 141, 18, 0.05]];
 export function columns(ctx, { stone, dark, light, cap = true, scale = 1 }) {
-  for (const [x, base, height, lean] of [[47, 141, 52, 0], [66, 133, 25, 0], [216, 133, 40, 0], [236, 141, 18, 0.05]]) {
+  for (const [x, base, height, lean] of COLUMNS) {
     ctx.save();
     ctx.translate(x, base); ctx.rotate(lean); ctx.scale(scale, scale);
     const w = 6;

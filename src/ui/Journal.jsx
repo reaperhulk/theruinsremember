@@ -6,6 +6,7 @@ import {
 } from '../game/engine.js';
 import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS, getSight, peopleOf } from '../game/lore.js';
 import { CROSSROADS } from '../game/roads.js';
+import { TUNES } from '../game/tunes.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID, SHELVES } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
@@ -45,6 +46,7 @@ function logText(entry) {
     case 'parcel': return `Opened the midwinter parcel: a scarf for everyone, and ${formatAmount(entry.amount)} salvage.`;
     case 'pet': return entry.who === 'dog' ? 'Made friends with the dog.' : 'Was noticed by the cat.';
     case 'road': return `At the crossroads: ${CROSSROADS[entry.era]?.roads[entry.which]?.name}. ${CROSSROADS[entry.era]?.roads[entry.which]?.effect ?? ''}`;
+    case 'song': return `Learned a tune: ${TUNES[entry.era].name}. ${TUNES[entry.era].text}`;
     case 'sight': return `Seen passing: ${getSight(entry).name}. ${getSight(entry).text}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
     case 'shelf': return `Shelf complete: ${SHELVES[entry.era]?.name}. ${SHELVES[entry.era]?.text ?? ''}`;
@@ -136,6 +138,8 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
           : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. Point at it when it does.</p>}
         {state.sights[page + ERA_COUNT] && <p className="sighting"><strong>{SIGHTS[page + ERA_COUNT].name}.</strong> {SIGHTS[page + ERA_COUNT].text}</p>}
         {state.sights[page] && !state.sights[page + ERA_COUNT] && state.cycles > 0 && <p className="sighting muted">Something else has started to pass here, now that you have been before.</p>}
+        {state.songs[page] ? <p className="sighting"><strong>{TUNES[page].name}.</strong> {TUNES[page].text}</p>
+          : state.highestEra > 1 && <p className="sighting muted">The four old stones ring when they are struck. Strike one, wait for the tune, and play it back.</p>}
         {page !== state.era ? (
           <span className="back">
             {page !== here && <button type="button" onClick={() => onVisit(page)}>Go back there</button>}

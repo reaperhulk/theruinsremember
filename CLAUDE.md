@@ -12,6 +12,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `relics.js` — the thirty relics freed by hand-digging, and their tuning
   - `vows.js` — optional cycles lived under a rule, each kept once for a permanent reward
   - `roads.js` — crossroads: from the second cycle on, one question per era (each era has two, turn and turn about) with two answers, each a gain and a cost, for that cycle only
+  - `tunes.js` — the tune each era's four standing stones play, learned once by playing it back (`learnSong`)
   - `craft.js` — what each building's improvements are called, with a line about each
   - `lore.js` — chapters and ruins-ticker text for every era
 - `src/ui/` — React components, the canvas era scenes (`scenes/`), music and sound.
@@ -23,6 +24,7 @@ golden-cookie moments; letting the cycle turn is prestige.
     `crew.js` stands a few people around the ring, dressed for the era, who swing, look up and cheer with the player, and porters who carry off what is dug,
     and the visitor, who comes by every few minutes and gives advice (`getAdvice`) when pointed at.
     Pointing at any of the others puts what they say (`VOICES`, and `LATER_VOICES` after the first cycle) in the ticker.
+    `stones.js` lights and times the four standing stones (`COLUMNS` in `kit.js`; every era must draw them).
     `animals.js` is the dog, on its rounds in front of the ring, and the cat asleep in it. Both can be petted (`petAnimal`, `PET_LINES`).
     `roadside.js` stands what came of the crossroads at the edges of the scene.
     `vowed.js` changes the place to suit the vow being lived under.

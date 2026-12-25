@@ -7,6 +7,7 @@ import { ERA_NAMES,
 } from './data.js';
 import { MESSAGES } from './lore.js';
 import { CROSSROADS, getQuestion, getRoadEffects } from './roads.js';
+import { TUNES } from './tunes.js';
 import { VOW_BUILDING_LIMIT, VOWS, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
 import { GEODE_CHANCE, GEODE_SECONDS, RELICS, RELIC_BY_ID, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS, SHELF_BONUS } from './relics.js';
 
@@ -43,6 +44,7 @@ export function createState(now = Date.now()) {
     geodes: 0,
     // The passers-by noticed: 1–10 by era, then the second one of each.
     sights: {},
+    songs: {},
     // The latest era in which the visitor has been seen, about halfway through.
     visitor: 0,
     // Which of the animals by the ring have been petted.
@@ -123,6 +125,7 @@ function startCycle(state, vow = null, plans = null, name = null) {
     strikes: state.strikes,
     geodes: state.geodes,
     sights: state.sights,
+    songs: state.songs,
     walked: state.walked,
     visitor: state.visitor,
     pets: state.pets,
@@ -556,6 +559,14 @@ export function noticeSight(state, id) {
   const later = id > ERA_COUNT, era = later ? id - ERA_COUNT : id;
   if (era > state.highestEra || (later && !state.cycles)) return state;
   return refresh(addLog({ ...state, sights: { ...state.sights, [id]: true } }, { kind: 'sight', era, ...(later && { later }) }));
+}
+
+// Play a place's tune back to it. Each is learned once, and unearths something.
+const SONG_SECONDS = 180;
+export function learnSong(state, era) {
+  if (!TUNES[era] || era > state.highestEra || state.songs[era]) return state;
+  const amount = getBaseSps(state) * SONG_SECONDS;
+  return refresh(addLog({ ...earn(state, amount), songs: { ...state.songs, [era]: true } }, { kind: 'song', era, amount }));
 }
 
 // Pet the dog, or be allowed to pet the cat. Only the first time is written down.

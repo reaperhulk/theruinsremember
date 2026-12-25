@@ -1,6 +1,7 @@
 // Saving, loading, and carrying players over from the original game.
 import { MESSAGES, SIGHTS } from './lore.js';
 import { CROSSROADS, ROADS } from './roads.js';
+import { TUNES } from './tunes.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
@@ -13,7 +14,7 @@ export const LEGACY_SAVE_KEY = 'incremental-game-save';
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 // Log entries that can't be told without an era.
-const NAMES_ERA = new Set(['era', 'visitor', 'shelf', 'sight', 'road']);
+const NAMES_ERA = new Set(['era', 'visitor', 'shelf', 'sight', 'song', 'road']);
 const amount = value => Number.isFinite(value) && value >= 0;
 
 function flags(value, known) {
@@ -75,6 +76,7 @@ export function parseSave(text) {
   }
   state.pets = flags(saved.pets, ANIMALS);
   state.sights = flags(saved.sights, SIGHTS);
+  state.songs = flags(saved.songs, TUNES);
   state.vows = flags(saved.vows, VOW_BY_ID);
   state.vow = VOW_BY_ID[saved.vow] && !state.vows[saved.vow] ? saved.vow : null;
   state.plans = BUILDING_BY_ID[saved.plans] ? saved.plans : null;

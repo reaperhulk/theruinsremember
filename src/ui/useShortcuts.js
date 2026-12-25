@@ -7,6 +7,7 @@ export const SHORTCUTS = [
   ['H', 'Catch the right one of a pair'],
   ['L', 'Look up at whatever is passing'],
   ['P', 'Pet the dog, or the cat the next time'],
+  ['E R T Y', 'Strike the standing stones, left to right'],
   ['1 – 0', 'Buy a building, newest first'],
   ['Shift', 'Hold to buy ten at a time instead of one'],
   ['C', 'Walk up to a crossroads'],
@@ -18,8 +19,11 @@ export const SHORTCUTS = [
   ['W', 'While sitting, wander through the ages'],
 ];
 
+const STONE_KEYS = ['e', 'r', 't', 'y'];
+
 // Keys that work anywhere in the game, except while typing or in a dialog.
-// `actions` maps a key to what it does; digits arrive as `building(index)`.
+// `actions` maps a key to what it does; digits arrive as
+// `building(index)` and the four stones' keys as `stone(index)`.
 export function useShortcuts(actions) {
   const latest = useRef(actions);
   useEffect(() => { latest.current = actions; });
@@ -30,10 +34,11 @@ export function useShortcuts(actions) {
       if (event.target.closest?.('input, textarea, [role="dialog"]') || document.querySelector('[role="dialog"]')) return;
       // Space and Enter still press whatever button has the focus.
       if (event.key === ' ' && event.target.closest?.('button')) return;
-      const { building, ...keys } = latest.current;
+      const { building, stone, ...keys } = latest.current;
       // By where the key is, so that it works with Shift and where digits need it.
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? (/^\d$/.test(event.key) ? event.key : null);
-      const action = digit ? () => building((Number(digit) + 9) % 10) : keys[event.key.toLowerCase()];
+      const which = STONE_KEYS.indexOf(event.key.toLowerCase());
+      const action = digit ? () => building((Number(digit) + 9) % 10) : keys[event.key.toLowerCase()] ?? (which >= 0 ? () => stone(which) : null);
       if (!action) return;
       event.preventDefault();
       action(event.repeat);

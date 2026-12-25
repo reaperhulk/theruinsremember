@@ -212,6 +212,18 @@ export function createEffects(ctx, bus) {
         at += long + 0.025;
       });
     },
+    // One of the standing stones: mostly the note, then what is under it. The
+    // place answers more softly than whoever struck it.
+    stone(era, height, answer) {
+      const pitch = key(era)([0, 2, 3, 5][height], 2), gain = answer ? 0.6 : 1, pan = [-0.5, 0.4, -0.35, 0.55][height];
+      [[1, 0.075, 1.5], [2, 0.026, 0.9], [2.99, 0.012, 0.5], [0.5, 0.03, 1.2]].forEach(([ratio, level, length]) => tone(pitch * ratio, { length, gain: level * gain, attack: 0.012, type: ratio === 1 ? 'triangle' : 'sine', pan, echo: 1.1 }));
+    },
+    // All four at once, and the ring under them.
+    tune(era) {
+      const note = key(era);
+      [0, 2, 3, 5, 7].forEach((degree, i) => tone(note(degree, 2), { at: i * 0.07, length: 2.4, gain: 0.034, attack: 0.03, type: 'triangle', pan: (i - 2) * 0.25, echo: 1.4 }));
+      tone(note(0, 0), { length: 2.6, gain: 0.07, attack: 0.2, echo: 0.8 });
+    },
     // Two short barks, the second one surer of itself.
     dog() {
       [[0, 300, 0.09], [0.17, 340, 0.12]].forEach(([at, pitch, length]) => {
