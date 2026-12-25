@@ -8,6 +8,7 @@ const MINOR = [0, 3, 5, 7, 10];
 const MAJOR = [0, 2, 4, 7, 9];
 // Nothing should pierce, or climb out of hearing: past here a note comes down an octave.
 const HIGHEST = 8000;
+const within = frequency => { while (frequency > HIGHEST) frequency /= 2; return frequency; };
 
 // The two raw sounds everything is made of, tones and noise, in a short, dark room.
 export function createVoices(ctx, bus) {
@@ -41,7 +42,6 @@ export function createVoices(ctx, bus) {
   }
 
   function tone(frequency, { at = 0, length = 0.3, gain = 0.05, type = 'sine', attack = 0.004, to, echo = 0.4, pan = 0 }) {
-    while (frequency > HIGHEST) { frequency /= 2; if (to) to /= 2; }
     const start = ctx.currentTime + at;
     const osc = ctx.createOscillator(), envelope = ctx.createGain();
     osc.type = type;
@@ -134,7 +134,7 @@ export function createEffects(ctx, bus) {
   const key = era => {
     const score = SCORE[era] || SCORE[1];
     const scale = score.major ? MAJOR : MINOR;
-    return (degree, octave = 0) => hz(score.root + 12 * (octave + Math.floor(degree / 5)) + scale[((degree % 5) + 5) % 5]);
+    return (degree, octave = 0) => within(hz(score.root + 12 * (octave + Math.floor(degree / 5)) + scale[((degree % 5) + 5) % 5]));
   };
 
   return {
@@ -149,12 +149,12 @@ export function createEffects(ctx, bus) {
       tone(from * loose, { length: 0.07, gain: 0.13, to, echo: 0.1 });
       const pitched = note(Math.floor(progress * 10), 3) * (0.998 + Math.random() * 0.004);
       const gain = (0.018 + progress * 0.012) * (wave === 'square' ? 0.4 : wave === 'sine' ? 1.3 : 1);
-      ring.forEach((ratio, i) => tone(pitched * ratio, { length: last / (1 + i * 0.5), gain: gain / (1 + i), type: wave, echo: 0.7 }));
+      ring.forEach((ratio, i) => tone(within(pitched * ratio), { length: last / (1 + i * 0.5), gain: gain / (1 + i), type: wave, echo: 0.7 }));
     },
     // A clean hit on a seam: steel ringing, a step higher for each in a row.
     strike(era, chain) {
       const root = key(era)(4 + Math.min(8, chain), 3);
-      [[1, 0.05, 0.7], [2.01, 0.024, 0.45], [3.93, 0.012, 0.25]].forEach(([ratio, gain, length]) => tone(root * ratio, { length, gain, type: ratio === 1 ? 'triangle' : 'sine', echo: 1 }));
+      [[1, 0.05, 0.7], [2.01, 0.024, 0.45], [3.93, 0.012, 0.25]].forEach(([ratio, gain, length]) => tone(within(root * ratio), { length, gain, type: ratio === 1 ? 'triangle' : 'sine', echo: 1 }));
       hiss(4800, { length: 0.06, gain: 0.12, q: 0.8 });
       tone(110, { length: 0.12, gain: 0.14, to: 45, echo: 0.2 });
     },
