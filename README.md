@@ -25,7 +25,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 ## How It Works
 
 - **Dig.** Click the ruins to recover salvage. Nothing digs or buys for you at the start.
-- **Unearth relics.** Something is buried under every dig. Enough digs break its crust and free it: thirty relics from ten eras, kept on a shelf across every cycle, each making your digging a little stronger. The three of one era tell a story together, and are worth more when found again.
+- **Unearth relics.** Something is buried under every dig. Enough digs break its crust and free it: thirty relics from ten eras, kept on a shelf across every cycle, each making your digging a little stronger. The three of one era tell a story together, and are worth more when found again. Your favorite can stand by the ring for everyone to see.
 - **Strike the seams.** While you dig, a bright crack sometimes opens in the crust. Hit it before it closes for the worth of several digs, and hit the next one too: each in a row is worth more.
 - **Open geodes.** Now and then a relic you know lies in crystal, with a minute and a half of production around it.
 - **Build.** Twenty buildings across ten eras, from Scavengers to the Echo of Yourself. Each costs 15% more than the last of its kind, and every one you own keeps working, including while you're away.
@@ -38,7 +38,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Take a vow.** Once you have turned the cycle twice and learned the Starter Kit, you can live a cycle under a rule: no improvements, no salvage from digging, twenty minutes on the clock. Keep one of the eight vows until its goal era and it changes every cycle after.
 - **Remember.** After the first cycle the ruins become personal: the camp is where you left it, the notes are in your handwriting, the last cycle's buildings stand half buried in the scene, and every place is seen in a different light. Each era tells you how much sooner you got there. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins. The Stats tab keeps a cut through the ground, with a layer for every civilization so far. There is one more page for whoever finds everything.
 - **Talk to people.** Point at anyone around the ring and they say something. An old woman comes by every few minutes; point at her and she tells you what she would build next. Look up, too: things pass behind the ruins, and stranger ones once you have been here before.
-- **Pet the dog.** It does its rounds in front of the ring, and digs when you do. There is a cat as well, asleep in the ring, which may allow it.
+- **Pet the dog.** It does its rounds in front of the ring, and digs when you do. Some days it has found something of its own. There is a cat as well, asleep in the ring, which may allow it.
 - **Play the old stones.** The four broken columns around the ring sound when they are struck. Strike one and wait: the place plays its own short tune. Play it back, with taps or with E, R, T and Y, and it is yours for good. Every era has a different one.
 - **Come back for the festivals.** Lamps, bells and a parcel at midwinter, flowers in March, garlands in June, and carved lanterns at the end of October.
 - **Sit a while.** The ruins can fill the window, with their weather, their music and nothing to do, or wander through every age you have reached. Press Z, or use the button in the Chronicle.
@@ -46,7 +46,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 
 A first cycle takes about three hours of steady play. Each one after it goes faster and further: played without a break, the Multiverse is about five hours in, and in one-minute visits every ten minutes, about a day. Finding everything takes many more cycles than that.
 
-The game saves by itself, installs like an app and works offline. Options lists the keyboard shortcuts.
+The game saves by itself, installs like an app and works offline. Options lists the keyboard shortcuts, and lets you carry a save to another device, where it goes on earning from the moment you copied it.
 
 Players of the original resource-management version begin with bonus memories for how far their civilizations reached. Their old save is left untouched.
 
