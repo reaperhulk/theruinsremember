@@ -89,12 +89,13 @@ function ChapterCard({ era, sooner, onDone }) {
 
 function Buffs({ state }) {
   const { buffs } = state;
+  const what = buff => (buff.building ? `${state.buildings[buff.building]} ${BUILDING_BY_ID[buff.building].plural} · ×${buff.production.toFixed(1)}` : ECHO_EFFECTS[buff.id].short);
   if (!buffs.length) return null;
   return (
     <div className="buffs">
       {buffs.map(buff => (
         <span key={buff.id} className={`buff buff-${buff.id}`} style={{ '--left': `${Math.min(100, buff.remaining / getBuffDuration(state, ECHO_EFFECTS[buff.id].duration) * 100)}%` }}>
-          {ECHO_EFFECTS[buff.id].name} · {ECHO_EFFECTS[buff.id].short} · {Math.ceil(buff.remaining)}s
+          {ECHO_EFFECTS[buff.id].name} · {what(buff)} · {Math.ceil(buff.remaining)}s
         </span>
       ))}
     </div>
@@ -278,7 +279,8 @@ export function App() {
       playCaught(here);
     } else if (caught) {
       const effect = ECHO_EFFECTS[caught.id];
-      toast('echo', effect.name, caught.id === 'cache' ? `+${formatAmount(caught.amount)} salvage` : effect.description);
+      const { plural } = BUILDING_BY_ID[caught.building] || {};
+      toast('echo', effect.name, caught.id === 'cache' ? `+${formatAmount(caught.amount)} salvage` : plural ? `Your ${plural} work as one: production +5% for each of them, up to 80. Build more while it lasts.` : effect.description);
       playCaught(here);
     }
   }, [update, toast, here]);
@@ -361,7 +363,7 @@ export function App() {
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} voice={voice?.era === here ? voice : null} />
-          <Settlement buildings={state.buildings} />
+          <Settlement buildings={state.buildings} together={state.buffs.find(buff => buff.building)?.building} />
         </section>
         <nav className="mobile-nav" aria-label="Sections">
           {[['store', 'Store'], ['journal', 'Journal']].map(([id, label]) => (

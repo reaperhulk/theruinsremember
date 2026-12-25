@@ -349,10 +349,12 @@ export function buyBuilding(state, buildingId, amount = 1) {
   if (!BUILDING_BY_ID[buildingId] || !Number.isInteger(amount) || amount < 1) return state;
   const cost = getBuildingCost(state, buildingId, amount);
   if (cost > state.salvage) return state;
+  const buildings = { ...state.buildings, [buildingId]: count(state, buildingId) + amount };
   return refresh({
     ...state,
     salvage: state.salvage - cost,
-    buildings: { ...state.buildings, [buildingId]: count(state, buildingId) + amount },
+    buildings,
+    buffs: state.buffs.map(buff => (buff.building === buildingId ? createBuff(buff.id, buff.remaining, buildingId, buildings) : buff)),
   });
 }
 
@@ -622,10 +624,19 @@ export function getBuffDuration(state, seconds) {
   return seconds * (state.upgrades.lastingEcho ? 2 : 1) * (state.memoryUpgrades.lingeringEcho ? 1.5 : 1);
 }
 
+// The kinds of building there are enough of to keep each other company.
+const getCrowds = state => BUILDINGS.filter(b => count(state, b.id) >= ECHO_EFFECTS.goodCompany.from);
+
+function pickCrowd(state, rng) {
+  const crowds = getCrowds(state);
+  let roll = rng() * crowds.reduce((sum, b) => sum + count(state, b.id), 0);
+  return (crowds.find(b => (roll -= count(state, b.id)) < 0) || crowds.at(-1)).id;
+}
+
 // Ancient Hands is held back until the Digital Age so a lucky first echo
 // cannot skip the opening eras.
 function pickEchoEffect(state, rng, except = []) {
-  const effects = Object.entries(ECHO_EFFECTS).filter(([id]) => (id !== 'ancientHands' || state.era >= 3) && !except.includes(id));
+  const effects = Object.entries(ECHO_EFFECTS).filter(([id]) => (id !== 'ancientHands' || state.era >= 3) && (id !== 'goodCompany' || getCrowds(state).length) && !except.includes(id));
   let roll = rng() * effects.reduce((sum, [, effect]) => sum + effect.weight, 0);
   for (const [id, effect] of effects) {
     roll -= effect.weight;
@@ -656,23 +667,25 @@ export function catchEcho(state, rng = Math.random, choice = 0) {
   const effectId = pair ? pair[choice] ?? pair[0] : pickEchoEffect(state, rng);
   const effect = ECHO_EFFECTS[effectId];
   let next = { ...state, echo: { timer: nextEchoDelay(state, rng), active: null }, echoesCaught: state.echoesCaught + 1 };
-  let amount = 0;
+  let amount = 0, building = null;
   if (effectId === 'cache') {
     amount = getCacheAmount(state);
     next = earn(next, amount);
   } else if (effectId === 'trail') {
     next = { ...next, echo: { timer: 0, active: trailLight(1, rng) } };
   } else {
-    const buff = createBuff(effectId, getBuffDuration(state, effect.duration));
+    building = effectId === 'goodCompany' ? pickCrowd(state, rng) : null;
+    const buff = createBuff(effectId, getBuffDuration(state, effect.duration), building, state.buildings);
     next = { ...next, buffs: [...next.buffs.filter(b => b.id !== effectId), buff] };
   }
   next = addLog(next, { kind: 'echo', effect: effectId, amount });
-  return { state: refresh(next), effect: { id: effectId, amount } };
+  return { state: refresh(next), effect: { id: effectId, amount, ...(building && { building }) } };
 }
 
 // A buff carries whatever its effect changes: production, digs, prices.
-export function createBuff(id, remaining) {
-  const { production, clickSeconds, digs, discount } = ECHO_EFFECTS[id];
+export function createBuff(id, remaining, building = null, buildings = {}) {
+  const { production, clickSeconds, digs, discount, perBuilding, most } = ECHO_EFFECTS[id];
+  if (perBuilding) return { id, remaining, building, production: 1 + perBuilding * Math.min(most, buildings[building] || 0) };
   return { id, remaining, ...(production && { production }), ...(clickSeconds && { clickSeconds }), ...(digs && { digs }), ...(discount && { discount }) };
 }
 

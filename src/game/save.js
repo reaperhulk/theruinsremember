@@ -76,7 +76,7 @@ export function parseSave(text) {
   if (Number.isInteger(saved.visitor)) state.visitor = Math.min(state.highestEra, Math.max(0, saved.visitor));
   state.whole = saved.whole === true;
   state.buffs = Array.isArray(saved.buffs)
-    ? saved.buffs.filter(b => isObject(b) && ECHO_EFFECTS[b.id]?.duration && amount(b.remaining)).map(b => createBuff(b.id, b.remaining))
+    ? saved.buffs.filter(b => isObject(b) && ECHO_EFFECTS[b.id]?.duration && amount(b.remaining) && (!ECHO_EFFECTS[b.id].perBuilding || state.buildings[b.building] > 0)).map(b => createBuff(b.id, b.remaining, b.building, state.buildings))
     : [];
   const timer = saved.echo?.timer;
   state.echo = { timer: amount(timer) ? timer : fresh.echo.timer, active: null };

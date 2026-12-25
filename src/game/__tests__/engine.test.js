@@ -16,7 +16,7 @@ const rich = (state, salvage = 1e30) => ({ ...state, salvage, runEarned: Math.ma
 describe('new kinds of glimmer', () => {
   const lit = state => ({ ...state, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5 } } });
   const roll = id => {
-    const entries = Object.entries(ECHO_EFFECTS).filter(([other]) => other !== 'ancientHands');
+    const entries = Object.entries(ECHO_EFFECTS).filter(([other]) => !['ancientHands', 'goodCompany'].includes(other));
     const total = entries.reduce((sum, [, e]) => sum + e.weight, 0);
     let at = 0;
     for (const [other, effect] of entries) { if (other === id) return () => (at + effect.weight / 2) / total; at += effect.weight; }
@@ -528,6 +528,22 @@ describe('echoes', () => {
     const both = { ...hands, buffs: [...hands.buffs, { id: 'remembrance', production: 7, remaining: 50 }] };
     expect(getClickValue(both) - getClickValue({ ...both, buffs: both.buffs.filter(b => b.id !== 'ancientHands') })).toBeCloseTo(10 * getBaseSps(hands));
     expect(tick(hands, 30, () => 0.5).buffs).toEqual([]);
+  });
+
+  it('Good Company follows how many of one building there are, up to a point', () => {
+    const lone = { ...rich(createState(0)), era: 3, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5, pair: ['goodCompany', 'cache'] } }, buildings: { scavenger: 14, camp: 20 } };
+    const { state, effect } = catchEcho(lone, rng(0));
+    expect(effect).toMatchObject({ id: 'goodCompany', building: 'camp' });
+    expect(getSps(state) / getBaseSps(state)).toBeCloseTo(1 + 20 * 0.05);
+    const more = buyBuilding(state, 'camp', 10);
+    expect(getSps(more) / getBaseSps(more)).toBeCloseTo(1 + 30 * 0.05);
+    const other = buyBuilding(state, 'scavenger', 10);
+    expect(getSps(other) / getBaseSps(other)).toBeCloseTo(1 + 20 * 0.05);
+    const crowd = buyBuilding(state, 'camp', 150);
+    expect(getSps(crowd) / getBaseSps(crowd)).toBeCloseTo(1 + 80 * 0.05);
+    // Nobody to keep company: it isn't among what a glimmer can give.
+    const alone = { ...lone, buildings: { scavenger: 14 }, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5 } } };
+    for (let i = 0; i < 100; i++) expect(catchEcho(alone, rng(i / 100)).effect.id).not.toBe('goodCompany');
   });
 
   it('never grant Ancient Hands before the Digital Age', () => {

@@ -87,6 +87,22 @@ const MOODS = {
     }
     ctx.setLineDash([]);
   },
+  // Lights gather in a ring and beat together, and the ground answers.
+  goodCompany(ctx, t, level) {
+    ctx.globalCompositeOperation = 'lighter';
+    const beat = (t * 0.8) % 1, swell = Math.exp(-beat * 4);
+    for (const lag of [0, 0.5]) {
+      const out = (beat + lag) % 1;
+      ctx.strokeStyle = rgba('#ffcf8a', level * 0.6 * (1 - out)); ctx.lineWidth = 1.6 * (1 - out) + 0.3;
+      ctx.beginPath(); ctx.ellipse(DAIS.x, DAIS.y, 80 + out * 90, 17 + out * 24, 0, 0, TAU); ctx.stroke();
+    }
+    const lights = Array.from({ length: 14 }, (_, i) => {
+      const angle = i / 14 * TAU + t * 0.12;
+      return [DAIS.x + Math.cos(angle) * 88, DAIS.y - 16 + Math.sin(angle) * 19 - swell * 4];
+    });
+    line(ctx, [...lights, lights[0]], rgba('#ffdca0', level * (0.18 + 0.3 * swell)), 0.6);
+    for (const [x, y] of lights) glow(ctx, x, y, 5 + swell * 4, '#ffd08a', level * (0.6 + 0.4 * swell));
+  },
 };
 
 export function createMoods() {

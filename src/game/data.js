@@ -269,6 +269,9 @@ export const ECHO_EFFECTS = {
   trail: { name: 'Trail of Light', weight: 8, steps: 7, stepSeconds: 20, lifetime: 6, description: 'It moved. Follow it: seven lights, each worth more than the last.' },
   looseEarth: { name: 'Loose Earth', weight: 8, duration: 20, digs: 5, short: 'digs loosen relics ×5', description: 'For 20 seconds, every dig loosens a relic five times as fast.' },
   familiarGround: { name: 'Familiar Ground', weight: 8, duration: 30, discount: 0.75, short: 'buildings −25%', description: 'You have built here before. Buildings cost 25% less for 30 seconds.' },
+  // One kind of building, the more of it the likelier, works as one. Its worth
+  // follows how many there are, so building more of them while it lasts helps.
+  goodCompany: { name: 'Good Company', weight: 10, duration: 60, perBuilding: 0.05, from: 15, most: 80, short: '+5% per building of one kind', description: 'One kind of building works as one: for 60 seconds, production +5% for each of them, up to 80. Build more while it lasts.' },
   // Each dig during Ancient Hands also recovers this many seconds of base
   // production. Bounded by how fast anyone can click, and unaffected by other
   // buffs, so it can't eclipse the rest of the economy.
