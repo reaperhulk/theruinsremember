@@ -26,7 +26,7 @@ export function createMusicInstrument(ctx, destination) {
   }
   reverb.buffer = impulse; wet.gain.value = 0.2;
   mix.connect(reverb); reverb.connect(wet); wet.connect(limiter);
-  const waves = Object.fromEntries(Object.entries({ felt: [0, 1, 0.3, 0.08, 0.025], glass: [0, 1, 0.2, 0.06] }).map(([name, values]) => [name, ctx.createPeriodicWave(new Float32Array(values), new Float32Array(values.length))]));
+  const waves = Object.fromEntries(Object.entries({ felt: [0, 1, 0.3, 0.08, 0.025], glass: [0, 1, 0.2, 0.06], reed: [0, 1, 0.04, 0.3, 0.03, 0.12], bell: [0, 1, 0, 0.12, 0.3, 0, 0.1] }).map(([name, values]) => [name, ctx.createPeriodicWave(new Float32Array(values), new Float32Array(values.length))]));
   const voices = new Set();
   // Every note of a piece passes through one gain, so the piece can fade as a
   // whole. Cancelling a note's own envelope would make it jump first.
@@ -39,7 +39,7 @@ export function createMusicInstrument(ctx, destination) {
     const length = event.beats * secondsPerBeat;
     const pad = event.instrument === 'pad', bass = event.instrument === 'bass';
     const percussion = event.instrument === 'pulse' || event.instrument === 'tick';
-    const keys = event.keys || score.keys;
+    const { keys } = event;
     osc.type = pad ? score.pad : event.instrument === 'tick' || event.instrument === 'keys' && keys === 'wood' ? 'triangle' : 'sine';
     osc.frequency.value = frequency(event.note);
     if (event.instrument === 'keys' && waves[keys]) osc.setPeriodicWave(waves[keys]);

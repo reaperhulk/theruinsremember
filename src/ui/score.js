@@ -39,9 +39,21 @@ const TELLINGS = [
   // The breaths filled by a neighbor.
   line => line.map((degree, i) => (degree >= 0 || i % 2 === 0 ? degree : (Math.max(0, line[i - 1]) + 1) % 4)),
 ];
+// Who plays the tune in each later cycle. An era never gets back the voice it
+// was written for until the whole band has had a turn.
+const PLAYERS = ['reed', 'bell', 'felt', 'glass', 'wood'];
+const player = (score, cycle) => {
+  if (!cycle) return score.keys;
+  const others = PLAYERS.filter(keys => keys !== score.keys);
+  return [...others, score.keys][(cycle - 1) % PLAYERS.length];
+};
+
 // Which telling each section of a pass gets. The first pass is always the
-// theme as written.
-const telling = (era, pass, section) => (pass ? (pass * 3 + section * (pass % 2 ? 2 : 1) + era) % TELLINGS.length : 0);
+// theme as written, though a later cycle only opens with it.
+const telling = (era, pass, section, cycle) => {
+  if (!pass) return cycle && section ? (cycle + section) % TELLINGS.length : 0;
+  return (pass * 3 + section * (pass % 2 ? 2 : 1) + era + cycle) % TELLINGS.length;
+};
 
 // Score time is independent of game speed, simulation ticks, and game RNG.
 // activity: 0 at rest, 1 while the player digs, 2 while a glimmer's gift lasts.
@@ -56,14 +68,15 @@ export function scoreBar(era, bar, cycle = 0, activity = 0) {
   // The last era hears the others again: once its own theme has been told, the
   // middle sections borrow a tune, and its voice, from each earlier era in turn.
   const tune = era === 10 && pass && (section === 1 || section === 2) ? SCORE[2 + (pass * 2 + section) % 8] : score;
+  const keys = tune === score ? player(score, cycle) : tune.keys;
   const notes = [];
-  const add = (instrument, note, at, beats, gain, pan = 0) => notes.push({ instrument, note, at, beats, gain, pan, ...(tune !== score && { keys: tune.keys }) });
+  const add = (instrument, note, at, beats, gain, pan = 0) => notes.push({ instrument, note, at, beats, gain, pan, keys });
   for (const [i, tone] of chord.slice(0, 3).entries()) add('pad', root + 12 + tone, i * 0.025, 4.5, 0.075, (i - 1) * 0.45);
   add('bass', root - 12, 0, 3.8, 0.19);
   // Every third pass the tune sinks an octave and the keys leave room above it.
   const low = pass % 3 === 2 && section !== 3;
   if (section !== 2 || bar % 2 === 0) {
-    const melody = TELLINGS[tune === score ? telling(era, pass, section) : 0](tune.melody[(bar + (section === 1 ? 2 : 0)) % tune.melody.length]);
+    const melody = TELLINGS[tune === score ? telling(era, pass, section, cycle) : 0](tune.melody[(bar + (section === 1 ? 2 : 0)) % tune.melody.length]);
     for (const [i, degree] of melody.entries()) {
       if (degree < 0) continue;
       const voice = section === 1 && i === 6 ? 3 : degree;
