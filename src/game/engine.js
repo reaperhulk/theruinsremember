@@ -402,6 +402,23 @@ export function buyAffordableUpgrades(state) {
   return state;
 }
 
+// What would serve this civilization best: whatever earns back its price
+// soonest, counting the time spent saving for it. Null when nothing would help.
+export function getAdvice(state) {
+  const sps = getBaseSps(state);
+  let best = null;
+  const weigh = (kind, id, cost, next) => {
+    const payback = cost / (getBaseSps(next) - sps);
+    const wait = cost > state.salvage ? (cost - state.salvage) / sps : 0;
+    if (payback > 0 && payback + wait < (best ? best.payback + best.wait : Infinity)) best = { kind, id, payback, wait };
+  };
+  for (const { id } of BUILDINGS) {
+    if (isBuildingRevealed(state, id)) weigh('building', id, getBuildingCost(state, id), { ...state, buildings: { ...state.buildings, [id]: count(state, id) + 1 } });
+  }
+  for (const { id } of getAvailableUpgrades(state)) weigh('upgrade', id, getUpgradeCost(state, id), previewUpgrade(state, id));
+  return best;
+}
+
 // The next owned count that reveals an improvement for this building, and
 // the count that revealed the last one.
 export function getNextTier(state, buildingId) {

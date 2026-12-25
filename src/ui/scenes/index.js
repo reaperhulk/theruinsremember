@@ -4,7 +4,7 @@
 // the most the scene has room for.
 import { BUILDINGS } from '../../game/data.js';
 import { H, W } from './kit.js';
-import { crewSize, drawCrew } from './crew.js';
+import { crewSize, drawCrew, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
 import { drawMidwinter, isMidwinter } from './midwinter.js';
@@ -94,12 +94,16 @@ export function createSceneRenderer() {
   };
 }
 
-// Where the passer-by appears in a view of this size, and how near counts.
-export function sightInView(width, height, t, era, calm) {
-  const sight = sightAt(t, era, calm);
+// Where the passer-by or the visitor appears in a view of this size, and how near counts.
+export const sightInView = (width, height, t, era, calm) => inView(width, height, sightAt(t, era, calm));
+export const visitorInView = (width, height, t, cameAt, calm) => inView(width, height, visitorAt(t, cameAt, calm));
+
+// Nothing asks for a steadier hand than this, in CSS pixels.
+const FINGER = 22;
+function inView(width, height, sight) {
   if (!sight) return null;
   const scale = Math.max(width / W, height / H) * BLEED;
-  return { x: width / 2 + (sight.x - W / 2) * scale, y: height / 2 + (sight.y - H / 2) * scale, reach: sight.reach * scale };
+  return { ...sight, x: width / 2 + (sight.x - W / 2) * scale, y: height / 2 + (sight.y - H / 2) * scale, reach: Math.max(FINGER, sight.reach * scale) };
 }
 
 function live(ctx, width, height, scale, [x, y], layer) {

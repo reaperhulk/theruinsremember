@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, SIGHTS, pickDiscovery } from '../game/lore.js';
@@ -172,7 +172,7 @@ export function App() {
         toast('discovery', `Shelf complete: ${SHELVES[entry.era].name}`, `${SHELVES[entry.era].text} Finding one of them again is now worth ×${SHELF_BONUS}.`, { icon: 'chronicle', era: entry.era });
         playDiscovery();
       } else if (entry.kind === 'visitor') {
-        toast('discovery', 'Someone was here', `There is more of “${CHAPTERS[entry.era].title}” in the Chronicle.`, { icon: 'chronicle', era: entry.era });
+        toast('discovery', 'Someone was here', `There is more of “${CHAPTERS[entry.era].title}” in the Chronicle. She may still be standing by the ring.`, { icon: 'chronicle', era: entry.era });
         playDiscovery();
       } else if (entry.kind === 'sight') {
         toast('discovery', SIGHTS[entry.era].name, SIGHTS[entry.era].text, { icon: 'sight', era: entry.era });
@@ -280,6 +280,19 @@ export function App() {
 
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
   const onSight = useCallback(era => update(s => noticeSight(s, era)), [update]);
+  // Point at the visitor and she says what she would do in your place.
+  const present = useRef(state);
+  useEffect(() => { present.current = state; });
+  const onVisitor = useCallback(() => {
+    const advice = getAdvice(present.current);
+    const worth = advice && advice.payback + advice.wait < 86400;
+    const name = worth && (advice.kind === 'building' ? `the next ${BUILDING_BY_ID[advice.id].name}` : UPGRADE_BY_ID[advice.id].name);
+    toast('discovery', 'She looks at the camp, then at you',
+      !worth ? '“You have built enough. Come and sit down.”'
+        : advice.wait ? `“Save for ${name}. It is worth the wait.”`
+          : `“I would start with ${name}. It ${advice.payback < 5 ? 'will have paid for itself before I finish saying so' : `earns its keep in ${formatTime(Math.ceil(advice.payback))}`}.”`, { icon: 'chronicle', era: here });
+    playTrail(here, 1);
+  }, [toast, here]);
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
   const setBuyMode = useCallback(buyMode => changeSettings({ buyMode }), [changeSettings]);
@@ -320,7 +333,7 @@ export function App() {
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
             {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>

@@ -5,7 +5,7 @@ import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDi
 import { CHAPTERS } from '../game/lore.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
-import { createSceneRenderer, sceneCounts, sightInView } from './scenes/index.js';
+import { createSceneRenderer, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
 import { Icon } from './icons.jsx';
 import { formatAmount, formatNumber } from './format.js';
 
@@ -18,7 +18,7 @@ const SEAM_REACH = 30;
 // Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
 const FALL = { 4: 0.22, 5: 0.45, 6: 0.6, 9: 0.06 };
 
-export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -29,12 +29,21 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   const cyclesRef = useRef(state.cycles);
   const buffsRef = useRef([]);
   // What the crew around the ring can see happening.
-  const doingRef = useRef({ digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false });
+  const doingRef = useRef({ digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false, cameAt: -Infinity });
+  const heardRef = useRef(null);
+  const visitorRef = useRef(state.visitor);
   const [floaters, setFloaters] = useState([]);
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
   useEffect(() => { sceneRef.current = sceneCounts(state, era); cyclesRef.current = state.cycles; }, [era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // She is there to be seen the moment she is noticed.
+  useEffect(() => {
+    if (state.visitor > visitorRef.current) doingRef.current.cameAt = performance.now() / 1000;
+    visitorRef.current = state.visitor;
+    sceneRef.current = sceneCounts(state, era);
+  }, [state.visitor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const glimmer = !!state.echo.active;
   useEffect(() => { doingRef.current.glimmer = glimmer; }, [glimmer]);
@@ -120,12 +129,14 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   // Point at whatever is passing, or tap it, to have noticed it. With no place
   // given, look up at whatever is there.
   const look = useCallback((x, y) => {
-    if (state.sights[era]) return;
     const { width, height } = wrapRef.current.getBoundingClientRect();
-    const sight = sightInView(width, height, performance.now() / 1000, era, calmRef.current);
-    if (!sight || sight.x < 0 || sight.x > width || (x != null && Math.hypot(x - sight.x, y - sight.y) > sight.reach)) return;
-    onSight(era);
-  }, [state.sights, era, onSight]);
+    const t = performance.now() / 1000;
+    const seen = place => place && place.x >= 0 && place.x <= width && (x == null || Math.hypot(x - place.x, y - place.y) <= place.reach);
+    if (!state.sights[era] && seen(sightInView(width, height, t, era, calmRef.current))) onSight(era);
+    // The visitor speaks once each time she comes.
+    const visitor = sceneRef.current.visited && visitorInView(width, height, t, doingRef.current.cameAt, calmRef.current);
+    if (visitor && visitor.id !== heardRef.current && seen(visitor)) { heardRef.current = visitor.id; onVisitor(); }
+  }, [state.sights, era, onSight, onVisitor]);
   useEffect(() => { lookRef.current = look; }, [lookRef, look]);
 
   const dig = useCallback((clientX, clientY, aimed = false) => {

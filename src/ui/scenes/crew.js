@@ -126,18 +126,34 @@ function person(ctx, dress, i, x, y, size, t, { swing, cheer, up }) {
   ctx.restore();
 }
 
-// She comes by every few minutes, once she has been seen here, and only watches.
+// She comes by every few minutes, once she has been seen here, and mostly watches.
+// Point at her and she says what she would do next.
 const VISITOR = { cloth: ['#928b9c'], legs: null, head: 'hood', tool: 'staff', light: '#ffd98a' };
+const VISIT_EVERY = 230, VISIT = 50, VISITOR_AT = [82, 144];
+
+// Which visit this is and how clearly she can be seen, from 0 to 1. The moment
+// she is first noticed in an era is a visit of its own.
+function visitAt(t, cameAt, calm) {
+  const first = t - cameAt < VISIT;
+  const into = first ? t - cameAt : wrap(t - 25, VISIT_EVERY);
+  return { id: first ? `first ${cameAt}` : Math.floor((t - 25) / VISIT_EVERY), here: calm ? 1 : Math.min(1, into / 3, (VISIT - into) / 3) };
+}
+
+// Where she stands in scene units while she is there to be spoken to.
+export function visitorAt(t, cameAt, calm) {
+  const { id, here } = visitAt(t, cameAt, calm);
+  return here > 0.4 ? { id, x: VISITOR_AT[0], y: VISITOR_AT[1] - 7, reach: 9 } : null;
+}
+
 function drawVisitor(ctx, t, doing, calm) {
-  const into = wrap(t - 25, 230), stay = 50;
-  const here = calm ? 1 : Math.min(1, into / 3, (stay - into) / 3);
+  const { here } = visitAt(t, doing.cameAt, calm);
   if (here <= 0) return;
   ctx.globalAlpha = here;
-  person(ctx, VISITOR, 0, 82, 144, 0.8, calm ? 0 : t, { swing: 0, cheer: 0, up: doing.glimmer ? 1 : 0 });
+  person(ctx, VISITOR, 0, ...VISITOR_AT, 0.8, calm ? 0 : t, { swing: 0, cheer: 0, up: doing.glimmer ? 1 : 0 });
   ctx.globalAlpha = 1;
 }
 
-// doing: { digs, hitAt, freedAt, glimmer }
+// doing: { digs, hitAt, freedAt, glimmer, cameAt }
 export function drawCrew(ctx, t, { era, crew, visited }, doing, calm) {
   if (visited) drawVisitor(ctx, t, doing, calm);
   const freed = t - doing.freedAt;

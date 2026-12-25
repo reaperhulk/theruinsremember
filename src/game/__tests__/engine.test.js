@@ -4,7 +4,7 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getEraMiddle, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, strikeSeam,
 } from '../engine.js';
 import { RELICS, RELIC_DIG_BONUS, SHELF_BONUS } from '../relics.js';
 
@@ -173,6 +173,17 @@ describe('the long memory', () => {
 });
 
 describe('the visitor', () => {
+  it('advises whatever pays for itself soonest', () => {
+    const state = { ...createState(0), runEarned: 5000, salvage: 5000, buildings: { scavenger: 30, camp: 1 } };
+    const advice = getAdvice(state);
+    const cost = advice.kind === 'building' ? getBuildingCost(state, advice.id) : getUpgradeCost(state, advice.id);
+    const next = advice.kind === 'building' ? buyBuilding(state, advice.id) : buyUpgrade(state, advice.id);
+    expect(advice.payback).toBeLessThan(getBuildingCost(state, 'scavenger') / getBuildingUnitSps(state, 'scavenger'));
+    expect(advice.wait).toBe(cost > state.salvage ? expect.any(Number) : 0);
+    expect(next).not.toBe(state);
+    expect(getAdvice({ ...state, salvage: 0, runEarned: 0, vow: 'bareHands' })).toMatchObject({ kind: 'building', wait: expect.any(Number) });
+  });
+
   it('is noticed once in each era, about halfway through', () => {
     const early = tick({ ...createState(0), runEarned: 200, totalEarned: 200 }, 1, () => 0.5);
     expect(early.visitor).toBe(0);

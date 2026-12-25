@@ -19,7 +19,8 @@ golden-cookie moments; letting the cycle turn is prestige.
     `live` parts drawn every frame. `kit.js` has the shared brushes and the ring of ruins every era keeps. Draw static
     detail in a layer, never in `live`. `moods.js` paints glimmer effects over any scene,
     `sights.js` sends a rare passer-by behind the ruins (pointing at one notices it, `noticeSight`), and `remnants.js` leaves the last cycle's buildings half buried.
-    `crew.js` stands a few people around the ring, dressed for the era, who swing, look up and cheer with the player.
+    `crew.js` stands a few people around the ring, dressed for the era, who swing, look up and cheer with the player,
+    and the visitor, who comes by every few minutes and gives advice (`getAdvice`) when pointed at.
     `weather.js` gives each place a minute of weather about every five, which `ambience.js` can be heard following.
     `midwinter.js` hangs lamps in every scene from December 18 to January 3.
   - `StoryArt.jsx` — the pictures at the head of the three big story moments; `Lessons.jsx` — the constellation
