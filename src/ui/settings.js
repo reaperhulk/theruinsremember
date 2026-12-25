@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 export const BUY_MODES = [1, 10, 100, 'max'];
 
 const SETTINGS_KEY = 'the-ruins-remember-settings';
-const DEFAULT_SETTINGS = { music: true, musicVolume: 0.45, effectsVolume: 0.7, ambienceVolume: 0.5, lowPower: false, numbers: true, scientific: false, buyMode: 1 };
+const DEFAULT_SETTINGS = { music: true, musicVolume: 0.45, effectsVolume: 0.7, ambienceVolume: 0.5, lowPower: false, numbers: true, vibration: true, scientific: false, buyMode: 1 };
 
 function loadSettings() {
   try {
@@ -21,3 +21,6 @@ export function useSettings() {
   }), []);
   return [settings, change];
 }
+
+// A short buzz where the device has one: phones, mostly Android.
+export const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator && window.matchMedia?.('(hover: none)').matches;

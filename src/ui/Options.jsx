@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { canVibrate } from './settings.js';
 import { SHORTCUTS } from './useShortcuts.js';
 
 const VOLUMES = [['musicVolume', 'Music'], ['effectsVolume', 'Effects'], ['ambienceVolume', 'Ambience']];
-const TOGGLES = [['numbers', 'Floating numbers when digging'], ['scientific', 'Scientific notation (1.2e9)'], ['lowPower', 'Low-power animation']];
+const TOGGLES = [['numbers', 'Floating numbers when digging'], ['scientific', 'Scientific notation (1.2e9)'], ['lowPower', 'Low-power animation'], ...(canVibrate ? [['vibration', 'Vibrate on strikes and finds']] : [])];
 
 function Toggle({ label, checked, onChange }) {
   return <label className="row"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /> {label}</label>;

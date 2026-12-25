@@ -1,0 +1,151 @@
+// The people of the dig. A few of them stand around the ring in every era,
+// dressed for it, more as the settlement grows. They swing when the player
+// digs, look up at a glimmer, and throw their arms up when a relic comes free.
+import { DAIS, disc, glow, line, poly } from './kit.js';
+
+// How many buildings it takes for each of them to join.
+const JOINS = [5, 15, 40, 90, 170, 300];
+// Where they stand, nearest the dig first, and how tall the distance makes them.
+const SPOTS = [[76, 160, 0.92], [205, 161, 0.95], [97, 169, 1.05], [186, 170, 1.08], [58, 168, 1.02], [224, 169, 1.04]];
+const SWING = 0.34;
+const CHEER = 2;
+// How long each of them stays at the end, in seconds.
+const GHOST_TIME = 40;
+
+export const crewSize = buildings => JOINS.filter(n => buildings >= n).length;
+
+const SKIN = ['#e2b28a', '#8a5a3c', '#c98e66', '#f0c9a4', '#a87048', '#6d4430'];
+// cloth: one color per person, in turn. legs: null under a robe.
+const DRESS = {
+  1: { cloth: ['#b5673f', '#5f7a86', '#8d7a56', '#9a5563'], legs: '#2b2430', head: 'hair', tool: 'pick' },
+  2: { cloth: ['#5a6b86', '#7c5a3c', '#4f5a4a', '#86503c'], legs: '#241a18', head: 'hardhat', tool: 'hammer' },
+  3: { cloth: ['#cfe8e2', '#5aa79a', '#dfe6e8', '#3f7f86'], legs: '#12262c', head: 'visor', tool: 'probe' },
+  4: { cloth: ['#e9edf2', '#d6dde6', '#f1ece0', '#ccd8e4'], legs: '#b4bdc9', head: 'helmet', glass: '#f0b84e', tool: 'drill' },
+  5: { cloth: ['#e08a4e', '#e9d9b8', '#6fae86', '#d9734c'], legs: '#5a3a34', head: 'helmet', glass: '#8fe0c4', tool: 'pick' },
+  6: { cloth: ['#4a4f94', '#74589e', '#3b6a96', '#8a5f8e'], legs: null, head: 'hood', tool: 'staff', light: '#c9c2ff' },
+  7: { cloth: ['#d9a441', '#b8642f', '#e6c98a', '#8f4a2c'], legs: null, head: 'sunhat', tool: 'hammer' },
+  8: { cloth: ['#d77aa8', '#5f8fd0', '#e2b45c', '#6fbfa0'], legs: null, head: 'delegate', tool: 'staff', light: '#ffd9ec' },
+  9: { cloth: ['#8f86d8', '#a59be6', '#7f8ad2', '#b7a9e8'], legs: null, head: 'veil', tool: 'staff', light: '#fff0b8' },
+};
+const HANDLE = { pick: '#6e5a42', hammer: '#5a4632', probe: '#9fd8d0', drill: '#8a93a0', staff: '#d8cfe6' };
+const DELEGATES = ['#8fc7e8', '#a8d88a', '#f0b0c8', '#c9a8ee', '#f2d08a', '#8fd8c8'];
+
+function head(ctx, dress, i, up) {
+  const y = -12.2, look = 0.7 - up * 0.3;
+  const skin = SKIN[i % SKIN.length];
+  if (dress.head === 'helmet') {
+    disc(ctx, 0.3, y, 2.7, '#eef2f7');
+    ctx.fillStyle = dress.glass;
+    ctx.beginPath(); ctx.ellipse(1.1, y - 0.1 - up * 0.6, 1.6, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    disc(ctx, 1.6, y - 0.9 - up * 0.6, 0.45, '#fffdf2');
+    return;
+  }
+  if (dress.head === 'delegate') {
+    // They came from everywhere, and it shows.
+    const color = DELEGATES[i % DELEGATES.length];
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.ellipse(0.4, y - 0.2, i % 3 ? 1.9 : 1.6, i % 3 ? 1.9 : 2.7, 0, 0, Math.PI * 2); ctx.fill();
+    if (i % 3 === 1) for (const x of [-0.7, 1.3]) { line(ctx, [[x, y - 1.6], [x * 1.7, y - 4]], color, 0.5); disc(ctx, x * 1.7, y - 4, 0.6, color); }
+    if (i % 3 === 2) poly(ctx, [[-1.4, y - 0.6], [-4, y - 2.6], [-0.4, y - 1.8]], color);
+    disc(ctx, 1.4, y - 0.4 - up * 0.7, 0.45, '#1b1522');
+    return;
+  }
+  if (dress.head === 'veil') {
+    ctx.fillStyle = '#ece6ff';
+    ctx.beginPath(); ctx.ellipse(0.3, y - 0.6, 1.5, 2.3, 0, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  disc(ctx, look, y, 1.9, skin);
+  if (dress.head === 'hair') {
+    ctx.fillStyle = ['#3a2a24', '#6b4428', '#241d22', '#b08a56', '#7d7a78', '#4a2f24'][i % 6];
+    ctx.beginPath(); ctx.arc(look - 0.35, y - 0.3, 2.05, Math.PI * 0.85, Math.PI * 1.9); ctx.fill();
+  } else if (dress.head === 'hardhat') {
+    ctx.fillStyle = i % 2 ? '#e0a63c' : '#4a4038';
+    ctx.beginPath(); ctx.arc(look, y - 0.6, 2.1, Math.PI, 0); ctx.fill();
+    ctx.fillRect(look - 2.2, y - 0.9, 5.2, 0.7);
+  } else if (dress.head === 'visor') {
+    ctx.fillStyle = '#1b3038';
+    ctx.beginPath(); ctx.arc(look - 0.3, y - 0.4, 2, Math.PI * 0.8, Math.PI * 1.85); ctx.fill();
+    ctx.fillStyle = '#7dffe4'; ctx.fillRect(look, y - 0.7 - up * 0.5, 2, 0.8);
+  } else if (dress.head === 'hood') {
+    ctx.fillStyle = dress.cloth[i % dress.cloth.length];
+    ctx.beginPath(); ctx.arc(look - 0.6, y, 2.5, Math.PI * 0.45, Math.PI * 1.75); ctx.fill();
+  } else if (dress.head === 'sunhat') {
+    ctx.fillStyle = '#f0d9a0';
+    ctx.beginPath(); ctx.ellipse(look, y - 1.1, 4.1, 0.9, -0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(look, y - 1.2, 1.7, Math.PI, 0); ctx.fill();
+  }
+}
+
+// What is held, from the hand at (x, y), leaning by `angle`.
+function tool(ctx, dress, x, y, angle) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  const color = HANDLE[dress.tool];
+  if (dress.tool === 'staff') {
+    line(ctx, [[0, 6], [0, -8]], color, 0.7);
+    glow(ctx, 0, -9, 5, dress.light, 0.6); disc(ctx, 0, -9, 0.9, dress.light);
+  } else if (dress.tool === 'probe') {
+    line(ctx, [[0, 1], [0, -4]], color, 0.8); glow(ctx, 0, -4.6, 3, '#7dffe4', 0.7); disc(ctx, 0, -4.6, 0.6, '#d8fff6');
+  } else if (dress.tool === 'drill') {
+    line(ctx, [[0, 1.5], [0, -3.5]], color, 1.7); line(ctx, [[0, -3.5], [0, -6.5]], '#dfe6ee', 0.7);
+  } else {
+    line(ctx, [[0, 2], [0, -7]], color, 0.8);
+    if (dress.tool === 'pick') line(ctx, [[-2.8, -6], [0, -7.4], [2.8, -6]], '#cfc8c0', 1);
+    else { ctx.fillStyle = '#a9a4a4'; ctx.fillRect(-1.9, -8.3, 3.8, 2.2); }
+  }
+  ctx.restore();
+}
+
+// pose: swing and cheer run from 0 to 1 and back; up is how far they look up.
+function person(ctx, dress, i, x, y, size, t, { swing, cheer, up }) {
+  const facing = x < DAIS.x ? 1 : -1;
+  const lift = cheer * Math.abs(Math.sin(t * 9 + i * 1.7)) * 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(x, y + 0.3, 3.8 * size, 1 * size, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(x, y - lift * size); ctx.scale(facing * size, size);
+  ctx.lineCap = 'round';
+  const cloth = dress.cloth[i % dress.cloth.length], staff = dress.tool === 'staff';
+  const bend = staff ? 0 : swing * 1.3, breath = Math.sin(t * 1.5 + i * 2) * 0.12;
+  if (dress.legs) {
+    line(ctx, [[-1.3, 0], [0, -4.6]], dress.legs, 1.5); line(ctx, [[1.5, 0], [0.2, -4.6]], dress.legs, 1.5);
+    if (dress.head === 'helmet') { ctx.fillStyle = '#8f98a5'; ctx.fillRect(-3.3, -10, 2.2, 5); }
+    line(ctx, [[0, -4.6], [bend * 0.6, -9.2 + breath]], cloth, 3.6);
+  } else {
+    poly(ctx, [[-1.5 + bend * 0.4, -10.4 + breath], [1.6 + bend * 0.4, -10.4 + breath], [3, 0], [-2.8, 0]], cloth);
+    poly(ctx, [[0.4 + bend * 0.4, -10.2 + breath], [1.6 + bend * 0.4, -10.4 + breath], [3, 0], [1.2, 0]], 'rgba(255,255,255,0.16)');
+  }
+  ctx.save(); ctx.translate(bend * 0.8, bend * 0.3 + breath); head(ctx, dress, i, up); ctx.restore();
+  // The far arm rises with the near one only to cheer.
+  // A staff is lifted; everything else comes down on the stone.
+  const reach = staff ? [3.8, -6.4 - swing * 2.6 + breath] : [3.1 + swing * 0.9, -5.9 + swing * 0.5 + breath];
+  const hand = [reach[0] + (2 - reach[0]) * cheer, reach[1] + (-15 - reach[1]) * cheer];
+  if (cheer > 0.02) line(ctx, [[-0.8, -9], [-0.8 - 1.8 * cheer, -9 - 5.5 * cheer]], cloth, 1.3);
+  tool(ctx, dress, hand[0], hand[1], (staff ? 0.04 : 0.42 + swing * 1.1) * (1 - cheer));
+  line(ctx, [[0.4 + bend * 0.5, -9 + breath], hand], cloth, 1.4);
+  ctx.restore();
+}
+
+// doing: { digs, hitAt, freedAt, glimmer }
+export function drawCrew(ctx, t, { era, crew }, doing, calm) {
+  const freed = t - doing.freedAt;
+  for (let i = crew - 1; i >= 0; i--) {
+    const [x, y, size] = SPOTS[i];
+    // They take the digs in turn, two at a time.
+    const mine = doing.digs % Math.ceil(crew / 2) === i >> 1;
+    const beat = (t - doing.hitAt - (i % 2) * 0.05) / SWING;
+    const swing = !calm && mine && beat > 0 && beat < 1 ? Math.sin(Math.min(1, beat * 1.6) * Math.PI) : 0;
+    const cheer = freed >= 0 && freed < CHEER ? Math.min(1, freed * 5, (CHEER - freed) * 3) : 0;
+    const pose = { swing: cheer ? 0 : swing, cheer, up: doing.glimmer ? 1 : 0 };
+    const clock = calm ? 0 : t;
+    if (era === 10) {
+      // At the end they come back from every age, not quite all here, each
+      // fading out now and then to return as someone else.
+      const turn = clock + i * 11, left = turn % GHOST_TIME;
+      ctx.globalAlpha = (calm ? 0.7 : 0.62 + 0.14 * Math.sin(t * 0.9 + i * 1.3)) * (calm ? 1 : Math.min(1, left / 1.5, (GHOST_TIME - left) / 1.5));
+      person(ctx, DRESS[1 + (i * 2 + Math.floor(turn / GHOST_TIME)) % 9], i, x, y, size, clock, pose);
+      glow(ctx, x, y - 7, 11, '#fff0d0', 0.22);
+      ctx.globalAlpha = 1;
+    } else person(ctx, DRESS[era], i, x, y, size, clock, pose);
+  }
+}

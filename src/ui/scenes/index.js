@@ -4,6 +4,7 @@
 // the most the scene has room for.
 import { BUILDINGS } from '../../game/data.js';
 import { H, W } from './kit.js';
+import { crewSize, drawCrew } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
 import { drawMidwinter, isMidwinter } from './midwinter.js';
@@ -16,6 +17,8 @@ const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: 
 const NEW_GLOW = 1.4;
 // Layers are painted a little larger than the view so they can slide.
 const BLEED = 1.035;
+// Nothing dug, nothing found: how the crew stands unless told otherwise.
+const AT_REST = { digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false };
 
 // `era` is the one on show: the present, unless an older place is being visited.
 export function sceneCounts(state, era = state.era) {
@@ -23,7 +26,8 @@ export function sceneCounts(state, era = state.era) {
   const cap = SCENES[era].cap;
   // The newest things the last cycle built are the ones worth finding again.
   const past = BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
-  return { past, era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  const crew = crewSize(Object.values(state.buildings).reduce((sum, n) => sum + n, 0));
+  return { past, era, crew, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -39,7 +43,7 @@ export function createSceneRenderer() {
     draw(ctx);
     return canvas;
   };
-  return function drawScene(ctx, width, height, t, counts, pointer, calm = false) {
+  return function drawScene(ctx, width, height, t, counts, pointer, calm = false, doing = AT_REST) {
     const scene = SCENES[counts.era];
     // Cover the view: scale the logical space to fill it and crop the rest.
     const scale = Math.max(width / W, height / H) * BLEED;
@@ -82,6 +86,7 @@ export function createSceneRenderer() {
     }
     live(ctx, width, height, scale, place(0.9), layers.front);
     scene.live(ctx, t, counts);
+    drawCrew(ctx, t, counts, doing, calm);
     if (midwinter) drawMidwinter(ctx, t, counts.era, calm);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };

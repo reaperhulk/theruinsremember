@@ -36,12 +36,18 @@ export function paintPostcard(state, era, t = performance.now() / 1000) {
   return canvas;
 }
 
+// Phones hand it to the share sheet, which can also save it; elsewhere it downloads.
 export function savePostcard(state, era) {
-  paintPostcard(state, era).toBlob(blob => {
+  paintPostcard(state, era).toBlob(async blob => {
     if (!blob) return;
+    const name = `the-ruins-remember-${ERA_NAMES[era].toLowerCase().replace(/\s+/g, '-')}.png`;
+    const files = [new File([blob], name, { type: 'image/png' })];
+    if (window.matchMedia('(hover: none)').matches && navigator.canShare?.({ files })) {
+      try { await navigator.share({ files }); return; } catch (error) { if (error.name === 'AbortError') return; /* otherwise download it */ }
+    }
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `the-ruins-remember-${ERA_NAMES[era].toLowerCase().replace(/\s+/g, '-')}.png`;
+    link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }, 'image/png');

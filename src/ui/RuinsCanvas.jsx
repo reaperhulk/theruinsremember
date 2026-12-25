@@ -26,11 +26,16 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   const calmRef = useRef(false);
   const cyclesRef = useRef(state.cycles);
   const buffsRef = useRef([]);
+  // What the crew around the ring can see happening.
+  const doingRef = useRef({ digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false });
   const [floaters, setFloaters] = useState([]);
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
   useEffect(() => { sceneRef.current = sceneCounts(state, era); cyclesRef.current = state.cycles; }, [era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const glimmer = !!state.echo.active;
+  useEffect(() => { doingRef.current.glimmer = glimmer; }, [glimmer]);
 
   useEffect(() => { buffsRef.current = state.buffs.map(buff => buff.id); }, [state.buffs]);
 
@@ -84,7 +89,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
       const scene = sceneRef.current;
       if (scene.era !== shown.era && canvas.width > 1 && !calmRef.current) passage.begin(canvas, t, cyclesRef.current !== cycle);
       shown = scene; cycle = cyclesRef.current;
-      try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current, calmRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
+      try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current, calmRef.current, doingRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       drawMoods(ctx, canvas.width, canvas.height, t, buffsRef.current, calmRef.current);
       drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });
@@ -128,6 +133,9 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     const y = clientY == null ? (aimed && seam ? seam.y : rect.height / 2) : clientY - rect.top;
     const { freed, strike } = onDig(!!seam && (aimed || (clientX != null && Math.hypot(x - seam.x, y - seam.y) <= SEAM_REACH)));
     if (strike) strikeDigSite(siteRef.current, performance.now() / 1000);
+    doingRef.current.digs++;
+    doingRef.current.hitAt = performance.now() / 1000;
+    if (freed) doingRef.current.freedAt = doingRef.current.hitAt;
     hitDigSite(siteRef.current, performance.now() / 1000, x < rect.width / 2 ? 1 : -1);
     const canvas = canvasRef.current;
     const ratio = canvas ? canvas.width / rect.width : 1;

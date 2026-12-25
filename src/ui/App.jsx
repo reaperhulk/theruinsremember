@@ -16,7 +16,7 @@ import { isMidwinter } from './scenes/midwinter.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
 import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
-import { BUY_MODES, useSettings } from './settings.js';
+import { BUY_MODES, canVibrate, useSettings } from './settings.js';
 import { EndingChoice, Epilogue, Modal, StoryModal } from './Dialogs.jsx';
 import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
@@ -236,8 +236,9 @@ export function App() {
       }
       return next;
     });
+    if (canVibrate && settings.vibration && (freed || strike)) navigator.vibrate(freed ? [15, 40, 45] : 14);
     return { freed, strike };
-  }, [update, here]);
+  }, [update, here, settings.vibration]);
   // A glimmer makes a sound when it surfaces, and a smaller one if it fades.
   const glimmer = !!state.echo.active;
   // The tab says so too, for whoever is reading something else.
