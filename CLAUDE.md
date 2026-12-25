@@ -29,6 +29,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `postcard.js` — the scene as a picture to download, from the journal
   - `relicDig.js` — the crusted relic drawn over every scene
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
+  - `relicSounds.js` — what each relic sounds like when picked up from its shelf
   - `ambience.js` — each era's place sounds; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`
     and retells its theme on every 32-bar pass. Every pitched note stays in the chord under it (a unit test checks this).
   - `settings.js`, `useShortcuts.js` — device settings and keyboard shortcuts (listed in Options)

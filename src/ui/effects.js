@@ -1,5 +1,6 @@
 // Synthesized sound effects. Pitched sounds take their notes from the key of
 // the music that is playing, so digging and buying sit inside the score.
+import { RELIC_SOUNDS } from './relicSounds.js';
 import { MEMORY_MOTIF, SCORE } from './score.js';
 
 const hz = midi => 440 * 2 ** ((midi - 69) / 12);
@@ -87,7 +88,8 @@ const GROUND = {
 };
 
 export function createEffects(ctx, bus) {
-  const { tone, hiss } = createVoices(ctx, bus);
+  const voices = createVoices(ctx, bus);
+  const { tone, hiss } = voices;
   // Resolve an era to its key: a scale degree becomes a frequency.
   const key = era => {
     const score = SCORE[era] || SCORE[1];
@@ -123,6 +125,8 @@ export function createEffects(ctx, bus) {
       phrase.forEach((degree, i) => tone(note(degree, 3), { at: 0.06 + i * 0.07, length: first ? 1.1 : 0.5, gain: 0.04, type: 'triangle', echo: 1 }));
       if (first) [0, 2, 4].forEach(degree => tone(note(degree, 2), { at: 0.45, length: 1.6, gain: 0.03, attack: 0.15, echo: 1 }));
     },
+    // Picked up from its shelf.
+    handle(id) { RELIC_SOUNDS[id]?.(voices); },
     // Something set down heavily, then a note that rises with how many you own.
     build(era, owned) {
       const note = key(era);

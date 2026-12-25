@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ERA_NAMES } from '../game/data.js';
 import { getFullShelves, getRelicDigBonus, getRelicDigs, getRelicsFound } from '../game/engine.js';
 import { RELICS, RELIC_BY_ID, RELIC_DIG_BONUS, SHELF_BONUS, SHELVES } from '../game/relics.js';
+import { playHandle } from './AudioManager.js';
 import { Icon } from './icons.jsx';
 
 // The shelf of everything dug out of the ruins, one row for each era.
@@ -25,7 +26,7 @@ export function Relics({ state }) {
           <div className="shelf-row">
             {RELICS.filter(r => r.era === Number(era)).map(r => state.relics[r.id] ? (
               <button key={r.id} type="button" className={`relic${selected === r.id ? ' selected' : ''}`} aria-label={r.name} aria-pressed={selected === r.id}
-                onClick={() => setSelected(r.id)}>
+                onClick={() => { setSelected(r.id); playHandle(r.id); }}>
                 <Icon id={r.id} />
               </button>
             ) : <span key={r.id} className="relic missing" role="img" aria-label="Not found yet">?</span>)}
