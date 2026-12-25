@@ -4,7 +4,7 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getEraMiddle, strikeSeam,
 } from '../engine.js';
 import { RELICS, RELIC_DIG_BONUS, SHELF_BONUS } from '../relics.js';
 
@@ -169,6 +169,21 @@ describe('the long memory', () => {
     expect(getGlobalMultiplier(state)).toBeCloseTo(before * 1.21);
     expect(buyDepth(state)).toBe(state);
     expect(buyDepth({ ...createState(0), memories: 1e6 }).depth).toBe(0);
+  });
+});
+
+describe('the visitor', () => {
+  it('is noticed once in each era, about halfway through', () => {
+    const early = tick({ ...createState(0), runEarned: 200, totalEarned: 200 }, 1, () => 0.5);
+    expect(early.visitor).toBe(0);
+    const seen = tick({ ...early, runEarned: 500, totalEarned: 500 }, 1, () => 0.5);
+    expect(seen.visitor).toBe(1);
+    const later = tick(tick(seen, 1, () => 0.5), 1, () => 0.5);
+    expect(later.log.filter(entry => entry.kind === 'visitor')).toHaveLength(1);
+    for (let era = 2; era < 10; era++) {
+      expect(getEraMiddle(era)).toBeGreaterThan(ERA_THRESHOLDS[era]);
+      expect(getEraMiddle(era)).toBeLessThan(ERA_THRESHOLDS[era + 1]);
+    }
   });
 });
 

@@ -9,6 +9,7 @@ export const CHAPTERS = {
     "title": "A fire among the ruins",
     "discovery": "The first foundations follow the exact outline of your ship.",
     "entry": "You count the survivors twice and get the same good number both times. There is water to the east and stone everywhere. Nobody says out loud that the stones are in rows.",
+    "middle": "An old woman turns up at the evening fire and is given a bowl. Everyone takes her for somebody else’s aunt. She admires the walls and eats slowly. In the morning the bowl is washed, and the count comes out right without her.",
     "leaving": "By the time the first camp has a street, people have stopped calling it a crash site. The children play a game that involves walking only on the old walls. They never asked anyone for the rules.",
     "color": "#d8ac70"
   },
@@ -16,6 +17,7 @@ export const CHAPTERS = {
     "title": "The machines below",
     "discovery": "The machines contain maintenance notes in your handwriting.",
     "entry": "The first furnace is lit on a morning so cold that everyone finds a reason to stand near it. Under the floor, something ticks as it warms. It has been a long time since anyone kept it company.",
+    "middle": "The night foreman reports a visitor on the furnace floor, an old woman warming her hands. She told him which valve would stick. He has asked for her to be put on the payroll, but nobody can agree on the name.",
     "leaving": "The rail line reaches the far ridge a month early, because most of the cuttings were already there. The surveyor who drew the route resigns, moves to the coast and will not look at maps.",
     "color": "#e89a72"
   },
@@ -23,6 +25,7 @@ export const CHAPTERS = {
     "title": "Someone is listening",
     "discovery": "The last transmission includes tomorrow’s date.",
     "entry": "You wire the camps together so that nobody has to walk a message through the rain. On the first night the network carries forty-one conversations. Forty people were awake.",
+    "middle": "Every camera in the building covers that corridor, and none of them has her. The cleaner does: an old woman, reading the server lights like a page. She told him they had nearly got it. He did not like to ask what.",
     "leaving": "The array still listens every night. Its operators have a habit of saying good evening to it when they come on shift. Last winter the needle began to move a moment before they spoke.",
     "color": "#7acabc"
   },
@@ -30,6 +33,7 @@ export const CHAPTERS = {
     "title": "A harbor in the dark",
     "discovery": "An empty docking berth bears the name of your ship.",
     "entry": "From up here the whole settlement fits behind one thumb. The first crew to orbit spends its rest hours at the window, tracing the old walls. From above they are easy to read as a drawing of something. No two people agree what.",
+    "middle": "The suit count is short by one, and the airlock log is not. Two riggers saw someone sitting on the lip of the crater, watching the harbor lights. She waved them on, they say, the way you would wave children on to school.",
     "leaving": "The harbor is never quiet now, and still one berth is kept clear. It is on no chart and in no rule. Every new harbormaster finds the lights there already on, and leaves them on.",
     "color": "#8bbce4"
   },
@@ -37,6 +41,7 @@ export const CHAPTERS = {
     "title": "Homes beyond home",
     "discovery": "Under each new home is the hearth of an older one.",
     "entry": "Leaving takes three years and one afternoon. They pack seeds, books, a door from the first camp. At the other end they unpack the door first, and look for somewhere to hang it.",
+    "middle": "In the third dome an old woman is teaching the children a game that is played by walking only on the walls. The school assumes that the colony office sent her. The colony office has assumed for years that she works at the school.",
     "leaving": "There are people now who have never seen the first world and miss it anyway. They describe the smell of its rain correctly. When you ask who told them, they look at you kindly, as though you were the one who had forgotten.",
     "color": "#9bd29a"
   },
@@ -44,6 +49,7 @@ export const CHAPTERS = {
     "title": "Roads through silence",
     "discovery": "The beacons answer in the order you planned to visit them.",
     "entry": "The gate opens without a sound. On the far side are stars nobody has named, and a road of beacons, each one lit just before the ship can see it. The pilot thanks them, one at a time.",
+    "middle": "At the ninth beacon there is a chair, a blanket and half a cup of tea. The crew drink to whoever left it, and travel on for a month. At the tenth beacon the tea is still hot.",
     "leaving": "Somewhere past the hundredth star the crews stop marking the ruins on their charts as unusual. They mark the places that have none. There are not many, and nobody likes to stay the night.",
     "color": "#a4a2ea"
   },
@@ -51,6 +57,7 @@ export const CHAPTERS = {
     "title": "Borrowed sunlight",
     "discovery": "One collector contains a handprint that fits yours.",
     "entry": "It takes a generation to wrap a star, and the last panel goes in on an ordinary working day. For a moment every shadow in the system points the same way. People come outside to look, and wave, though there is nobody to wave to.",
+    "middle": "High on the maintenance walk an inspector finds an old woman mending a panel with wire. That is not how it is done, and he says so. Afterwards he has the panel tested, and then he has the others changed to match.",
     "leaving": "The star has a new spectrum now, with one narrow line missing. An astronomer remembers seeing that gap before, in old light from a star far away. She checks how long that light has been travelling, and closes the book.",
     "color": "#edca76"
   },
@@ -58,6 +65,7 @@ export const CHAPTERS = {
     "title": "The right to remember",
     "discovery": "Every delegate brings a different version of the same history.",
     "entry": "Nine hundred worlds send someone. The first session lasts a year and settles one question, which is what to call the past. They write the word down, seal it, and find the same word already on the seal.",
+    "middle": "No world claims the delegate in the back row, and she never votes. When the shouting is at its worst she laughs, once, at something nobody has said yet. A moment later somebody says it, and then they are all laughing.",
     "leaving": "Each world keeps its own history and is proud of it. Laid side by side they agree about very little: a fire, a wall, someone digging. The archivists put that page at the front, and leave it unsigned.",
     "color": "#dfadd8"
   },
@@ -65,6 +73,7 @@ export const CHAPTERS = {
     "title": "The shape of the loop",
     "discovery": "The pattern in the cosmic background is your civilization’s map.",
     "entry": "The instruments are built to look at the oldest light there is. It takes a week to focus them. The picture that comes back is a street plan, and everyone in the room can find the way home on it.",
+    "middle": "The bridge engineer asks the old woman how far it is to the other side. She has only ever come from there, she says. She is pleased with the railings. Last time, they forgot the railings.",
     "leaving": "You could start again from here, says the youngest engineer, meaning the machine. The room goes quiet for longer than the remark deserves. Someone gets up, checks a switch, and finds it warm.",
     "color": "#b0acee"
   },
@@ -72,12 +81,12 @@ export const CHAPTERS = {
     "title": "What we leave behind",
     "discovery": "The ruins are a message. This time, you can choose what it says.",
     "entry": "There is not much left to find. The work has become gardening: a wall straightened here, a tool left where a hand will reach for it. You catch yourself making the rows neat, and wonder who it is for.",
+    "middle": "You sit down by the ring because your knees ask you to. Somewhere below, a fire is being lit and voices are counting. You will go down in a little while. They will take you for somebody’s aunt, and there will be soup.",
     "leaving": "You walk the first camp once more before the light goes. The fire is laid but not lit. Everything a person would need in the first hour is where they would look for it, and you know that because it is where you looked.",
     "color": "#e9c88e"
   }
 };
 
-// What passes behind the ruins of each era now and then, for whoever looks up.
 // What the ones who dig them up call each civilization, after what it built best.
 export const PEOPLES = {
   scavenger: 'The Barefoot People', camp: 'The Tent People', foundry: 'The Smoke People', railyard: 'The Timetable People',
@@ -87,6 +96,7 @@ export const PEOPLES = {
   voidBridge: 'The Bridge People', cosmicLoom: 'The Weavers', realityEngine: 'The People Who Decided', echo: 'The People Who Were You',
 };
 
+// What passes behind the ruins of each era now and then, for whoever looks up.
 export const SIGHTS = {
   1: { name: 'The flock', text: 'Nine birds, going home. They turn where the old tower must have stood.' },
   2: { name: 'The freight airship', text: 'No depot has it on the books. The crew wave, and someone waves back before asking who they were.' },

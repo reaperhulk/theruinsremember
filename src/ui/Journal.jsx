@@ -36,6 +36,7 @@ function logText(entry) {
     case 'vow': return `${VOW_BY_ID[entry.id]?.name} kept. ${VOW_BY_ID[entry.id]?.reward}`;
     case 'vowBroken': return `${VOW_BY_ID[entry.id]?.name} lapsed.`;
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;
+    case 'visitor': return `Someone was here. The chapter has a new passage: ${CHAPTERS[entry.era]?.title}.`;
     case 'sight': return `Seen passing: ${SIGHTS[entry.era]?.name}. ${SIGHTS[entry.era]?.text ?? ''}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
     case 'shelf': return `Shelf complete: ${SHELVES[entry.era]?.name}. ${SHELVES[entry.era]?.text ?? ''}`;
@@ -96,6 +97,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
         <h3>{chapter.title}</h3>
         <p className="chapter-discovery">{chapter.discovery}</p>
         <p>{chapter.entry}</p>
+        {(state.highestEra > page || state.visitor >= page) && <p>{chapter.middle}</p>}
         {(page < ERA_COUNT ? state.highestEra > page : Boolean(state.message)) && <p>{chapter.leaving}</p>}
         {state.sights[page] ? <p className="sighting"><strong>{SIGHTS[page].name}.</strong> {SIGHTS[page].text}</p>
           : state.highestEra > 1 && <p className="sighting muted">Something passes behind the ruins here now and then. Point at it when it does.</p>}

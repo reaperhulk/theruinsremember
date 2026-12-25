@@ -41,6 +41,8 @@ export function createState(now = Date.now()) {
     strikes: 0,
     // The passers-by noticed, by era.
     sights: {},
+    // The latest era in which the visitor has been seen, about halfway through.
+    visitor: 0,
     memories: 0,
     bonusMemories: 0,
     memoryUpgrades: {},
@@ -102,6 +104,7 @@ function startCycle(state, vow = null, plans = null) {
     relics: state.relics,
     strikes: state.strikes,
     sights: state.sights,
+    visitor: state.visitor,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
     memoryUpgrades: state.memoryUpgrades,
@@ -420,6 +423,12 @@ export function getEraForEarned(earned) {
   return era;
 }
 
+// Halfway through an era, on the scale people feel.
+export function getEraMiddle(era) {
+  const from = Math.max(100, ERA_THRESHOLDS[era]);
+  return Math.sqrt(from * (ERA_THRESHOLDS[era + 1] ?? from * 1e4));
+}
+
 function addLog(state, entry) {
   return { ...state, log: [...state.log, { ...entry, time: state.totalTime }].slice(-40) };
 }
@@ -437,6 +446,8 @@ function refresh(state) {
     }
     next = { ...next, era, eraTimes, highestEra: Math.max(next.highestEra, era) };
   }
+  // Someone has been here, and has a passage in the chronicle.
+  if (next.era > next.visitor && next.runEarned >= getEraMiddle(next.era)) next = addLog({ ...next, visitor: next.era }, { kind: 'visitor', era: next.era });
   // Further than the ruins remember anyone going, noted once a cycle.
   if (next.last && !next.last.passed && next.last.earned > 0 && next.runEarned > next.last.earned) {
     next = addLog({ ...next, last: { ...next.last, passed: true } }, { kind: 'beyond', sooner: next.last.time - next.runTime });

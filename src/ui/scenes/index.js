@@ -28,7 +28,7 @@ export function sceneCounts(state, era = state.era) {
   // The newest things the last cycle built are the ones worth finding again.
   const past = BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
   const crew = crewSize(Object.values(state.buildings).reduce((sum, n) => sum + n, 0));
-  return { past, era, crew, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {

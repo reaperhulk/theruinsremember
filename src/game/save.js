@@ -71,6 +71,7 @@ export function parseSave(text) {
   state.plans = BUILDING_BY_ID[saved.plans] ? saved.plans : null;
   state.era = Math.max(getEraForEarned(state.runEarned), Number.isInteger(saved.era) ? Math.min(10, Math.max(1, saved.era)) : 1);
   state.highestEra = Math.max(state.era, Number.isInteger(saved.highestEra) ? Math.min(10, saved.highestEra) : 1);
+  if (Number.isInteger(saved.visitor)) state.visitor = Math.min(state.highestEra, Math.max(0, saved.visitor));
   state.buffs = Array.isArray(saved.buffs)
     ? saved.buffs.filter(b => isObject(b) && ECHO_EFFECTS[b.id]?.duration && amount(b.remaining)).map(b => createBuff(b.id, b.remaining))
     : [];

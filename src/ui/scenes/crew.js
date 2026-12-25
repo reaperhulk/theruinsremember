@@ -1,7 +1,7 @@
 // The people of the dig. A few of them stand around the ring in every era,
 // dressed for it, more as the settlement grows. They swing when the player
 // digs, look up at a glimmer, and throw their arms up when a relic comes free.
-import { DAIS, disc, glow, line, poly } from './kit.js';
+import { DAIS, disc, glow, line, poly, wrap } from './kit.js';
 
 // How many buildings it takes for each of them to join.
 const JOINS = [5, 15, 40, 90, 170, 300];
@@ -126,8 +126,20 @@ function person(ctx, dress, i, x, y, size, t, { swing, cheer, up }) {
   ctx.restore();
 }
 
+// She comes by every few minutes, once she has been seen here, and only watches.
+const VISITOR = { cloth: ['#928b9c'], legs: null, head: 'hood', tool: 'staff', light: '#ffd98a' };
+function drawVisitor(ctx, t, doing, calm) {
+  const into = wrap(t - 25, 230), stay = 50;
+  const here = calm ? 1 : Math.min(1, into / 3, (stay - into) / 3);
+  if (here <= 0) return;
+  ctx.globalAlpha = here;
+  person(ctx, VISITOR, 0, 82, 144, 0.8, calm ? 0 : t, { swing: 0, cheer: 0, up: doing.glimmer ? 1 : 0 });
+  ctx.globalAlpha = 1;
+}
+
 // doing: { digs, hitAt, freedAt, glimmer }
-export function drawCrew(ctx, t, { era, crew }, doing, calm) {
+export function drawCrew(ctx, t, { era, crew, visited }, doing, calm) {
+  if (visited) drawVisitor(ctx, t, doing, calm);
   const freed = t - doing.freedAt;
   for (let i = crew - 1; i >= 0; i--) {
     const [x, y, size] = SPOTS[i];

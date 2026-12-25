@@ -171,6 +171,9 @@ export function App() {
       } else if (entry.kind === 'shelf') {
         toast('discovery', `Shelf complete: ${SHELVES[entry.era].name}`, `${SHELVES[entry.era].text} Finding one of them again is now worth ×${SHELF_BONUS}.`, { icon: 'chronicle', era: entry.era });
         playDiscovery();
+      } else if (entry.kind === 'visitor') {
+        toast('discovery', 'Someone was here', `There is more of “${CHAPTERS[entry.era].title}” in the Chronicle.`, { icon: 'chronicle', era: entry.era });
+        playDiscovery();
       } else if (entry.kind === 'sight') {
         toast('discovery', SIGHTS[entry.era].name, SIGHTS[entry.era].text, { icon: 'sight', era: entry.era });
         playDiscovery();
