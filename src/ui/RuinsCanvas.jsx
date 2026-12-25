@@ -4,6 +4,7 @@ import { createDigSite, drawDigSite, hitDigSite, updateDigSite } from './relicDi
 import { CHAPTERS } from '../game/lore.js';
 import { createPassage } from './scenes/passage.js';
 import { createSceneRenderer, sceneCounts } from './scenes/index.js';
+import { Icon } from './icons.jsx';
 import { formatNumber } from './format.js';
 
 const STILL = { x: 0, y: 0 };
@@ -153,16 +154,17 @@ export function RuinsCanvas({ children, state, clickValue, showNumbers, onDig, o
           if (e.detail === 0 && !e.nativeEvent.pointerType) dig();
         }}
       >
-        <span className="dig-hint">Dig</span>
+        {state.clicks < 40 && <span className="dig-hint">Dig</span>}
       </button>
       {floaters.map(f => (
         <span key={f.id} className={`floater${f.big ? ' floater-big' : ''}`} style={{ left: f.x, top: f.y }} aria-hidden="true">{f.text}</span>
       ))}
       {children}
       {echo && (
-        <button type="button" className="echo-orb" style={{ left: `${echo.x * 100}%`, top: `${echo.y * 100}%` }}
-          aria-label="Catch the glimmer" onClick={onCatchEcho}>
-          <span aria-hidden="true" />
+        <button key={echo.trail || 0} type="button" className={`echo-orb${echo.trail ? ' echo-trail' : ''}`} style={{ left: `${echo.x * 100}%`, top: `${echo.y * 100}%` }}
+          aria-label={echo.trail ? `Follow the light, ${echo.trail} of 7` : 'Catch the glimmer'} onClick={onCatchEcho}>
+          <Icon id="glimmer" />
+          {echo.trail && <span className="trail-step" aria-hidden="true">{echo.trail}</span>}
         </button>
       )}
     </div>

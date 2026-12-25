@@ -36,8 +36,8 @@ export const BUILDINGS = [
   { id: 'asteroidMine', era: 5, name: 'Asteroid Mine', plural: 'Asteroid Mines', cost: 5.1e9, sps: 260000, description: 'Every rock has been mined before. Some tunnels are still lit.' },
   { id: 'colony', era: 5, name: 'Colony', plural: 'Colonies', cost: 7.5e10, sps: 1.6e6, description: 'A new home, built on the hearth of an older one.' },
   { id: 'warpGate', era: 6, name: 'Warp Gate', plural: 'Warp Gates', cost: 1e12, sps: 1e7, description: 'Opens roads through silence to ruins around other stars.' },
-  { id: 'seedShip', era: 6, name: 'Seed Ship', plural: 'Seed Ships', cost: 1.4e13, sps: 6.5e7, description: 'Carries survivors to worlds that are waiting for them.' },
-  { id: 'dysonSwarm', era: 7, name: 'Dyson Swarm', plural: 'Dyson Swarms', cost: 1.7e14, sps: 4.3e8, description: 'Borrows sunlight. One collector bears a handprint that fits yours.' },
+  { id: 'seedShip', era: 6, name: 'Seed Ship', plural: 'Seed Ships', cost: 1.1e13, sps: 6.5e7, description: 'Carries survivors to worlds that are waiting for them.' },
+  { id: 'dysonSwarm', era: 7, name: 'Dyson Swarm', plural: 'Dyson Swarms', cost: 1.1e14, sps: 4.3e8, description: 'Borrows sunlight. One collector bears a handprint that fits yours.' },
   { id: 'stellarForge', era: 7, name: 'Stellar Forge', plural: 'Stellar Forges', cost: 2.1e15, sps: 2.9e9, description: 'Smelts the ruins of whole systems.' },
   { id: 'hyperlane', era: 8, name: 'Hyperlane', plural: 'Hyperlanes', cost: 2.6e16, sps: 2.1e10, description: 'Joins a galaxy of ruins into one excavation.' },
   { id: 'galacticArchive', era: 8, name: 'Galactic Archive', plural: 'Galactic Archives', cost: 3.1e17, sps: 1.5e11, description: 'Every delegate brings a different version of the same history.' },
@@ -212,12 +212,17 @@ export const UPGRADE_BY_ID = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 // seconds. Click one before it fades. (Internally they are still `echo`, so
 // saves and ids stay stable.)
 export const ECHO_EFFECTS = {
-  cache: { name: 'Recovered Cache', weight: 45, description: 'A sealed cache of salvage.' },
-  remembrance: { name: 'Remembrance', weight: 45, duration: 77, production: 7, description: 'Production ×7 for 77 seconds.' },
+  cache: { name: 'Recovered Cache', weight: 40, description: 'A sealed cache of salvage.' },
+  remembrance: { name: 'Remembrance', weight: 40, duration: 77, production: 7, short: 'production ×7', description: 'Production ×7 for 77 seconds.' },
+  // One glimmer leads to another: each step appears somewhere new, briefly, and
+  // is worth its number times this many seconds of production.
+  trail: { name: 'Trail of Light', weight: 8, steps: 7, stepSeconds: 20, lifetime: 6, description: 'It moved. Follow it: seven lights, each worth more than the last.' },
+  looseEarth: { name: 'Loose Earth', weight: 8, duration: 20, digs: 5, short: 'digs loosen relics ×5', description: 'For 20 seconds, every dig loosens a relic five times as fast.' },
+  familiarGround: { name: 'Familiar Ground', weight: 8, duration: 30, discount: 0.75, short: 'buildings −25%', description: 'You have built here before. Buildings cost 25% less for 30 seconds.' },
   // Each dig during Ancient Hands also recovers this many seconds of base
   // production. Bounded by how fast anyone can click, and unaffected by other
   // buffs, so it can't eclipse the rest of the economy.
-  ancientHands: { name: 'Ancient Hands', weight: 10, duration: 13, clickSeconds: 10, description: 'For 13 seconds, every dig also recovers 10 seconds of production.' },
+  ancientHands: { name: 'Ancient Hands', weight: 10, duration: 13, clickSeconds: 10, short: '+10s of production per dig', description: 'For 13 seconds, every dig also recovers 10 seconds of production.' },
 };
 export const ECHO_SPAWN_MIN = 300;
 export const ECHO_SPAWN_MAX = 900;
@@ -248,6 +253,10 @@ export const MEMORY_UPGRADES = [
   { id: 'nothingIsLost', name: 'Nothing Is Lost', cost: 7500, description: 'While you are away, production continues at full strength.', requires: 'ruinsWait' },
   { id: 'deeperMemory', name: 'Deeper Memory', cost: 25000, description: 'Memories are twice as powerful as they began.', requires: 'deepMemory' },
 ];
+
+// A lesson without an end, for when the others are learned: each level costs
+// more memories than the last and raises all production by the same share.
+export const DEPTH = { name: 'The Long Memory', requires: 'resonance', cost: 5000, scale: 2.5, bonus: 1.1 };
 export const MEMORY_UPGRADE_BY_ID = Object.fromEntries(MEMORY_UPGRADES.map(u => [u.id, u]));
 
 // Achievements add 1% to all production each.
@@ -282,6 +291,10 @@ function buildAchievements() {
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
     list.push({ id: `cycles:${count}`, name, description: `Let the cycle turn ${count} time${count === 1 ? '' : 's'}.`, test: s => s.cycles >= count });
   }
+  for (const [count, name] of [[1, 'A Promise Kept'], [3, 'Devout'], [6, 'By Every Rule']]) {
+    list.push({ id: `vows:${count}`, name, description: `Keep ${count} vow${count === 1 ? '' : 's'}.`, test: s => Object.keys(s.vows).length >= count });
+  }
+  list.push({ id: 'trail', name: 'Where It Was Leading', description: 'Follow a trail of light to its end.', test: s => s.trails >= 1 });
   list.push({ id: 'message', name: 'The Ruins Remember', description: 'Leave a message for the next civilization.', test: s => !!s.message });
   return list;
 }

@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { BUILDINGS, BUILDING_BY_ID, ERA_NAMES } from '../game/data.js';
 import {
-  getAvailableUpgrades, getBuildingCost, getBuildingUnitSps, getMaxAffordable, getNextTier, getSps,
+  getAvailableUpgrades, getBuildingCost, getBuildingRoom, getBuildingUnitSps, getMaxAffordable, getNextTier, getSps,
   getUpgradeCost, isBuildingRevealed,
 } from '../game/engine.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
@@ -31,9 +31,9 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
   // pointerdown whether this is a first tap (show it) or a second (buy it).
   const press = useRef(null);
   // The list depends on these fields only, not on the ever-changing salvage.
-  const { buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades } = state;
-  const available = useMemo(() => getAvailableUpgrades({ buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades }),
-    [buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades]);
+  const { buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows } = state;
+  const available = useMemo(() => getAvailableUpgrades({ buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows }),
+    [buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows]);
   const affordableCount = available.filter(u => getUpgradeCost(state, u.id) <= state.salvage).length;
   const shown = showAll ? available : available.slice(0, TILES_SHOWN);
   const focus = available.find(u => u.id === selected) || null;
@@ -47,7 +47,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
           <button type="button" className="buy-all" onClick={() => { onBuyAll(); setSelected(null); }}>Buy all {affordableCount}</button>
         )}
       </div>
-      {!available.length ? <p className="store-empty">Keep digging. Improvements appear as the ruins give up their secrets.</p> : (
+      {!available.length ? <p className="store-empty">{state.vow === 'bareHands' ? 'You vowed to live simply. Improvements can’t be bought until the vow is kept.' : 'Keep digging. Improvements appear as the ruins give up their secrets.'}</p> : (
         <div className="upgrades">
           <div className="upgrade-grid" role="list">
             {shown.map(upgrade => {
@@ -128,12 +128,13 @@ function Buildings({ state, sps, mode, onBuy }) {
       {revealed.map(building => {
         const owned = state.buildings[building.id] || 0;
         const amount = mode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : mode;
+        const full = getBuildingRoom(state, building.id) < amount;
         const cost = getBuildingCost(state, building.id, amount);
         const unit = getBuildingUnitSps(state, building.id);
         const buffed = state.buffs.reduce((mult, buff) => mult * (buff.production || 1), 1);
         const tier = getNextTier(state, building.id);
         return (
-          <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={formatAmount(cost)} affordable={cost <= state.salvage}
+          <BuildingRow key={building.id} id={building.id} owned={owned} amount={amount} cost={full ? 'No more under this vow' : formatAmount(cost)} affordable={cost <= state.salvage}
             unit={formatNumber(unit)} total={formatNumber(owned * unit)} share={(sps > 0 ? owned * unit * buffed / sps * 100 : 0).toFixed(1)}
             wait={timeToAfford(cost, state, sps)} tier={tier?.next}
             tierProgress={tier ? Math.round((owned - tier.previous) / (tier.next - tier.previous) * 100) : 0} onBuy={onBuy} />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, ARCHIVE_RATE, BUILDINGS, EARLY_TIER_BONUS, ERA_THRESHOLDS, TIER_BONUS, UPGRADES, tierBonus } from '../data.js';
+import { ACHIEVEMENTS, ARCHIVE_RATE, BUILDINGS, EARLY_TIER_BONUS, ECHO_EFFECTS, ERA_THRESHOLDS, TIER_BONUS, UPGRADES, tierBonus } from '../data.js';
 import {
-  advanceOffline, buyBuilding, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
+  advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, tick, turnCycle,
   getRelicDigs, getRelicReward, getRelicsFound,
@@ -10,6 +10,100 @@ import { RELICS, RELIC_DIG_BONUS } from '../relics.js';
 
 const rng = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 const rich = (state, salvage = 1e30) => ({ ...state, salvage, runEarned: Math.max(state.runEarned, salvage), totalEarned: Math.max(state.totalEarned, salvage) });
+
+describe('new kinds of glimmer', () => {
+  const lit = state => ({ ...state, echo: { timer: 0, active: { x: 0.5, y: 0.5, remaining: 5 } } });
+  const roll = id => {
+    const entries = Object.entries(ECHO_EFFECTS).filter(([other]) => other !== 'ancientHands');
+    const total = entries.reduce((sum, [, e]) => sum + e.weight, 0);
+    let at = 0;
+    for (const [other, effect] of entries) { if (other === id) return () => (at + effect.weight / 2) / total; at += effect.weight; }
+    return null;
+  };
+
+  it('lead along a trail that pays more at every step', () => {
+    let { state, effect } = catchEcho(lit({ ...createState(0), buildings: { camp: 10 } }), roll('trail'));
+    expect(effect.id).toBe('trail');
+    let last = 0;
+    for (let step = 1; step <= 7; step++) {
+      expect(state.echo.active.trail).toBe(step);
+      ({ state, effect } = catchEcho(state, () => 0.5));
+      expect(effect.amount).toBeGreaterThan(last);
+      last = effect.amount;
+    }
+    expect(state.echo.active).toBeNull();
+    expect(state.trails).toBe(1);
+    expect(state.echo.timer).toBeGreaterThan(0);
+  });
+
+  it('end a trail that is not followed', () => {
+    const { state } = catchEcho(lit(createState(0)), roll('trail'));
+    const later = tick(state, 7, () => 0.5);
+    expect(later.echo.active).toBeNull();
+    expect(later.trails).toBe(0);
+  });
+
+  it('loosen relics and lower prices while they last', () => {
+    const { state: loose } = catchEcho(lit(createState(0)), roll('looseEarth'));
+    expect(click(loose, 1, () => 0).dig.progress).toBe(5);
+    const { state: cheap } = catchEcho(lit(createState(0)), roll('familiarGround'));
+    expect(getBuildingCost(cheap, 'camp')).toBe(75);
+    expect(getBuildingCost(tick(cheap, 31, () => 0.5), 'camp')).toBe(100);
+  });
+});
+
+describe('vows', () => {
+  const ready = { ...createState(0), cycles: 2, memories: 10, totalEarned: 1e14, runEarned: 1e12, salvage: 1e12, memoryUpgrades: { starterKit: true, headStart: true } };
+
+  it('need two cycles and the starter kit, and begin with nothing inherited', () => {
+    expect(turnCycle({ ...ready, cycles: 1 }, 'silence').vow).toBeNull();
+    const vowed = turnCycle(ready, 'silence');
+    expect(vowed.vow).toBe('silence');
+    expect(vowed.salvage).toBe(0);
+    expect(turnCycle(ready).salvage).toBeGreaterThan(0);
+  });
+
+  it('hold the player to their rule', () => {
+    expect(getClickValue(turnCycle(ready, 'silence'))).toBe(0);
+    expect(getAvailableUpgrades(rich(turnCycle(ready, 'bareHands')))).toEqual([]);
+    const restrained = rich(turnCycle(ready, 'scarcity'));
+    expect(getMaxAffordable(restrained, 'scavenger')).toBe(15);
+    expect(buyBuilding(restrained, 'scavenger', 16)).toBe(restrained);
+    const dark = { ...turnCycle(ready, 'darkness'), echo: { timer: 1, active: null } };
+    expect(tick(dark, 100).echo.active).toBeNull();
+    expect(getGlobalMultiplier(turnCycle(ready, 'amnesia'))).toBeLessThan(getGlobalMultiplier(turnCycle(ready)));
+  });
+
+  it('are kept at the goal era, lift their rule, and reward every later cycle', () => {
+    const vowed = turnCycle(ready, 'scarcity');
+    const kept = tick({ ...vowed, runEarned: ERA_THRESHOLDS[7] }, 1);
+    expect(kept.vow).toBeNull();
+    expect(kept.vows).toEqual({ scarcity: true });
+    expect(getBuildingCost(kept, 'warpGate')).toBeLessThan(getBuildingCost(ready, 'warpGate'));
+    expect(turnCycle(kept).vows).toEqual({ scarcity: true });
+    expect(turnCycle({ ...kept, runEarned: 0 }, 'scarcity').vow).toBeNull();
+  });
+
+  it('lapse when time runs out, and can be broken', () => {
+    const vowed = turnCycle(ready, 'haste');
+    expect(tick(vowed, 21 * 60).vow).toBeNull();
+    expect(tick(vowed, 21 * 60).vows).toEqual({});
+    expect(breakVow(vowed)).toMatchObject({ vow: null, vows: {} });
+  });
+});
+
+describe('the long memory', () => {
+  it('costs more each level and never takes memories already spent', () => {
+    let state = { ...createState(0), memories: 40000, memoryUpgrades: { resonance: true } };
+    const before = getGlobalMultiplier(state);
+    state = buyDepth(buyDepth(state));
+    expect(state.depth).toBe(2);
+    expect(getSpentMemories(state)).toBe(1000 + 5000 + 12500);
+    expect(getGlobalMultiplier(state)).toBeCloseTo(before * 1.21);
+    expect(buyDepth(state)).toBe(state);
+    expect(buyDepth({ ...createState(0), memories: 1e6 }).depth).toBe(0);
+  });
+});
 
 describe('relics', () => {
   const need = getRelicDigs(createState(0));

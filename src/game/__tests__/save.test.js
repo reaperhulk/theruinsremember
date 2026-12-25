@@ -17,6 +17,13 @@ describe('saves', () => {
     expect(importSave(exportSave(state))).toMatchObject({ buildings: state.buildings, salvage: state.salvage });
   });
 
+  it('keep vows, depth and relics, and drop what memories cannot pay for', () => {
+    const state = { ...createState(0), memories: 20000, memoryUpgrades: { resonance: true }, depth: 2, vow: 'haste', vows: { silence: true }, relics: { mug: 3 }, dig: { relic: 'gear', progress: 12 }, trails: 2 };
+    expect(parseSave(serializeSave(state, 0))).toMatchObject({ depth: 2, vow: 'haste', vows: { silence: true }, relics: { mug: 3 }, dig: { relic: 'gear', progress: 12 }, trails: 2 });
+    const poor = parseSave(serializeSave({ ...state, memories: 7000, vow: 'retired', vows: { retired: true }, relics: { retired: 1, mug: -1 } }, 0));
+    expect(poor).toMatchObject({ depth: 1, vow: null, vows: {}, relics: {} });
+  });
+
   it('reject corrupt values and drop unknown content', () => {
     const text = serializeSave(createState(0));
     expect(() => parseSave(JSON.stringify({ ...JSON.parse(text), salvage: -1 }))).toThrow();

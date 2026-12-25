@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  buyAffordableUpgrades, buyBuilding, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, leaveMessage, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, leaveMessage, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
 import { RELIC_BY_ID } from '../game/relics.js';
+import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playTrail,
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
@@ -48,6 +49,16 @@ function Ticker({ era, cycles, message }) {
   return <p className="ticker" aria-live="off">{line}</p>;
 }
 
+// The rule this cycle is lived under.
+function VowBanner({ state }) {
+  const vow = VOW_BY_ID[state.vow];
+  return (
+    <p className="vow-banner">
+      <strong>{vow.name}</strong> {vow.rule} Goal: {ERA_NAMES[vow.goal]}{vow.limit ? ` · ${formatTime(Math.max(0, vow.limit - state.runTime))} left` : ''}
+    </p>
+  );
+}
+
 // A new era, announced across the ruins themselves.
 function ChapterCard({ era, onDone }) {
   const done = useRef(onDone);
@@ -68,7 +79,7 @@ function Buffs({ buffs }) {
     <div className="buffs">
       {buffs.map(buff => (
         <span key={buff.id} className={`buff buff-${buff.id}`}>
-          {ECHO_EFFECTS[buff.id].name} · {buff.production ? `production ×${buff.production}` : `+${buff.clickSeconds}s of production per dig`} · {Math.ceil(buff.remaining)}s
+          {ECHO_EFFECTS[buff.id].name} · {ECHO_EFFECTS[buff.id].short} · {Math.ceil(buff.remaining)}s
         </span>
       ))}
     </div>
@@ -204,6 +215,11 @@ export function App() {
       } else if (entry.kind === 'relic') {
         const relic = RELIC_BY_ID[entry.id];
         toast('relic', `Relic found: ${relic.name}`, relic.text, { icon: relic.id, era: relic.era });
+      } else if (entry.kind === 'vow') {
+        const vow = VOW_BY_ID[entry.id];
+        toast('era', `${vow.name} kept`, vow.reward);
+      } else if (entry.kind === 'vowBroken') {
+        toast('era', `${VOW_BY_ID[entry.id].name} lapsed`, 'Time ran out. The cycle carries on without it.');
       } else if (entry.kind === 'cycle' && entry.cycle === 1) {
         // Let the old world finish falling before the words arrive.
         setTimeout(() => setStory('firstCycle'), 2300);
@@ -259,7 +275,11 @@ export function App() {
   const catchTheEcho = useCallback(() => {
     let caught = null;
     update(s => { const result = catchEcho(s); caught = result.effect; return result.state; });
-    if (caught) {
+    if (caught?.step && !caught.done) playTrail(state.era, caught.step);
+    else if (caught?.done) {
+      toast('echo', 'The trail ends here', `The last light gave ${formatAmount(caught.amount)} salvage.`);
+      playCaught(state.era);
+    } else if (caught) {
       const effect = ECHO_EFFECTS[caught.id];
       toast('echo', effect.name, caught.id === 'cache' ? `+${formatAmount(caught.amount)} salvage` : effect.description);
       playCaught(state.era);
@@ -270,8 +290,11 @@ export function App() {
   }, [update]);
   const onBuyUpgrade = useCallback(id => { update(s => { playImprove(s.era); return buyUpgrade(s, id); }); }, [update]);
   const onBuyAll = useCallback(() => { update(s => { playImprove(s.era); return buyAffordableUpgrades(s); }); }, [update]);
-  const onTurn = useCallback(() => { update(turnCycle); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
+  const onTurn = useCallback((vow = null) => { update(s => turnCycle(s, vow)); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
   const onBuyMemory = useCallback(id => { update(s => { playImprove(s.era); return buyMemoryUpgrade(s, id); }); }, [update]);
+
+  const onBuyDepth = useCallback(() => update(s => { playImprove(s.era); return buyDepth(s); }), [update]);
+  const onBreakVow = useCallback(() => update(breakVow), [update]);
 
   const musicTheme = SCORE[state.era]?.name;
   return (
@@ -293,6 +316,7 @@ export function App() {
           <RuinsCanvas state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} onDone={() => setChapterCard(null)} />}
           </RuinsCanvas>
+          {state.vow && <VowBanner state={state} />}
           <Buffs buffs={state.buffs} />
           <Ticker era={state.era} cycles={state.cycles} message={state.message} />
           <Settlement buildings={state.buildings} />
@@ -303,7 +327,7 @@ export function App() {
           ))}
         </nav>
         <Store state={state} mode={buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
-        <Journal state={state} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory}
+        <Journal state={state} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />
@@ -338,7 +362,7 @@ export function App() {
       {story === 'epilogue' && state.message && (
         getPendingMemories(state) > 0 ? (
           <StoryModal story={STORY.epilogue} action={`Let the cycle turn (+${formatAmount(getPendingMemories(state))} memories)`}
-            onClose={() => { setStory(null); onTurn(); toast('era', 'The cycle turns', 'Your message waits in the ruins for whoever comes next.'); }}
+            onClose={() => { setStory(null); onTurn(null); toast('era', 'The cycle turns', 'Your message waits in the ruins for whoever comes next.'); }}
             secondary={{ label: 'Stay a while', onClick: () => setStory(null) }}>
             <Epilogue state={state} />
           </StoryModal>

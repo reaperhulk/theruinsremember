@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, MEMORY_UPGRADES, UPGRADES, UPGRADE_BY_ID } from '../game/data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, DEPTH, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, MEMORY_UPGRADES, UPGRADES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  getAvailableMemories, getBuildingCount, getClickValue, getGlobalMultiplier, getNextMemoryAt,
+  areVowsKnown, getAvailableMemories, getBuildingCount, getDepthCost, getClickValue, getGlobalMultiplier, getNextMemoryAt,
   canLeaveMessage, getAchievementBonus, getMemoryMultiplier, getOfflineEfficiency, getPendingMemories, getSps, getTotalMemories, isMemoryUpgradeAvailable,
 } from '../game/engine.js';
 import { CHAPTERS, MESSAGES } from '../game/lore.js';
+import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID } from '../game/relics.js';
 import { Relics } from './Relics.jsx';
 import { formatAmount, formatNumber, formatTime } from './format.js';
@@ -18,11 +19,15 @@ const TABS = [
   ['options', 'Options'],
 ];
 
+const eraTitle = era => `the ${ERA_NAMES[era].replace(/ Era$/, '')} era`;
+
 function logText(entry) {
   switch (entry.kind) {
     case 'era': return `Era ${entry.era}: ${ERA_NAMES[entry.era]}. ${CHAPTERS[entry.era].title}.`;
     case 'echo': return entry.effect === 'cache' ? `Glimmer caught: a cache of ${formatAmount(entry.amount)} salvage.` : `Glimmer caught: ${ECHO_EFFECTS[entry.effect]?.name}. ${ECHO_EFFECTS[entry.effect]?.description}`;
-    case 'cycle': return `The cycle turned (${entry.cycle}). ${entry.memories} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.`;
+    case 'cycle': return `The cycle turned (${entry.cycle}). ${formatAmount(entry.memories)} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.${VOW_BY_ID[entry.vow] ? ` You took the ${VOW_BY_ID[entry.vow].name}.` : ''}`;
+    case 'vow': return `${VOW_BY_ID[entry.id]?.name} kept. ${VOW_BY_ID[entry.id]?.reward}`;
+    case 'vowBroken': return `${VOW_BY_ID[entry.id]?.name} lapsed.`;
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
     case 'message': return `You left a message for the next civilization: “${MESSAGES[entry.id]?.text}”`;
@@ -82,8 +87,38 @@ function Chronicle({ state, onRewriteMessage }) {
   );
 }
 
-function Cycle({ state, onTurn, onBuyMemory }) {
+function Vows({ state, chosen, onChoose, onBreakVow }) {
+  if (!areVowsKnown(state)) return null;
+  return (
+    <>
+      <h3>Vows</h3>
+      {state.vow ? (
+        <div className="confirm">
+          <p>You are living under the <strong>{VOW_BY_ID[state.vow].name}</strong>. {VOW_BY_ID[state.vow].rule} Reach {eraTitle(VOW_BY_ID[state.vow].goal)} to keep it.</p>
+          <button type="button" onClick={onBreakVow}>Break the vow</button>
+        </div>
+      ) : <p className="muted">Live one cycle under a rule. Keep the vow until its goal era and it changes every cycle after. A vowed cycle inherits no salvage. Choose one, then turn the cycle.</p>}
+      <ul className="lessons vows">
+        {VOWS.map(vow => {
+          const kept = !!state.vows[vow.id];
+          return (
+            <li key={vow.id} className={kept ? 'owned' : chosen === vow.id ? 'chosen' : ''}>
+              <div><strong>{vow.name}</strong><span>{vow.rule} Goal: {ERA_NAMES[vow.goal]}.</span><span className="reward">{vow.reward}</span></div>
+              {kept ? <span className="tag">Kept</span> : !state.vow && (
+                <button type="button" aria-pressed={chosen === vow.id} onClick={() => onChoose(chosen === vow.id ? null : vow.id)}>{chosen === vow.id ? 'Chosen' : 'Choose'}</button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const [confirming, setConfirming] = useState(false);
+  const [chosen, setChosen] = useState(null);
+  const vow = VOW_BY_ID[chosen];
   const pending = getPendingMemories(state);
   const total = getTotalMemories(state);
   return (
@@ -93,19 +128,20 @@ function Cycle({ state, onTurn, onBuyMemory }) {
         <dt>Memories</dt><dd>{formatAmount(total)} (production ×{formatNumber(getMemoryMultiplier(state))})</dd>
         <dt>Unspent</dt><dd>{formatAmount(getAvailableMemories(state))}</dd>
         <dt>Turning now gives</dt><dd>{formatAmount(pending)}{pending > 0 ? ` (production ×${formatNumber(getMemoryMultiplier(state))} → ×${formatNumber(getMemoryMultiplier(state, total + pending))})` : ''}</dd>
-        <dt>Next memory at</dt><dd>{formatAmount(getNextMemoryAt(state))} total salvage ({formatAmount(state.totalEarned)} so far)</dd>
+        <dt>Next memory in</dt><dd>{formatAmount(getNextMemoryAt(state) - state.totalEarned)} more salvage</dd>
       </dl>
       {confirming ? (
         <div className="confirm">
-          <p>Return everything to the ruins and begin again with {formatAmount(total + pending)} memories?</p>
-          <button type="button" className="primary" onClick={() => { setConfirming(false); onTurn(); }}>Let the cycle turn</button>
+          <p>Return everything to the ruins and begin again with {formatAmount(total + pending)} memories{vow ? <>, under the <strong>{vow.name}</strong></> : ''}?</p>
+          <button type="button" className="primary" onClick={() => { setConfirming(false); setChosen(null); onTurn(chosen); }}>Let the cycle turn</button>
           <button type="button" onClick={() => setConfirming(false)}>Not yet</button>
         </div>
       ) : (
-        <button type="button" className="primary" disabled={pending < 1} onClick={() => setConfirming(true)}>
-          {pending < 1 ? 'Recover more before the cycle can turn' : `Let the cycle turn (+${formatAmount(pending)})`}
+        <button type="button" className="primary" disabled={pending < 1 && !vow} onClick={() => setConfirming(true)}>
+          {pending < 1 && !vow ? 'Recover more before the cycle can turn' : `Let the cycle turn${pending > 0 ? ` (+${formatAmount(pending)})` : ''}${vow ? ` under the ${vow.name}` : ''}`}
         </button>
       )}
+      <Vows state={state} chosen={chosen} onChoose={id => { setChosen(id); setConfirming(false); }} onBreakVow={onBreakVow} />
       <h3>Lessons</h3>
       <ul className="lessons">
         {MEMORY_UPGRADES.map(upgrade => {
@@ -124,6 +160,12 @@ function Cycle({ state, onTurn, onBuyMemory }) {
             </li>
           );
         })}
+        {state.memoryUpgrades[DEPTH.requires] && (
+          <li>
+            <div><strong>{DEPTH.name}{state.depth ? ` · level ${state.depth}` : ''}</strong><span>All production +{Math.round((DEPTH.bonus - 1) * 100)}% for each level (now ×{(DEPTH.bonus ** state.depth).toFixed(2)}). It has no end.</span></div>
+            <button type="button" disabled={getAvailableMemories(state) < getDepthCost(state.depth)} onClick={onBuyDepth}>{formatAmount(getDepthCost(state.depth))} memories</button>
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -157,6 +199,7 @@ function Stats({ state }) {
     ['Production multiplier', `×${getGlobalMultiplier(state).toFixed(2)}`],
     ['Relics found', `${Object.keys(state.relics).length} of ${RELICS.length}`],
     ['Glimmers caught', state.echoesCaught.toLocaleString('en-US')],
+    ['Vows kept', `${Object.keys(state.vows).length} of ${VOWS.length}`],
     ['Cycles', state.cycles.toLocaleString('en-US')],
     ['Highest era', `${state.highestEra} · ${ERA_NAMES[state.highestEra]}`],
     ['While away', `${Math.round(getOfflineEfficiency(state) * 100)}% production`],
@@ -200,7 +243,7 @@ function Options({ audio, settings, onSettings, onExport, onImport, onReset }) {
   );
 }
 
-export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onRewriteMessage, ...options }) {
+export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onBuyDepth, onBreakVow, onRewriteMessage, ...options }) {
   const pending = getPendingMemories(state);
   return (
     <section className="journal" aria-label="Journal">
@@ -213,7 +256,7 @@ export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onRewriteMessa
       </div>
       <div className="tab-body" role="tabpanel">
         {tab === 'chronicle' && <Chronicle state={state} onRewriteMessage={onRewriteMessage} />}
-        {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} />}
+        {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} />}
         {tab === 'relics' && <Relics state={state} />}
         {tab === 'achievements' && <Achievements state={state} />}
         {tab === 'stats' && <Stats state={state} />}

@@ -107,6 +107,11 @@ export function createEffects(ctx, bus) {
       [0, 2, 4, 5, 7, 9, 10].forEach((degree, i) => tone(note(degree, 4), { at: i * 0.04, length: 0.5, gain: 0.03, echo: 1.2 }));
       hiss(3000, { length: 0.4, gain: 0.035, q: 1.5, to: 9000, attack: 0.1 });
     },
+    // Each light on a trail sounds a step above the last.
+    trail(era, step) {
+      const note = key(era);
+      [0, 2].forEach((degree, i) => tone(note(step + degree, 4), { at: i * 0.06, length: 0.6, gain: 0.035, echo: 1.3 }));
+    },
     faded(era) {
       const note = key(era);
       [4, 2, 0].forEach((degree, i) => tone(note(degree, 3), { at: i * 0.12, length: 0.5, gain: 0.014, attack: 0.04, echo: 1 }));

@@ -1,8 +1,9 @@
 // Saving, loading, and carrying players over from the original game.
 import { MESSAGES } from './lore.js';
+import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
-import { SAVE_VERSION, createState, getEraForEarned } from './engine.js';
+import { SAVE_VERSION, createBuff, createState, getDepthCost, getEraForEarned } from './engine.js';
 
 export const SAVE_KEY = 'the-ruins-remember-save';
 export const BACKUP_KEY = `${SAVE_KEY}-backup`;
@@ -24,7 +25,7 @@ export function parseSave(text) {
   if (!isObject(saved) || saved.version !== SAVE_VERSION) throw new Error('Not a save for this version of the game');
   const fresh = createState(saved.lastSaved);
   const state = { ...fresh };
-  for (const key of ['salvage', 'runEarned', 'totalEarned', 'clicks', 'clickEarned', 'echoesCaught', 'memories', 'bonusMemories', 'cycles', 'runTime', 'totalTime', 'lastSaved']) {
+  for (const key of ['salvage', 'runEarned', 'totalEarned', 'clicks', 'clickEarned', 'echoesCaught', 'trails', 'memories', 'bonusMemories', 'cycles', 'runTime', 'totalTime', 'lastSaved']) {
     if (saved[key] === undefined) continue;
     if (!amount(saved[key])) throw new Error(`Invalid ${key}`);
     state[key] = saved[key];
@@ -56,11 +57,15 @@ export function parseSave(text) {
     state.memoryUpgrades[lesson.id] = true;
     budget -= lesson.cost;
   }
+  if (Number.isSafeInteger(saved.depth) && saved.depth > 0) {
+    while (state.depth < saved.depth && budget >= getDepthCost(state.depth)) budget -= getDepthCost(state.depth++);
+  }
+  state.vows = flags(saved.vows, VOW_BY_ID);
+  state.vow = VOW_BY_ID[saved.vow] && !state.vows[saved.vow] ? saved.vow : null;
   state.era = Math.max(getEraForEarned(state.runEarned), Number.isInteger(saved.era) ? Math.min(10, Math.max(1, saved.era)) : 1);
   state.highestEra = Math.max(state.era, Number.isInteger(saved.highestEra) ? Math.min(10, saved.highestEra) : 1);
   state.buffs = Array.isArray(saved.buffs)
-    ? saved.buffs.filter(b => isObject(b) && ECHO_EFFECTS[b.id] && amount(b.remaining))
-      .map(b => ({ id: b.id, remaining: b.remaining, ...(ECHO_EFFECTS[b.id].production ? { production: ECHO_EFFECTS[b.id].production } : {}), ...(ECHO_EFFECTS[b.id].clickSeconds ? { clickSeconds: ECHO_EFFECTS[b.id].clickSeconds } : {}) }))
+    ? saved.buffs.filter(b => isObject(b) && ECHO_EFFECTS[b.id]?.duration && amount(b.remaining)).map(b => createBuff(b.id, b.remaining))
     : [];
   const timer = saved.echo?.timer;
   state.echo = { timer: amount(timer) ? timer : fresh.echo.timer, active: null };

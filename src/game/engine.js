@@ -2,10 +2,11 @@
 // same object when nothing changed); nothing here touches the browser.
 import {
   ACHIEVEMENTS, BUILDINGS, BUILDING_BY_ID, COST_SCALE, ECHO_EFFECTS, ECHO_LIFETIME,
-  ARCHIVE_RATE, tierBonus, ECHO_SPAWN_MAX, ECHO_SPAWN_MIN, ERA_COUNT, ERA_THRESHOLDS, MEMORY_DIVISOR, TIER_COUNTS,
+  ARCHIVE_RATE, DEPTH, tierBonus, ECHO_SPAWN_MAX, ECHO_SPAWN_MIN, ERA_COUNT, ERA_THRESHOLDS, MEMORY_DIVISOR, TIER_COUNTS,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
 import { MESSAGES } from './lore.js';
+import { VOW_BUILDING_LIMIT, VOW_BY_ID } from './vows.js';
 import { RELICS, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS } from './relics.js';
 
 export const SAVE_VERSION = 1;
@@ -31,12 +32,18 @@ export function createState(now = Date.now()) {
     buffs: [],
     echo: { timer: 120, active: null },
     echoesCaught: 0,
+    trails: 0,
     // The relic being dug out, and every one freed so far.
     dig: { relic: RELICS[0].id, progress: 0 },
     relics: {},
     memories: 0,
     bonusMemories: 0,
     memoryUpgrades: {},
+    // Levels of the lesson that never ends.
+    depth: 0,
+    // The vow this cycle is lived under, and every vow kept.
+    vow: null,
+    vows: {},
     cycles: 0,
     // The message left for the next civilization, chosen at the ending.
     message: null,
@@ -48,12 +55,12 @@ export function createState(now = Date.now()) {
 }
 
 // A fresh cycle keeps everything the ruins remember and nothing else.
-function startCycle(state) {
+function startCycle(state, vow = null) {
   const fresh = createState(state.lastSaved);
   const buildings = state.memoryUpgrades.starterKit ? { scavenger: 10, camp: 10, foundry: 5 } : {};
   // Inherited salvage counts as recovered this cycle, so it reveals eras and
   // buildings, but it was already counted toward memories once.
-  const inherited = Math.floor(state.runEarned * getInheritanceRate(state));
+  const inherited = vow ? 0 : Math.floor(state.runEarned * getInheritanceRate(state));
   return {
     ...fresh,
     buildings,
@@ -65,11 +72,15 @@ function startCycle(state) {
     achievements: state.achievements,
     highestEra: state.highestEra,
     echoesCaught: state.echoesCaught,
+    trails: state.trails,
     dig: state.dig,
     relics: state.relics,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
     memoryUpgrades: state.memoryUpgrades,
+    depth: state.depth,
+    vow,
+    vows: state.vows,
     cycles: state.cycles,
     message: state.message,
     totalTime: state.totalTime,
@@ -90,7 +101,13 @@ export function getTotalMemories(state) {
 // Spent memories are always the price of the lessons owned, so changing or
 // retiring a lesson refunds it automatically.
 export function getSpentMemories(state) {
-  return MEMORY_UPGRADES.reduce((sum, u) => sum + (state.memoryUpgrades[u.id] ? u.cost : 0), 0);
+  let spent = MEMORY_UPGRADES.reduce((sum, u) => sum + (state.memoryUpgrades[u.id] ? u.cost : 0), 0);
+  for (let level = 0; level < state.depth; level++) spent += getDepthCost(level);
+  return spent;
+}
+
+export function getDepthCost(level) {
+  return Math.round(DEPTH.cost * DEPTH.scale ** level);
 }
 
 export function getAvailableMemories(state) {
@@ -122,7 +139,7 @@ function upgradeEffects(upgrades) {
 // later cycles run away.
 export function getMemoryStrength(state) {
   const m = state.memoryUpgrades;
-  return (m.deeperMemory ? 1 : m.deepMemory ? 0.75 : 0.5) * (state.message === 'warn' ? MESSAGE_MEMORY_STRENGTH : 1);
+  return (m.deeperMemory ? 1 : m.deepMemory ? 0.75 : 0.5) * (state.message === 'warn' ? MESSAGE_MEMORY_STRENGTH : 1) * (state.vows.amnesia ? 1.25 : 1);
 }
 
 export function getMemoryMultiplier(state, memories = getTotalMemories(state)) {
@@ -132,7 +149,7 @@ export function getMemoryMultiplier(state, memories = getTotalMemories(state)) {
 // Share of the last cycle's recovered salvage a new cycle starts with.
 export function getInheritanceRate(state) {
   const m = state.memoryUpgrades;
-  return (m.inheritance ? 0.01 : m.headStart ? 0.001 : 0) + (state.message === 'guide' ? MESSAGE_INHERITANCE : 0);
+  return (m.inheritance ? 0.01 : m.headStart ? 0.001 : 0) + (state.message === 'guide' ? MESSAGE_INHERITANCE : 0) + (state.vows.haste ? 0.01 : 0);
 }
 
 export function getAchievementBonus(state) {
@@ -142,7 +159,8 @@ export function getAchievementBonus(state) {
 export function getGlobalMultiplier(state) {
   const achievements = Object.keys(state.achievements).length;
   const { global, archivists } = upgradeEffects(state.upgrades);
-  return getMemoryMultiplier(state)
+  return (state.vow === 'amnesia' ? 1 : getMemoryMultiplier(state))
+    * DEPTH.bonus ** state.depth
     * (1 + getAchievementBonus(state) * achievements)
     * (1 + ARCHIVE_RATE * achievements) ** archivists
     * global
@@ -186,12 +204,14 @@ export function getRelicDigBonus(state) {
 }
 
 export function getClickValue(state) {
+  if (state.vow === 'silence') return 0;
   const { clickDoublers, clickShares } = upgradeEffects(state.upgrades);
   const hands = state.memoryUpgrades.rememberedHands;
   const base = 2 ** clickDoublers * (hands ? 2 : 1);
+  const strength = getRelicDigBonus(state) * (state.vows.silence ? 2 : 1);
   const handsBonus = state.buffs.reduce((sum, buff) => sum + (buff.clickSeconds || 0), 0) * getBaseSps(state);
   const welcome = state.message === 'welcome' ? MESSAGE_CLICK_SHARE : 0;
-  return (base + getSps(state) * (0.01 * (clickShares + (hands ? 1 : 0)) + welcome)) * getRelicDigBonus(state) + handsBonus;
+  return (base + getSps(state) * (0.01 * (clickShares + (hands ? 1 : 0)) + welcome)) * strength + handsBonus;
 }
 
 export function getStats(state) {
@@ -207,13 +227,18 @@ export function getStats(state) {
 // --- Buildings -------------------------------------------------------------
 
 function buildingDiscount(state) {
-  return state.memoryUpgrades.ancestralDiscount ? 0.9 : 1;
+  return (state.memoryUpgrades.ancestralDiscount ? 0.9 : 1) * (state.vows.scarcity ? 0.9 : 1) * buffMultiplier(state.buffs, 'discount');
+}
+
+// How many more of a building this cycle allows.
+export function getBuildingRoom(state, buildingId) {
+  return state.vow === 'scarcity' ? Math.max(0, VOW_BUILDING_LIMIT - count(state, buildingId)) : Infinity;
 }
 
 // Total price of the next `amount` buildings of one kind.
 export function getBuildingCost(state, buildingId, amount = 1) {
   const building = BUILDING_BY_ID[buildingId];
-  if (!building || amount < 1) return Infinity;
+  if (!building || amount < 1 || amount > getBuildingRoom(state, buildingId)) return Infinity;
   const first = building.cost * COST_SCALE ** count(state, buildingId) * buildingDiscount(state);
   return Math.ceil(first * (COST_SCALE ** amount - 1) / (COST_SCALE - 1));
 }
@@ -223,6 +248,7 @@ export function getMaxAffordable(state, buildingId) {
   if (!building) return 0;
   const first = building.cost * COST_SCALE ** count(state, buildingId) * buildingDiscount(state);
   let amount = Math.floor(Math.log(state.salvage * (COST_SCALE - 1) / first + 1) / Math.log(COST_SCALE));
+  amount = Math.min(amount, getBuildingRoom(state, buildingId));
   while (amount > 0 && getBuildingCost(state, buildingId, amount) > state.salvage) amount--;
   return Math.max(0, amount);
 }
@@ -250,12 +276,12 @@ export function getUpgradeCost(state, upgradeId) {
   const upgrade = UPGRADE_BY_ID[upgradeId];
   if (!upgrade) return Infinity;
   const m = state.memoryUpgrades;
-  return Math.ceil(upgrade.cost * (m.thePattern ? 0.75 : 1) * (m.rememberedBlueprints && upgrade.kind === 'building' ? 0.5 : 1));
+  return Math.ceil(upgrade.cost * (state.vows.bareHands ? 0.85 : 1) * (m.thePattern ? 0.75 : 1) * (m.rememberedBlueprints && upgrade.kind === 'building' ? 0.5 : 1));
 }
 
 export function isUpgradeUnlocked(state, upgradeId) {
   const upgrade = UPGRADE_BY_ID[upgradeId];
-  if (!upgrade || state.upgrades[upgradeId]) return false;
+  if (!upgrade || state.upgrades[upgradeId] || state.vow === 'bareHands') return false;
   const r = upgrade.requires;
   if (r.building && count(state, r.building) < r.owned) return false;
   if (r.clicks && state.clicks < r.clicks) return false;
@@ -320,7 +346,18 @@ function refresh(state) {
     for (let reached = next.era + 1; reached <= era; reached++) next = addLog(next, { kind: 'era', era: reached, first: reached > next.highestEra });
     next = { ...next, era, highestEra: Math.max(next.highestEra, era) };
   }
+  next = checkVow(next);
   return checkAchievements(next);
+}
+
+// A vow is kept the moment its goal is reached, and quietly lapses if its
+// time runs out. Either way the cycle carries on without the rule.
+function checkVow(state) {
+  const vow = VOW_BY_ID[state.vow];
+  if (!vow) return state;
+  if (vow.limit && state.runTime > vow.limit) return addLog({ ...state, vow: null }, { kind: 'vowBroken', id: vow.id });
+  if (state.era < vow.goal) return state;
+  return addLog({ ...state, vow: null, vows: { ...state.vows, [vow.id]: true } }, { kind: 'vow', id: vow.id });
 }
 
 export function checkAchievements(state) {
@@ -342,7 +379,7 @@ export function click(state, times = 1, rng = Math.random) {
   if (!Number.isInteger(times) || times < 1) return state;
   const value = getClickValue(state) * times;
   let next = { ...earn(state, value), clicks: state.clicks + times, clickEarned: state.clickEarned + value };
-  let progress = state.dig.progress + times;
+  let progress = state.dig.progress + times * buffMultiplier(state.buffs, 'digs');
   while (progress >= getRelicDigs(next)) {
     progress -= getRelicDigs(next);
     next = freeRelic(next, rng);
@@ -397,7 +434,7 @@ export function getEchoLifetime(state) {
 
 export function nextEchoDelay(state, rng = Math.random) {
   const delay = ECHO_SPAWN_MIN + rng() * (ECHO_SPAWN_MAX - ECHO_SPAWN_MIN);
-  return delay / resonance(state) / (state.memoryUpgrades.echoSense ? 1.5 : 1);
+  return delay / resonance(state) / (state.memoryUpgrades.echoSense ? 1.5 : 1) / (state.vows.darkness ? 1.25 : 1);
 }
 
 export function getBuffDuration(state, seconds) {
@@ -419,6 +456,7 @@ function pickEchoEffect(state, rng) {
 // Catch the visible echo. Returns the new state and what it gave.
 export function catchEcho(state, rng = Math.random) {
   if (!state.echo.active) return { state, effect: null };
+  if (state.echo.active.trail) return followTrail(state, rng);
   const effectId = pickEchoEffect(state, rng);
   const effect = ECHO_EFFECTS[effectId];
   let next = { ...state, echo: { timer: nextEchoDelay(state, rng), active: null }, echoesCaught: state.echoesCaught + 1 };
@@ -426,14 +464,37 @@ export function catchEcho(state, rng = Math.random) {
   if (effectId === 'cache') {
     amount = Math.min(state.salvage * 0.15, getBaseSps(state) * 900) + 13;
     next = earn(next, amount);
+  } else if (effectId === 'trail') {
+    next = { ...next, echo: { timer: 0, active: trailLight(1, rng) } };
   } else {
-    const buff = { id: effectId, remaining: getBuffDuration(state, effect.duration) };
-    if (effect.production) buff.production = effect.production;
-    if (effect.clickSeconds) buff.clickSeconds = effect.clickSeconds;
+    const buff = createBuff(effectId, getBuffDuration(state, effect.duration));
     next = { ...next, buffs: [...next.buffs.filter(b => b.id !== effectId), buff] };
   }
   next = addLog(next, { kind: 'echo', effect: effectId, amount });
   return { state: refresh(next), effect: { id: effectId, amount } };
+}
+
+// A buff carries whatever its effect changes: production, digs, prices.
+export function createBuff(id, remaining) {
+  const { production, clickSeconds, digs, discount } = ECHO_EFFECTS[id];
+  return { id, remaining, ...(production && { production }), ...(clickSeconds && { clickSeconds }), ...(digs && { digs }), ...(discount && { discount }) };
+}
+
+function trailLight(step, rng) {
+  return { x: 0.12 + rng() * 0.76, y: 0.14 + rng() * 0.62, remaining: ECHO_EFFECTS.trail.lifetime, trail: step };
+}
+
+function followTrail(state, rng) {
+  const { steps, stepSeconds } = ECHO_EFFECTS.trail;
+  const step = state.echo.active.trail;
+  const amount = getBaseSps(state) * stepSeconds * step + 10 * step;
+  const done = step >= steps;
+  const next = {
+    ...earn(state, amount),
+    trails: state.trails + (done ? 1 : 0),
+    echo: done ? { timer: nextEchoDelay(state, rng), active: null } : { timer: 0, active: trailLight(step + 1, rng) },
+  };
+  return { state: refresh(next), effect: { id: 'trail', step, done, amount } };
 }
 
 // --- Time ------------------------------------------------------------------
@@ -474,7 +535,7 @@ export function tick(state, dt, rng = Math.random, { offline = false } = {}) {
       active = null;
       timer = nextEchoDelay(state, rng);
     } else active = { ...active, remaining };
-  } else {
+  } else if (state.vow !== 'darkness') {
     timer -= dt;
     if (timer <= 0) {
       active = { x: 0.15 + rng() * 0.7, y: 0.15 + rng() * 0.7, remaining: getEchoLifetime(state) };
@@ -509,10 +570,20 @@ export function getNextMemoryAt(state) {
   return target ** 3 * MEMORY_DIVISOR;
 }
 
-export function turnCycle(state) {
+export function areVowsKnown(state) {
+  return !!state.memoryUpgrades.starterKit && state.cycles >= 2;
+}
+
+// Turn the cycle, living the next one under a vow if one is named.
+export function turnCycle(state, vow = null) {
+  if (vow !== null && (!VOW_BY_ID[vow] || state.vows[vow] || !areVowsKnown(state))) vow = null;
   const pending = getPendingMemories(state);
-  const next = startCycle({ ...state, memories: state.memories + pending, cycles: state.cycles + 1 });
-  return refresh(addLog(next, { kind: 'cycle', memories: pending, cycle: next.cycles }));
+  const next = startCycle({ ...state, memories: state.memories + pending, cycles: state.cycles + 1 }, vow);
+  return refresh(addLog(next, { kind: 'cycle', memories: pending, cycle: next.cycles, ...(vow && { vow }) }));
+}
+
+export function breakVow(state) {
+  return state.vow ? { ...state, vow: null } : state;
 }
 
 export function isMemoryUpgradeAvailable(state, id) {
@@ -525,6 +596,11 @@ export function buyMemoryUpgrade(state, id) {
   const upgrade = MEMORY_UPGRADE_BY_ID[id];
   if (getAvailableMemories(state) < upgrade.cost) return state;
   return refresh({ ...state, memoryUpgrades: { ...state.memoryUpgrades, [id]: true } });
+}
+
+export function buyDepth(state) {
+  if (!state.memoryUpgrades[DEPTH.requires] || getAvailableMemories(state) < getDepthCost(state.depth)) return state;
+  return refresh({ ...state, depth: state.depth + 1 });
 }
 
 // --- The ending ------------------------------------------------------------
