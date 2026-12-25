@@ -3,6 +3,7 @@
 // of discoveries for the ruins ticker. After the first cycle the ruins become personal: cycle
 // discoveries join the ticker, and after the ending the message you chose is
 // found carved into later civilizations' ruins.
+import { CROSSROADS } from './roads.js';
 
 export const CHAPTERS = {
   "1": {
@@ -220,10 +221,14 @@ const AGAIN_VOICES = [
   'My grandmother had a story about you. You were taller.',
 ];
 
+const roadVoices = ([era, which]) => CROSSROADS[era].roads[which].voices;
+
 // What someone says when pointed at: usually what is on their own mind.
-export function pickVoice({ era, who, vow = null, cycles = 0 }, rng = Math.random) {
+// Otherwise the vow they live under, a road they were sent down, or you.
+export function pickVoice({ era, who, vow = null, cycles = 0, roads = {} }, rng = Math.random) {
   const own = VOICES[era][who], roll = rng();
-  const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : null;
+  const taken = Object.entries(roads);
+  const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : taken.length && roll > 0.4 ? roadVoices(taken[Math.floor(rng() * taken.length)]) : null;
   return shared ? `${own.slice(0, own.indexOf(':'))}: “${shared[Math.floor(rng() * shared.length)]}”` : own;
 }
 

@@ -696,6 +696,9 @@ describe('crossroads', () => {
     const next = turnCycle({ ...taken, runEarned: 2e13 });
     expect(next.roads).toEqual({});
     expect(next.last.roads).toEqual({ 2: 0 });
+    const again = { ...next, era: 2, runEarned: 2e4 };
+    expect(takeRoad(again, 2, 0).achievements.otherWay).toBe(undefined);
+    expect(takeRoad(again, 2, 1).achievements.otherWay).toBe(true);
   });
 
   it('gives something and takes something', () => {

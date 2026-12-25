@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, pickDiscovery } from '../lore.js';
+import { CHAPTERS, CYCLE_DISCOVERIES, DISCOVERIES, MESSAGES, MESSAGE_DISCOVERIES, MIDWINTER_LINES, SIGHTS, pickDiscovery, pickVoice } from '../lore.js';
+import { CROSSROADS } from '../roads.js';
 import { buyBuilding, createState, getClickValue, getInheritanceRate, getMemoryMultiplier, getSps, leaveMessage, noticeSight, turnCycle } from '../engine.js';
 import { parseSave, serializeSave } from '../save.js';
 
@@ -87,5 +88,14 @@ describe('the ending', () => {
     const state = leaveMessage(withEcho(), 'guide');
     expect(parseSave(serializeSave(state)).message).toBe('guide');
     expect(parseSave(JSON.stringify({ ...JSON.parse(serializeSave(state)), message: 'forged' })).message).toBeNull();
+  });
+});
+
+describe('voices', () => {
+  it('bring up the roads people were sent down', () => {
+    const { voices } = CROSSROADS[2].roads[1];
+    const said = pickVoice({ era: 3, who: 1, cycles: 1, roads: { 2: 1 } }, sequence(0.5, 0, 0.9));
+    expect(voices.some(line => said.endsWith(`: “${line}”`))).toBe(true);
+    for (const { roads } of Object.values(CROSSROADS)) for (const road of roads) expect(road.voices.length).toBeGreaterThan(1);
   });
 });
