@@ -19,11 +19,15 @@ function Production({ state }) {
     .filter(b => b.made > 0).sort((a, b) => b.made - a.made);
   if (!lines.length) return null;
   const total = lines.reduce((sum, b) => sum + b.made, 0);
+  // What rounds to nothing is gathered into one line at the end.
+  const shown = lines.filter(b => b.made / total >= 0.0005);
+  const rest = lines.slice(shown.length);
+  const restShare = rest.reduce((sum, b) => sum + b.made, 0) / total * 100;
   return (
     <section>
       <h3>Where it comes from</h3>
       <ul className="production">
-        {lines.map(b => (
+        {shown.map(b => (
           <li key={b.id} className={`era-${b.era}`}>
             <Icon id={b.id} />
             <span>{b.plural}</span>
@@ -32,6 +36,7 @@ function Production({ state }) {
           </li>
         ))}
       </ul>
+      {rest.length > 0 && <p className="muted">Everything else makes {restShare < 0.1 ? 'less than 0.1' : restShare.toFixed(1)}%.</p>}
     </section>
   );
 }
@@ -41,7 +46,7 @@ function Pace({ state }) {
   const { eraTimes, last } = state;
   const eras = Object.keys(ERA_NAMES).map(Number).filter(era => eraTimes[era] !== undefined || last?.eraTimes[era] !== undefined);
   if (!eras.length) return null;
-  const cell = time => (time === undefined ? '–' : formatTime(time));
+  const cell = time => (time === undefined ? '–' : time < 1 ? 'at once' : formatTime(time));
   return (
     <section>
       <h3>When each era began</h3>
