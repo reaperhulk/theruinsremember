@@ -11,6 +11,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `save.js` — validated saves, backup, export/import, original-game welcome
   - `relics.js` — the thirty relics freed by hand-digging, and their tuning
   - `vows.js` — optional cycles lived under a rule, each kept once for a permanent reward
+  - `craft.js` — what each building's improvements are called, with a line about each
   - `lore.js` — chapters and ruins-ticker text for every era
 - `src/ui/` — React components, the canvas era scenes (`scenes/`), music and sound.
   - `iconArt.js`, `relicArt.js`, `vowArt.js` — SVG drawings on a 32×32 grid, tinted by era. Classes name tones, not colors.

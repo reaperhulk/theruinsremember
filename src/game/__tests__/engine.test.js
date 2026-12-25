@@ -224,6 +224,14 @@ describe('digging', () => {
   });
 });
 
+describe('building improvements', () => {
+  it('have a name and a line of their own, all different', () => {
+    const list = UPGRADES.filter(u => u.kind === 'building');
+    expect(list.filter(u => !u.name || !u.text)).toEqual([]);
+    expect(new Set(UPGRADES.map(u => u.name)).size).toBe(UPGRADES.length);
+  });
+});
+
 describe('kinships', () => {
   it('appear with enough of both buildings and strengthen both by a fixed amount', () => {
     const id = 'kin:colony:warpGate';

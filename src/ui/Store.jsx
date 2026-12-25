@@ -87,10 +87,14 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
           <div className={`upgrade-detail${focus ? '' : ' empty'}${Object.keys(upgrades).length < 3 ? ' teaching' : ''}`} aria-live="polite">
             {focus ? (
               <>
-                <strong>{focus.name}</strong>
-                <span>{focus.description}</span>
+                <span className="detail-head">
+                  <strong>{focus.name}</strong>
+                  <span className={wait == null && focusCost <= state.salvage ? 'cost ok' : 'cost'}>{formatAmount(focusCost)}{wait ? <small> · in {wait}</small> : null}</span>
+                </span>
+                {/* A discovery keeps its story until it is made. */}
+                {focus.text && focus.kind !== 'discovery' && <em>{focus.text}</em>}
                 <span className="detail-buy">
-                  <span className={wait == null && focusCost <= state.salvage ? 'cost ok' : 'cost'}>{formatAmount(focusCost)} salvage{wait ? <small> · in {wait}</small> : null}</span>
+                  <span>{focus.description}</span>
                   <button type="button" className="primary" disabled={focusCost > state.salvage}
                     onClick={() => { onBuy(focus.id); setSelected(null); }}>Buy</button>
                 </span>

@@ -1,3 +1,4 @@
+import { CRAFT } from './craft.js';
 import { DISCOVERY_UPGRADES } from './lore.js';
 import { RELICS } from './relics.js';
 
@@ -62,35 +63,36 @@ export const TIER_BONUS = 1.2;
 // The opening buildings (Eras 1–2) get bigger steps so the first minutes move quickly.
 export const EARLY_TIER_BONUS = 1.5;
 export const tierBonus = building => (building.era <= 2 ? EARLY_TIER_BONUS : TIER_BONUS);
+// The first twelve are named for each building in craft.js.
 const TIERS = [
-  { owned: 1, name: 'Improvised Tools' },
-  { owned: 5, name: 'Salvaged Blueprints' },
-  { owned: 10, name: 'Shared Tricks' },
-  { owned: 15, name: 'Better Handles' },
-  { owned: 20, name: 'Ancestral Methods' },
-  { owned: 25, name: 'Steady Hands' },
-  { owned: 30, name: 'Echoed Designs' },
-  { owned: 35, name: 'Found Schematics' },
-  { owned: 40, name: 'Practiced Crews' },
-  { owned: 45, name: 'Night Shifts' },
-  { owned: 50, name: 'Remembered Mastery' },
-  { owned: 60, name: 'Old Habits' },
-  { owned: 70, name: 'Second Nature' },
-  { owned: 80, name: 'Worn Grooves' },
-  { owned: 90, name: 'Perfect Recall' },
-  { owned: 100, name: 'The Pattern Holds' },
-  { owned: 125, name: 'Muscle of Ages' },
-  { owned: 150, name: 'Old as the Stars' },
-  { owned: 175, name: 'Always Built' },
-  { owned: 200, name: 'Built Before' },
-  { owned: 250, name: 'Inevitable' },
-  { owned: 300, name: 'Beyond Counting' },
-  { owned: 350, name: 'Part of the Land' },
-  { owned: 400, name: 'The Ground Itself' },
+  { owned: 1 },
+  { owned: 5 },
+  { owned: 10 },
+  { owned: 15 },
+  { owned: 20 },
+  { owned: 25 },
+  { owned: 30 },
+  { owned: 35 },
+  { owned: 40 },
+  { owned: 45 },
+  { owned: 50 },
+  { owned: 60 },
+  { owned: 70, name: 'Second Nature', text: 'They stopped thinking about it some time ago. It got better.' },
+  { owned: 80, name: 'Worn Grooves', text: 'The work has worn a path, and the path now does some of the work.' },
+  { owned: 90, name: 'Perfect Recall', text: 'Everything that went wrong once, going right.' },
+  { owned: 100, name: 'The Pattern Holds', text: 'A hundred of them. From above, they are not in rows after all.' },
+  { owned: 125, name: 'Muscle of Ages', text: 'The strength seems to come up through the floor.' },
+  { owned: 150, name: 'Old as the Stars', text: 'Some of these were here when you arrived. You had not liked to say.' },
+  { owned: 175, name: 'Always Built', text: 'There is no record of anyone deciding to begin.' },
+  { owned: 200, name: 'Built Before', text: 'You find the plans. They are for the next fifty.' },
+  { owned: 250, name: 'Inevitable', text: 'If you stopped, somebody else would come and finish.' },
+  { owned: 300, name: 'Beyond Counting', text: 'They count them anyway. It is a festival.' },
+  { owned: 350, name: 'Part of the Land', text: 'New maps show them as hills.' },
+  { owned: 400, name: 'The Ground Itself', text: 'You are not standing on the ruins. You are standing on these.' },
   // Added later. A tier's place in this list is part of its id, so new ones go last.
-  { owned: 225, name: 'Grandmother’s Way' },
-  { owned: 275, name: 'No Other Way' },
-  { owned: 325, name: 'Before the Word for It' },
+  { owned: 225, name: 'Grandmother’s Way', text: 'It takes longer, and it is right.' },
+  { owned: 275, name: 'No Other Way', text: 'Every shortcut has been tried. They all lead here.' },
+  { owned: 325, name: 'Before the Word for It', text: 'People were doing this before they could tell each other that they were.' },
 ];
 
 export const TIER_COUNTS = TIERS.map(tier => tier.owned).sort((a, b) => a - b);
@@ -176,11 +178,13 @@ function buildUpgrades() {
   const list = [];
   for (const building of BUILDINGS) {
     for (const [index, tier] of TIERS.entries()) {
+      const [name, text] = CRAFT[building.id][index] ?? [];
       list.push({
         id: `${building.id}:${index + 1}`,
         kind: 'building',
         building: building.id,
-        name: `${building.plural}: ${tier.name}`,
+        name: name ?? `${building.plural}: ${tier.name}`,
+        text: text ?? tier.text,
         cost: Math.ceil(building.cost * TIER_PRICE * COST_SCALE ** tier.owned),
         description: `${building.plural} produce ${Math.round((tierBonus(building) - 1) * 100)}% more.`,
         requires: { building: building.id, owned: tier.owned },
@@ -195,8 +199,9 @@ function buildUpgrades() {
       pair: [older, newer],
       era: b.era,
       name,
+      text,
       cost: Math.ceil(b.cost * TIER_PRICE * COST_SCALE ** KIN_NEWER),
-      description: `${text} ${a.plural} and ${b.plural} produce ${Math.round((KIN_BONUS - 1) * 100)}% more.`,
+      description: `${a.plural} and ${b.plural} produce ${Math.round((KIN_BONUS - 1) * 100)}% more.`,
       requires: { both: { [older]: KIN_OLDER, [newer]: KIN_NEWER } },
     });
   }

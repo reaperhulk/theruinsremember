@@ -248,9 +248,13 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 @keyframes tile-shine { 0%, 70% { background-position: 130% 0; } 100% { background-position: -40% 0; } }
 .low-power .upgrade-tile.affordable::after { display: none; }
 .upgrade-tile.selected { outline: 2px solid var(--text); outline-offset: 1px; }
-.upgrade-detail { min-height: 4.2em; margin-top: 0.4rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.upgrade-detail { min-height: 6.1em; margin-top: 0.4rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.upgrade-detail em { color: var(--muted); }
+.detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; }
+.detail-head .cost { flex: none; }
 .detail-buy { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .detail-buy button { padding: 0.25em 1em; }
+@media (hover: hover) { .detail-buy button { display: none; } }
 .upgrade-detail .cost { color: var(--danger); font-variant-numeric: tabular-nums; }
 .upgrade-detail .cost.ok { color: var(--good); }
 

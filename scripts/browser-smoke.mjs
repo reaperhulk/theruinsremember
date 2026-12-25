@@ -85,7 +85,7 @@ async function play(name, viewport) {
     // The first tap only shows what the improvement does.
     await tile.tap();
     const detail = await page.$eval('.upgrade-detail', el => el.textContent);
-    check(Object.keys((await s.state()).upgrades).length === 0 && /salvage/.test(detail), `${name}: the first tap bought the improvement instead of showing it (${detail})`);
+    check(Object.keys((await s.state()).upgrades).length === 0 && /twice|produce|All production/.test(detail), `${name}: the first tap bought the improvement instead of showing it (${detail})`);
     await tile.tap();
   } else await tile.click();
   state = await s.state();
