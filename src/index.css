@@ -150,6 +150,8 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .chapter-card small { text-transform: uppercase; letter-spacing: 0.35em; font-size: 0.7rem; color: var(--chapter); }
 .chapter-card strong { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 400; letter-spacing: 0.06em; text-shadow: 0 0 18px color-mix(in srgb, var(--chapter) 70%, transparent); }
 .chapter-card em { font-size: 0.8rem; font-style: normal; color: var(--good); }
+/* A name may be one long word. */
+:is(.chapter-card strong, .strata strong, .ticker) { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .chapter-card span { font-size: 0.85rem; font-style: italic; max-width: 34em; }
 @keyframes chapter-in { 0%, 12% { opacity: 0; transform: translateY(-10px); } 22%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .floater {

@@ -95,7 +95,7 @@ export function getBestBuilding(state) {
 // What a civilization asked to be called, tidied, or null.
 export const NAME_LENGTH = 28;
 export function cleanName(name) {
-  return typeof name === 'string' ? name.replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, NAME_LENGTH).trim() || null : null;
+  return typeof name === 'string' ? [...name.replace(/[\p{Cc}\p{Cn}\p{Cs}\s]+/gu, ' ').trim()].slice(0, NAME_LENGTH).join('').trim() || null : null;
 }
 
 // A fresh cycle keeps everything the ruins remember and nothing else.

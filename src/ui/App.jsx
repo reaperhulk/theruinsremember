@@ -476,7 +476,7 @@ export function App() {
           ))}
         </nav>
         <Store state={state} mode={buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
-        <Journal state={state} here={here} onVisit={era => setVisit({ era, from: state.era, cycle: state.cycles })} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
+        <Journal state={state} here={here} onVisit={era => { setRising(null); setVisit({ era, from: state.era, cycle: state.cycles }); }} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={onImport} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />
