@@ -15,13 +15,16 @@ function useSaveOwnership() {
     let alive = true;
     let release;
     const controller = new AbortController();
+    let waited = false;
     const timeout = setTimeout(() => {
-      controller.abort();
-      if (alive) setWarning('The ruins are open in another tab. Close it and reload here to continue.');
+      waited = true;
+      if (alive) setWarning('The ruins are open in another tab. Close it, and this one will carry on.');
     }, 2000);
     navigator.locks.request(`${SAVE_KEY}:writer`, { signal: controller.signal }, async () => {
       clearTimeout(timeout);
       if (!alive) return;
+      // What this tab loaded is out of date by now, so start from the save again.
+      if (waited) { window.location.reload(); return; }
       setOwned(true);
       await new Promise(resolve => { release = resolve; });
     }).catch(error => {
