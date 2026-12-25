@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ACHIEVEMENTS, ARCHIVE_RATE, BUILDINGS, EARLY_TIER_BONUS, ECHO_EFFECTS, ERA_THRESHOLDS, TIER_BONUS, UPGRADES, tierBonus } from '../data.js';
 import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
-  getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
-  getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, tick, turnCycle,
+  getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
+  getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
   createBuff, getRelicDigs, getRelicReward, getRelicsFound, strikeSeam,
 } from '../engine.js';
 import { RELICS, RELIC_DIG_BONUS } from '../relics.js';
@@ -224,6 +224,23 @@ describe('digging', () => {
   });
 });
 
+describe('kinships', () => {
+  it('appear with enough of both buildings and strengthen both by a fixed amount', () => {
+    const id = 'kin:colony:warpGate';
+    const almost = rich({ ...createState(0), buildings: { colony: 15, warpGate: 7 } });
+    expect(isUpgradeUnlocked(almost, id)).toBe(false);
+    const both = { ...almost, buildings: { colony: 15, warpGate: 8 } };
+    const before = getBuildingUnitSps(both, 'colony');
+    const kin = buyUpgrade(both, id);
+    expect(kin.upgrades[id]).toBe(true);
+    // Achievements earned by the purchase itself are divided out.
+    const others = getGlobalMultiplier(kin) / getGlobalMultiplier(both);
+    expect(getBuildingUnitSps(kin, 'colony') / others).toBeCloseTo(before * 1.2);
+    const more = { ...kin, buildings: { colony: 200, warpGate: 8 } };
+    expect(getBuildingUnitSps(more, 'warpGate')).toBeCloseTo(getBuildingUnitSps(kin, 'warpGate'));
+  });
+});
+
 describe('the last cycle', () => {
   it('is remembered, and measured against', () => {
     let state = { ...createState(0), runTime: 600, runEarned: ERA_THRESHOLDS[3], totalEarned: 1e13, buildings: { camp: 12 } };
@@ -317,7 +334,11 @@ describe('upgrades', () => {
     const discoveries = UPGRADES.filter(u => u.kind === 'discovery');
     expect(discoveries.length).toBeGreaterThan(80);
     expect(new Set(discoveries.map(u => u.text)).size).toBe(discoveries.length);
-    for (let i = 1; i < discoveries.length; i++) expect(discoveries[i].requires.earned).toBe(discoveries[i - 1].requires.earned * 2);
+    for (let i = 1; i < discoveries.length; i++) {
+      const step = discoveries[i].requires.earned / discoveries[i - 1].requires.earned;
+      expect(step).toBeGreaterThan(1.4);
+      expect(step).toBeLessThan(2.01);
+    }
     const first = discoveries[0];
     let state = { ...createState(0), salvage: 1e6, runEarned: first.requires.earned - 1, totalEarned: 1e6 };
     expect(getAvailableUpgrades(state).some(u => u.id === first.id)).toBe(false);

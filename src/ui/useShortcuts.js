@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 export const SHORTCUTS = [
   ['Space', 'Dig'],
   ['F', 'Strike the bright seam'],
-  ['G', 'Catch the glimmer'],
+  ['G', 'Catch the glimmer (the left one of a pair)'],
+  ['H', 'Catch the right one of a pair'],
   ['1 – 0', 'Buy a building, newest first'],
   ['U', 'Buy every improvement you can afford'],
   ['B', 'Change how many buildings you buy at once'],

@@ -95,6 +95,31 @@ const TIERS = [
 
 export const TIER_COUNTS = TIERS.map(tier => tier.owned).sort((a, b) => a - b);
 
+// Kinships: what two neighboring buildings teach each other. Owning enough of
+// both reveals one, and both then produce more. The bonus is fixed, never per
+// building owned, so old buildings help new ones without running away.
+export const KIN_BONUS = 1.2;
+const KIN_OLDER = 15;
+const KIN_NEWER = 8;
+const KINSHIPS = [
+  ['railyard', 'serverFarm', 'The Timetable', 'The network keeps the trains’ old schedule. It never lost it.'],
+  ['serverFarm', 'neuralLab', 'Something to Read', 'The labs ask the servers one question a day, and like the answers.'],
+  ['neuralLab', 'launchPad', 'A Trajectory by Heart', 'Nobody taught the labs orbital mechanics.'],
+  ['launchPad', 'orbitalStation', 'The Same Bolts', 'Every docking clamp fits a rocket you had not designed yet.'],
+  ['orbitalStation', 'asteroidMine', 'Falling Upward', 'Ore arrives at the station by itself, on tracks nobody laid.'],
+  ['asteroidMine', 'colony', 'Hollow Homes', 'The deepest tunnels already have doors, at the right height.'],
+  ['colony', 'warpGate', 'Letters Home', 'Mail comes through the gate addressed to houses still being built.'],
+  ['warpGate', 'seedShip', 'The Way Is Known', 'The ships stop asking the gates for directions.'],
+  ['seedShip', 'dysonSwarm', 'A Garden Facing the Sun', 'The seeds open toward the swarm before it is lit.'],
+  ['dysonSwarm', 'stellarForge', 'Borrowed and Returned', 'What the forges burn, the collectors catch again.'],
+  ['stellarForge', 'hyperlane', 'Rails, Once More', 'The lanes are laid at the gauge of your first rail yard.'],
+  ['hyperlane', 'galacticArchive', 'Every Road a Shelf', 'Travelers arrive remembering books they have not opened.'],
+  ['galacticArchive', 'voidBridge', 'Footnotes in the Dark', 'The archive has always had a wing on the far side.'],
+  ['voidBridge', 'cosmicLoom', 'Warp and Weft', 'Seen from far enough away, the bridges are thread.'],
+  ['cosmicLoom', 'realityEngine', 'The Pattern Next Door', 'Pull one strand here and another sky straightens.'],
+  ['realityEngine', 'echo', 'Both Sides of the Glass', 'You wave. For once, you wave first.'],
+];
+
 const CLICK_DOUBLERS = [
   { id: 'callousedHands', name: 'Calloused Hands', cost: 100, clicks: 1, description: 'Clicking is twice as effective.' },
   { id: 'steadyGrip', name: 'Steady Grip', cost: 500, clicks: 50, description: 'Clicking is twice as effective.' },
@@ -161,6 +186,19 @@ function buildUpgrades() {
         requires: { building: building.id, owned: tier.owned },
       });
     }
+  }
+  for (const [older, newer, name, text] of KINSHIPS) {
+    const [a, b] = [older, newer].map(id => BUILDINGS.find(building => building.id === id));
+    list.push({
+      id: `kin:${older}:${newer}`,
+      kind: 'kin',
+      pair: [older, newer],
+      era: b.era,
+      name,
+      cost: Math.ceil(b.cost * TIER_PRICE * COST_SCALE ** KIN_NEWER),
+      description: `${text} ${a.plural} and ${b.plural} produce ${Math.round((KIN_BONUS - 1) * 100)}% more.`,
+      requires: { both: { [older]: KIN_OLDER, [newer]: KIN_NEWER } },
+    });
   }
   for (const doubler of CLICK_DOUBLERS) {
     list.push({ id: doubler.id, kind: 'clickDouble', name: doubler.name, cost: doubler.cost, description: doubler.description, requires: { clicks: doubler.clicks } });
@@ -311,11 +349,19 @@ function buildAchievements() {
   for (const [count, name] of [[1, 'A Promise Kept'], [3, 'Devout'], [6, 'By Every Rule']]) {
     add('cycle', `vows:${count}`, count, name, `Keep ${plural(count, 'vow')}.`, s => Object.keys(s.vows).length);
   }
+  // Moments of play rather than totals. All of them can be had in any cycle.
+  add('moments', 'chain:10', 10, 'In One Breath', 'Strike 10 seams in a row without letting one close.', s => s.dig.chain);
+  add('moments', 'chain:25', 25, 'The Stone Leads', 'Strike 25 seams in a row without letting one close.', s => s.dig.chain);
+  add('moments', 'gifts:2', 2, 'Everything at Once', 'Have two glimmer effects at the same time.', s => s.buffs.length);
+  add('moments', 'gifts:3', 3, 'All the Light There Is', 'Have three glimmer effects at the same time.', s => s.buffs.length);
+  add('moments', 'beyond', 1, 'Further Than Before', 'Recover more in a cycle than the cycle before it.', s => (s.last?.passed ? 1 : 0));
+  add('moments', 'swift:5', 1, 'The Short Way', `Reach the ${ERA_NAMES[5]} era within 15 minutes of the cycle turning.`, s => (s.eraTimes[5] <= 900 ? 1 : 0));
+  add('moments', 'swift:8', 1, 'You Know the Road', `Reach the ${ERA_NAMES[8]} era within an hour of the cycle turning.`, s => (s.eraTimes[8] <= 3600 ? 1 : 0));
   add('glimmers', 'trail', 1, 'Where It Was Leading', 'Follow a trail of light to its end.', s => s.trails);
   add('cycle', 'message', 1, 'The Ruins Remember', 'Leave a message for the next civilization.', s => (s.message ? 1 : 0));
   return list;
 }
 
-export const ACHIEVEMENT_GROUPS = { salvage: 'Salvage', digging: 'Digging', building: 'Building', eras: 'Eras', glimmers: 'Glimmers', cycle: 'The cycle' };
+export const ACHIEVEMENT_GROUPS = { salvage: 'Salvage', digging: 'Digging', building: 'Building', eras: 'Eras', glimmers: 'Glimmers', moments: 'Moments', cycle: 'The cycle' };
 export const ACHIEVEMENTS = buildAchievements();
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));

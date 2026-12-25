@@ -73,7 +73,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
                     if (tap?.touch && !tap.wasSelected) { setSelected(upgrade.id); return; }
                     if (affordable) { onBuy(upgrade.id); setSelected(null); } else setSelected(upgrade.id);
                   }}>
-                  <Icon id={upgradeIcon(upgrade)} />
+                  {upgrade.pair ? upgrade.pair.map(id => <Icon key={id} id={id} />) : <Icon id={upgradeIcon(upgrade)} />}
                   {upgrade.requires.owned && <span className="tier" aria-hidden="true">{upgrade.requires.owned}</span>}
                 </button>
               );

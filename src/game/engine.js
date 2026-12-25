@@ -1,7 +1,7 @@
 // Pure game logic. Every function takes a state and returns a new one (or the
 // same object when nothing changed); nothing here touches the browser.
 import {
-  ACHIEVEMENTS, BUILDINGS, BUILDING_BY_ID, COST_SCALE, ECHO_EFFECTS, ECHO_LIFETIME, PAIR_CHANCE, PAIR_FROM, PAIR_LIFETIME,
+  ACHIEVEMENTS, BUILDINGS, BUILDING_BY_ID, COST_SCALE, ECHO_EFFECTS, ECHO_LIFETIME, KIN_BONUS, PAIR_CHANCE, PAIR_FROM, PAIR_LIFETIME,
   ARCHIVE_RATE, DEPTH, tierBonus, ECHO_SPAWN_MAX, ECHO_SPAWN_MIN, ERA_COUNT, ERA_THRESHOLDS, MEMORY_DIVISOR, TIER_COUNTS,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
@@ -125,7 +125,7 @@ const upgradeEffectCache = new WeakMap();
 function upgradeEffects(upgrades) {
   let effects = upgradeEffectCache.get(upgrades);
   if (effects) return effects;
-  effects = { tiers: {}, global: 1, archivists: 0, clickDoublers: 0, clickShares: 0 };
+  effects = { tiers: {}, kin: {}, global: 1, archivists: 0, clickDoublers: 0, clickShares: 0 };
   for (const id of Object.keys(upgrades)) if (UPGRADE_BY_ID[id]) addEffect(effects, UPGRADE_BY_ID[id]);
   upgradeEffectCache.set(upgrades, effects);
   return effects;
@@ -133,6 +133,7 @@ function upgradeEffects(upgrades) {
 
 function addEffect(effects, upgrade) {
   if (upgrade.kind === 'building') effects.tiers[upgrade.building] = (effects.tiers[upgrade.building] || 0) + 1;
+  else if (upgrade.kind === 'kin') for (const id of upgrade.pair) effects.kin[id] = (effects.kin[id] || 1) * KIN_BONUS;
   else if (upgrade.kind === 'global' || upgrade.kind === 'discovery') effects.global *= upgrade.value;
   else if (upgrade.kind === 'archive') effects.archivists++;
   else if (upgrade.kind === 'clickDouble') effects.clickDoublers++;
@@ -144,7 +145,7 @@ function addEffect(effects, upgrade) {
 // copying the whole list each time is most of what a simulated player does.
 export function previewUpgrade(state, upgradeId) {
   const known = upgradeEffects(state.upgrades);
-  const effects = { ...known, tiers: { ...known.tiers } };
+  const effects = { ...known, tiers: { ...known.tiers }, kin: { ...known.kin } };
   addEffect(effects, UPGRADE_BY_ID[upgradeId]);
   const upgrades = {};
   upgradeEffectCache.set(upgrades, effects);
@@ -193,7 +194,8 @@ export function getGlobalMultiplier(state) {
 }
 
 export function getBuildingMultiplier(state, buildingId) {
-  return tierBonus(BUILDING_BY_ID[buildingId]) ** (upgradeEffects(state.upgrades).tiers[buildingId] || 0);
+  const { tiers, kin } = upgradeEffects(state.upgrades);
+  return tierBonus(BUILDING_BY_ID[buildingId]) ** (tiers[buildingId] || 0) * (kin[buildingId] || 1);
 }
 
 function buffMultiplier(buffs, key) {
@@ -307,6 +309,7 @@ export function getUpgradeCost(state, upgradeId) {
 const meets = (state, upgrade, achievements) => {
   const r = upgrade.requires;
   return !(r.building && count(state, r.building) < r.owned)
+    && !(r.both && Object.entries(r.both).some(([id, owned]) => count(state, id) < owned))
     && !(r.earned && state.runEarned < r.earned)
     && !(r.era && state.era < r.era)
     && !(r.clicks && state.clicks < r.clicks)

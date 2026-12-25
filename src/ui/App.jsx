@@ -349,6 +349,7 @@ export function App() {
     ' ': () => digRef.current?.(),
     f: () => { if (state.dig.seam) digRef.current?.(true); },
     g: () => { if (state.echo.active) catchTheEcho(); },
+    h: () => { if (state.echo.active?.pair) catchTheEcho(1); },
     u: () => { if (getAvailableUpgrades(state).some(u => getUpgradeCost(state, u.id) <= state.salvage)) onBuyAll(); },
     b: () => setBuyMode(BUY_MODES[(BUY_MODES.indexOf(settings.buyMode) + 1) % BUY_MODES.length]),
     m: toggleMusic,

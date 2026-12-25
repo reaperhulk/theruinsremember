@@ -629,7 +629,8 @@ export function pickDiscovery({ era, cycles = 0, message = null, remnants = [] }
 }
 
 // Discoveries: one appears each time a cycle's recovered salvage doubles
-// (2^doubling), carrying a piece of the story from that era.
+// (2^doubling), carrying a piece of the story from that era. They come twice as
+// often from the Solar System to the Dyson era, the longest stretch of a first cycle.
 export const DISCOVERY_UPGRADES = [
   { doubling: 7, name: "Strange Metal Fragments", text: "Scavengers find metal shards in the crash debris — too precise, too old. These aren't from your ship." },
   { doubling: 8, name: "Buried Foundation", text: "Digging a latrine, a settler hits stone — cut stone, laid in perfect rows, under millennia of soil." },
@@ -662,19 +663,33 @@ export const DISCOVERY_UPGRADES = [
   { doubling: 35, name: "Abandoned Colony", text: "Titan's colony domes are intact but empty. Dinner plates still set on tables. Whatever happened, it happened fast." },
   { doubling: 36, name: "Terraform Scars", text: "The neighboring planet bears the unmistakable scars of terraforming — atmospheric processors rusting on plateaus, canal systems choked with red dust. Someone tried to make this world green. The timeline puts it at fifty thousand years ago." },
   { doubling: 37, name: "Abandoned Belongings", text: "The colony dome is pressurized. Inside: personal effects. A child's drawing of two suns. A journal in an unknown script. A photograph — faded, cracked — of a family standing in front of this exact dome. In the background, your ship, landing." },
+  { doubling: 37.5, name: "Second Moon", text: "The survey logs a second moon where the charts show one. By morning the charts show two, in ink that has been dry for years." },
   { doubling: 38, name: "The Matching Star Map", text: "The ancient star map is perfect — every system cataloged, every resource noted, every route plotted. Your expansion plan, drafted by committee last year, matches it point for point. The map is dated. It's from the next cycle." },
+  { doubling: 38.5, name: "Your Chair", text: "In the oldest colony, one chair in the council room is worn to the shape of whoever sits in yours." },
   { doubling: 39, name: "Asteroid Discovery", text: "The asteroid has been hollowed out and refilled with sorted minerals — a cache left by hands that knew exactly what you would need." },
+  { doubling: 39.5, name: "Rain Schedule", text: "The dome's weather computer still has a rain schedule pinned up. It has the date of your landing circled, and the word \"finally.\"" },
   { doubling: 40, name: "Ancient FTL Beacon", text: "The beacon has been pulsing for ten thousand years. Its message, once decoded: coordinates. Hundreds of dead worlds." },
+  { doubling: 40.5, name: "Return Address", text: "The first probe through the gate comes back carrying a second probe, identical, older, with your return address on it." },
   { doubling: 41, name: "Dead Civilization", text: "You reach a star system marked on the ancient maps. Cities of glass, silent and perfect. Population: zero." },
+  { doubling: 41.5, name: "Quiet Hours", text: "Every dead city went silent at the same hour of its own day. It was early evening. The lamps had just been lit." },
   { doubling: 42, name: "Star Map Network", text: "The beacons form a network — a map of every civilization that ever rose and fell. Your star is on it. Marked \"active.\"" },
+  { doubling: 42.5, name: "Parallel Tracks", text: "Two shipping lanes run side by side between the stars. You laid one of them last month." },
   { doubling: 43, name: "Echoing Beacon", text: "An ancient FTL beacon activates as you approach. Its signal predates your arrival by millennia — but it's broadcasting your ship's transponder code." },
+  { doubling: 43.5, name: "Star Named for You", text: "A naval chart lists a small red star under your family name. The entry is nine thousand years old, and spelled correctly." },
   { doubling: 44, name: "Star Graveyard", text: "A cluster of dead stars, each surrounded by debris that was once a civilization. Every one reached exactly this stage of development." },
+  { doubling: 44.5, name: "Seed Vault", text: "The vault opens for the first time in an age. One drawer is empty. The label describes the garden you planted on the day you crashed." },
   { doubling: 45, name: "Spacetime Grooves", text: "Star routes trace the same paths the precursors used. The spacetime grooves make travel effortless — like water finding old channels worn smooth by a thousand floods." },
+  { doubling: 45.5, name: "The Long Queue", text: "Outside a ruined port, ships drift in a neat line, engines cold, still waiting for clearance. The tower had run out of people to give it." },
   { doubling: 46, name: "Dark Matter Surge", text: "A dark matter wavefront sweeps through your territory on a schedule that matches ancient timing logs found in the precursor archives." },
+  { doubling: 46.5, name: "Half a Conversation", text: "A relay has been answering a call for six thousand years. Tonight, for the first time, you hear the other side of it. It is your own voice." },
   { doubling: 47, name: "Stellar Nursery", text: "A stellar nursery blooms. Each newborn star has a planet with breathable air and tilled soil." },
+  { doubling: 47.5, name: "Shade", text: "One collector in the swarm was turned away from the star. Behind it, in the shadow, somebody kept a bench." },
   { doubling: 48, name: "The Dark Sphere", text: "The Dyson sphere is older than your sun. Its builders left no name, no record — only this impossible monument to ambition." },
+  { doubling: 48.5, name: "Spare Parts", text: "The sphere's stores hold one replacement for everything, and two of the part your crews broke this morning." },
   { doubling: 49, name: "Identical Design", text: "Your engineers overlay their Dyson blueprints on the ancient sphere. A perfect match. They hadn't shared their plans with anyone." },
+  { doubling: 49.5, name: "Sunrise, Rehearsed", text: "Before the swarm lit, its builders practiced the sunrise with lanterns. The lanterns are still hanging, in order." },
   { doubling: 50, name: "Sphere Whispers", text: "Deep in the sphere's core, sensors detect faint EM patterns. Not random noise — structured, repetitive. Like a heartbeat, or a countdown." },
+  { doubling: 50.5, name: "Margin Notes", text: "In the margin of the sphere's master plan: \"Ask them to leave the valley open this time.\" You had just decided to." },
   { doubling: 51, name: "Mirror Sphere", text: "The abandoned Dyson sphere's control interface accepts your authentication codes. It was built by hands with the same fingerprints as yours." },
   { doubling: 52, name: "Stellar Archive", text: "Inside the sphere, a library of stellar engineering data. The last entry reads: 'If you are reading this, you are us. Do not build the Engine.'" },
   { doubling: 53, name: "Resonance Cascade", text: "Your stellar forge resonates with frequencies from the ancient sphere. For a moment, both activate simultaneously across a million years." },
