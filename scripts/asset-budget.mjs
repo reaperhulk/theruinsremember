@@ -12,7 +12,8 @@ for (const name of files) {
 // around the ring, CSS from 36000 for what the counter and the new
 // glimmer needed, and JavaScript from 520000 for geodes, charts and wandering. CSS went from 38000 for the building cards,
 // and JavaScript from 560000 and gzip from 200000 for the second passers-by.
-// JavaScript from 600000 and gzip from 215000 for the crossroads, the animals and the standing stones. React is a third of it. Everything is authored in code: no image or audio downloads.
-const limits = { javascript: 620000, css: 42000, gzip: 222000 };
+// JavaScript from 600000 and gzip from 215000 for the crossroads, the animals, the
+// standing stones, the festivals and eighty more lines for the ticker. React is a third of it. Everything is authored in code: no image or audio downloads.
+const limits = { javascript: 620000, css: 42000, gzip: 226000 };
 for (const key of Object.keys(limits)) if (totals[key] > limits[key]) throw new Error(`${key}: ${totals[key]} bytes exceeds ${limits[key]}`);
 console.log(`Asset budgets pass: ${JSON.stringify(totals)} bytes`);

@@ -42,7 +42,7 @@ const WANDER_EVERY = 90000;
 // Phones have room for two lines, so they get the short ones.
 const TICKER_SHORT = 104;
 // How many lines pass before one can come back.
-const TICKER_MEMORY = 14;
+const TICKER_MEMORY = 24;
 // Stands in for the last thing announced when a save has just been imported.
 const IMPORTED = {};
 
