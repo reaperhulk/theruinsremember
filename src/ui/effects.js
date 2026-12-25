@@ -174,6 +174,10 @@ export function createEffects(ctx, bus) {
         at += long + 0.025;
       });
     },
+    // Not enough salvage: a knuckle on an empty box.
+    refused() {
+      for (const at of [0, 0.09]) { tone(150, { at, length: 0.07, gain: 0.07, to: 95 }); hiss(700, { at, length: 0.03, gain: 0.03, q: 1.2 }); }
+    },
     faded(era) {
       const note = key(era);
       [4, 2, 0].forEach((degree, i) => tone(note(degree, 3), { at: i * 0.12, length: 0.5, gain: 0.014, attack: 0.04, echo: 1 }));

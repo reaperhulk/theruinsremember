@@ -4,12 +4,20 @@ import {
   getAvailableUpgrades, getBuildingCost, getBuildingRoom, getBuildingUnitSps, getClickValue, getMaxAffordable, getNextTier, getSps,
   getUpgradeCost, isBuildingRevealed, previewUpgrade,
 } from '../game/engine.js';
+import { playRefused } from './AudioManager.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
 import { upgradeIcon } from './iconArt.js';
 import { BUY_MODES } from './settings.js';
 import { Icon } from './icons.jsx';
 
 const TILES_SHOWN = 12;
+
+// Not enough for it: the price shakes its head.
+function refuse(price) {
+  playRefused();
+  if (!price || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  price.animate([0, -4, 4, -3, 2, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 260 });
+}
 
 function upgradeEra(upgrade) {
   return upgrade.kind === 'building' ? BUILDING_BY_ID[upgrade.building].era : upgrade.era || 1;
@@ -75,12 +83,12 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
                   onPointerDown={event => { press.current = { id: upgrade.id, touch: event.pointerType !== 'mouse', wasSelected: selected === upgrade.id }; }}
                   onPointerEnter={event => { if (event.pointerType === 'mouse') setSelected(upgrade.id); }}
                   onFocus={() => setSelected(upgrade.id)}
-                  onClick={() => {
+                  onClick={event => {
                     const tap = press.current?.id === upgrade.id ? press.current : null;
                     press.current = null;
                     // Touch: the first tap shows what it does, the second buys it.
                     if (tap?.touch && !tap.wasSelected) { setSelected(upgrade.id); return; }
-                    if (affordable) { onBuy(upgrade.id); setSelected(null); } else setSelected(upgrade.id);
+                    if (affordable) { onBuy(upgrade.id); setSelected(null); } else { setSelected(upgrade.id); refuse(event.currentTarget.closest('.upgrades').querySelector('.cost')); }
                   }}>
                   {upgrade.pair ? upgrade.pair.map(id => <Icon key={id} id={id} />) : <Icon id={upgradeIcon(upgrade)} />}
                   {upgrade.requires.owned && <span className="tier" aria-hidden="true">{upgrade.requires.owned}</span>}
@@ -124,7 +132,7 @@ const BuildingRow = memo(function BuildingRow({ id, owned, amount, cost, afforda
     <li>
       <button type="button" className={`building era-${building.era}${affordable ? ' affordable' : ''}${together ? ' together' : ''}`}
         aria-disabled={!affordable}
-        onClick={() => affordable && onBuy(id, amount)}
+        onClick={event => (affordable ? onBuy(id, amount) : refuse(event.currentTarget.querySelector('.building-cost')))}
         title={`${building.description}\nEach produces ${unit}/s.${owned ? ` ${owned} produce ${total}/s (${share}% of total).` : ''}${tier ? `\nThe next improvement needs ${tier} owned.` : ''}`}>
         <span className="building-icon"><Icon id={id} /></span>
         <span className="building-name">

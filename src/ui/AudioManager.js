@@ -59,6 +59,7 @@ export const playCaught = era => cue('caught', 300, era);
 export const playTrail = (era, step) => cue('trail', 60, era, step);
 export const playSpeak = (era, who, words) => cue('speak', 1500, era, who, words);
 export const playHandle = id => cue('handle', 120, id);
+export const playRefused = () => cue('refused', 200);
 export const playFaded = era => cue('faded', 1000, era);
 export const playAchievement = era => cue('achievement', 2500, era);
 export const playDiscovery = () => cue('discovery', 2500);

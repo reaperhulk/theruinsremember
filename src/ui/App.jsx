@@ -9,7 +9,7 @@ import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic, playSpeak, playStrike, playTrail,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRefused, playRelic, playSpeak, playStrike, playTrail,
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { isMidwinter } from './scenes/midwinter.js';
@@ -352,6 +352,7 @@ export function App() {
       if (!building) return;
       const amount = buyMode === 'max' ? Math.max(1, getMaxAffordable(state, building.id)) : buyMode;
       if (getBuildingCost(state, building.id, amount) <= state.salvage) onBuyBuilding(building.id, amount);
+      else playRefused();
     },
   });
 
