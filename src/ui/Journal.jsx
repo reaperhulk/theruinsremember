@@ -238,7 +238,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const confirm = useRef(null);
   // A vow is chosen far below the button that turns the cycle, so bring the
   // question into view when it is asked from there.
-  useEffect(() => { if (confirming) confirm.current?.scrollIntoView({ block: 'nearest' }); }, [confirming]);
+  useEffect(() => { if (!confirming) return; confirm.current?.focus({ preventScroll: true }); confirm.current?.scrollIntoView({ block: 'nearest' }); }, [confirming]);
   const vow = VOW_BY_ID[chosen];
   const pending = getPendingMemories(state);
   const total = getTotalMemories(state);
@@ -256,8 +256,8 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
         {pending > 0 && inherited >= 1 && <><dt>You would begin with</dt><dd>{vow ? 'nothing, under a vow' : `${formatAmount(inherited)} salvage`}</dd></>}
       </dl>
       {confirming ? (
-        <div className="confirm" ref={confirm}>
-          <p>Return everything to the ruins and begin again with {formatAmount(total + pending)} memories{vow ? <>, under the <strong>{vow.name}</strong></> : ''}?</p>
+        <div className="confirm" ref={confirm} tabIndex={-1}>
+          <p>Return everything to the ruins and begin again with {formatAmount(total + pending)} {total + pending === 1 ? 'memory' : 'memories'}{vow ? <>, under the <strong>{vow.name}</strong></> : ''}?</p>
           {!vow && <Plans state={state} chosen={plans} onChoose={setPlans} />}
           <label className="name">What should you be remembered as?
             <input type="text" value={name} maxLength={NAME_LENGTH} placeholder={peopleOf({ best: getBestBuilding(state) })} autoComplete="off" onChange={event => setName(event.target.value)} />

@@ -46,10 +46,19 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
   // click, and Safari's click events carry no pointer type, so decide at
   // pointerdown whether this is a first tap (show it) or a second (buy it).
   const press = useRef(null);
+  // Bought from the keyboard, a tile leaves the focus to the one that takes its place.
+  const grid = useRef(null);
+  const vacated = useRef(null);
   // The list depends on these fields only, not on the ever-changing salvage.
   const { buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows, roads } = state;
   const available = useMemo(() => getAvailableUpgrades({ buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows, roads }),
     [buildings, upgrades, clicks, runEarned, era, echoesCaught, achievements, memoryUpgrades, vow, vows, roads]);
+  useEffect(() => {
+    if (vacated.current === null) return;
+    const tiles = grid.current?.querySelectorAll('.upgrade-tile') ?? [];
+    tiles[Math.min(vacated.current, tiles.length - 1)]?.focus();
+    vacated.current = null;
+  }, [available]);
   const affordableCount = available.filter(u => getUpgradeCost(state, u.id) <= state.salvage).length;
   const shown = showAll ? available : available.slice(0, TILES_SHOWN);
   // With nothing chosen, players who know how this works see the cheapest one.
@@ -74,8 +83,8 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
       </div>
       {!available.length ? <p className="store-empty">{state.vow === 'bareHands' ? 'You vowed to live simply. Improvements can’t be bought until the vow is kept.' : 'Keep digging, and the ruins will show you.'}</p> : (
         <div className="upgrades">
-          <div className="upgrade-grid" role="group" aria-label="Improvements">
-            {shown.map(upgrade => {
+          <div className="upgrade-grid" ref={grid} role="group" aria-label="Improvements">
+            {shown.map((upgrade, i) => {
               const cost = getUpgradeCost(state, upgrade.id);
               const affordable = cost <= state.salvage;
               return (
@@ -90,7 +99,7 @@ function Upgrades({ state, sps, onBuy, onBuyAll }) {
                     press.current = null;
                     // Touch: the first tap shows what it does, the second buys it.
                     if (tap?.touch && !tap.wasSelected) { setSelected(upgrade.id); return; }
-                    if (affordable) { onBuy(upgrade.id); setSelected(null); } else { setSelected(upgrade.id); refuse(event.currentTarget.closest('.upgrades').querySelector('.cost')); }
+                    if (affordable) { if (event.detail === 0 && document.activeElement === event.currentTarget) vacated.current = i; onBuy(upgrade.id); setSelected(null); } else { setSelected(upgrade.id); refuse(event.currentTarget.closest('.upgrades').querySelector('.cost')); }
                   }}>
                   {upgrade.pair ? upgrade.pair.map(id => <Icon key={id} id={id} />) : <Icon id={upgradeIcon(upgrade)} />}
                   {upgrade.requires.owned && <span className="tier" aria-hidden="true">{upgrade.requires.owned}</span>}
