@@ -16,6 +16,25 @@ const IDLE = 5;
 const MAX_FLOATERS = 24;
 // Filling a large window is work: past this the scene is painted a little softer.
 const MAX_PIXELS = 2.8e6;
+// Where frames take longer than this on average, in milliseconds, it is painted
+// softer still, for as long as that turns out to help.
+const SLOW_FRAME = 30;
+const FRAMES_WATCHED = 150;
+
+function createPacer(quality, apply) {
+  let frames = 0, spent = 0, before = 0, settled = false;
+  return function pace(took) {
+    // A pause is not a slow frame.
+    if (settled || took > 400) return;
+    spent += took;
+    if (++frames < FRAMES_WATCHED) return;
+    const average = spent / frames;
+    frames = 0; spent = 0;
+    if (before && average > before * 0.85) { quality.current /= 0.75; settled = true; apply(); return; }
+    before = 0;
+    if (average > SLOW_FRAME && quality.current > 0.5) { before = average; quality.current *= 0.75; apply(); }
+  };
+}
 // How near a tap must land to strike a seam, in CSS pixels.
 const SEAM_REACH = 30;
 // Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
@@ -25,6 +44,8 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
+  const qualityRef = useRef(1);
+  const resizeRef = useRef(null);
   const pointerRef = useRef({ x: 0, y: 0, at: -Infinity });
   const burstsRef = useRef([]);
   const siteRef = useRef(createDigSite());
@@ -77,11 +98,12 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     if (!canvas || !wrap) return undefined;
     const resize = () => {
       const rect = wrap.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2, Math.sqrt(MAX_PIXELS / Math.max(1, rect.width * rect.height)));
+      const dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 2, Math.sqrt(MAX_PIXELS / Math.max(1, rect.width * rect.height))) * (lowPower ? 1 : qualityRef.current);
       const w = Math.max(1, Math.round(rect.width * dpr));
       const h = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     };
+    resizeRef.current = resize;
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(wrap);
@@ -95,6 +117,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     let raf;
     let last = 0;
     const interval = lowPower ? 100 : 0;
+    const pace = createPacer(qualityRef, () => resizeRef.current());
     const drawScene = createSceneRenderer();
     const passage = createPassage();
     const drawMoods = createMoods();
@@ -104,6 +127,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     const frame = now => {
       raf = requestAnimationFrame(frame);
       if (now - last < interval || document.hidden) return;
+      if (!lowPower) pace(now - last);
       const step = Math.min(0.25, (now - last) / 1000);
       last = now;
       const t = now / 1000;
