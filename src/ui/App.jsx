@@ -14,6 +14,7 @@ import {
 } from './AudioManager.js';
 import { isMidwinter } from './scenes/midwinter.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
+import { useStayAwake } from './useStayAwake.js';
 import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
 import { BUY_MODES, canVibrate, useSettings } from './settings.js';
@@ -136,6 +137,7 @@ export function App() {
   const [visit, setVisit] = useState(null);
   // Sitting a while: only the ruins, filling the window.
   const [sitting, setSitting] = useState(false);
+  useStayAwake(sitting);
   const here = visit?.from === state.era && visit.cycle === state.cycles ? visit.era : state.era;
   const [endingDeferred, setEndingDeferred] = useState(false);
   const seenLog = useRef(state.log.length ? state.log[state.log.length - 1] : null);
@@ -339,7 +341,7 @@ export function App() {
     <div className={`app era-${state.era}${settings.lowPower ? ' low-power' : ''}${sitting ? ' sitting' : ''}`} style={{ '--chapter': CHAPTERS[state.era].color }}>
       <header className="topbar">
         <h1>The Ruins Remember</h1>
-        <span className="era-label">Era {state.era} · {ERA_NAMES[state.era]}</span>
+        <span className="era-label"><span className="long">Era </span>{state.era} · {ERA_NAMES[state.era]}</span>
         <button type="button" className="music-toggle" aria-pressed={settings.music} onClick={toggleMusic}>
           <span aria-hidden="true">♪</span> <span className="music-word">Music </span>{settings.music ? 'on' : 'off'}
         </button>
