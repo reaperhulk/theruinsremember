@@ -29,6 +29,10 @@ import { useShift, useShortcuts } from './useShortcuts.js';
 // Notices that carry a line of story stay long enough to read it.
 const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 4500 };
 
+// A civilization that inherits enough skips whole ages. They still go by, this
+// many milliseconds each, once the old world has gone under.
+const RISE = 1500, SINK = 2300;
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 // How long a wanderer stays in each age.
 const WANDER_EVERY = 90000;
 
@@ -158,6 +162,8 @@ export function App() {
   // Sitting a while: only the ruins, filling the window.
   const [sitting, setSitting] = useState(false);
   const [wandering, setWandering] = useState(false);
+  // The ages a new cycle opens with, rising one after another: { era, cycle }.
+  const [rising, setRising] = useState(null);
   useStayAwake(sitting);
   const here = visit?.from === state.era && visit.cycle === state.cycles ? visit.era : state.era;
   // At a crossroads, once the player has walked up to the signpost.
@@ -231,14 +237,31 @@ export function App() {
         const card = { ...cycleCard(entry, state.strata.at(-1)), id: ++toastId.current };
         // Let the old world finish falling before the words arrive.
         if (entry.cycle === 1) setTimeout(() => setStory('firstCycle'), 2300);
-        else setTimeout(() => setChapterCard(card), 1500);
+        else {
+          setTimeout(() => setChapterCard(card), 1500);
+          if (state.era > 2 && !calm()) { setVisit({ era: 1, from: state.era, cycle: state.cycles }); setRising({ era: state.era, cycle: state.cycles }); }
+        }
       } else if (entry.kind === 'achievement') {
         const achievement = ACHIEVEMENT_BY_ID[entry.id];
         toast('achievement', achievement.name, `Achievement. ${achievement.description}`);
         playAchievement(here);
       }
     }
-  }, [state.log, state.era, state.strata, here, toast]);
+  }, [state.log, state.era, state.strata, state.cycles, here, toast]);
+
+  useEffect(() => {
+    if (!rising) return undefined;
+    let at = 1, timer = null;
+    const climb = () => {
+      at++;
+      playTrail(rising.era, at - 1);
+      if (at >= rising.era) { setVisit(null); setRising(null); return; }
+      setVisit({ era: at, from: rising.era, cycle: rising.cycle });
+      timer = setTimeout(climb, RISE);
+    };
+    timer = setTimeout(climb, SINK);
+    return () => clearTimeout(timer);
+  }, [rising]);
 
   useEffect(() => {
     setVolumes(settings.effectsVolume, settings.musicVolume, settings.ambienceVolume);
@@ -255,8 +278,9 @@ export function App() {
     const timer = setInterval(() => { setDigging(digs.current - last >= 6); last = digs.current; }, 4000);
     return () => clearInterval(timer);
   }, []);
+  const sounding = rising ? state.era : here;
   const activity = state.buffs.length ? 2 : digging ? 1 : 0;
-  useEffect(() => { setMusicEra(here, state.cycles, activity); }, [here, state.cycles, activity]);
+  useEffect(() => { setMusicEra(sounding, state.cycles, activity); }, [sounding, state.cycles, activity]);
   useEffect(() => {
     // Browsers only allow sound after the player interacts with the page, and
     // Safari only counts some events as that interaction. Keep listening: iOS
@@ -427,10 +451,12 @@ export function App() {
             </p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} petRef={petRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} petRef={petRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} rising={!!rising} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
             {crossroads && !sitting && <button type="button" className="signpost" onClick={() => setDeciding(true)}><Icon id="signpost" /> A crossroads</button>}
-            {here !== state.era && !wandering && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
+            {here !== state.era && !wandering && (
+              <button type="button" className="visiting" onClick={() => { setVisit(null); setRising(null); }}>{rising ? '' : 'Remembering '}{ERA_NAMES[here]} <span>{rising ? 'Skip ahead' : 'Return'}</span></button>
+            )}
           </RuinsCanvas>
           {sitting && (
             <div className="get-up">

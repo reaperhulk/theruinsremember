@@ -50,7 +50,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, sitting, hold, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, rising, sitting, hold, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -61,6 +61,8 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, cli
   const siteRef = useRef(createDigSite());
   const calmRef = useRef(false);
   const cyclesRef = useRef(state.cycles);
+  const risingRef = useRef(false);
+  useEffect(() => { risingRef.current = rising; }, [rising]);
   const buffsRef = useRef([]);
   // What the crew around the ring can see happening.
   const doingRef = useRef({ digs: 0, hitAt: -Infinity, freedAt: -Infinity, glimmer: false, cameAt: -Infinity });
@@ -150,7 +152,7 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, state, era, cli
       last = now;
       const t = now / 1000;
       const scene = sceneRef.current;
-      if (scene.era !== shown.era && canvas.width > 1 && !calmRef.current) passage.begin(canvas, t, cyclesRef.current !== cycle);
+      if (scene.era !== shown.era && canvas.width > 1 && !calmRef.current) passage.begin(canvas, t, cyclesRef.current !== cycle, risingRef.current);
       shown = scene; cycle = cyclesRef.current;
       // The view follows the pointer, and wanders a little when nobody points.
       const pointer = pointerRef.current;
