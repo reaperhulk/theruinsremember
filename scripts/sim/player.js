@@ -93,16 +93,18 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
   const counters = { actions: 0, clicks: 0, purchases: 0, echoes: 0, cycles: 0, sessions: 0, active: 0, longestWait: 0 };
   let lastPurchaseActive = 0;
   // Attention spent in the first 8 hours without buying anything, or without
-  // anything new appearing (a building, an era's building or an upgrade).
+  // anything new appearing (a building, an upgrade or a new relic).
   const WINDOW = 8 * 3600;
   const gaps = { purchase: 0, novelty: 0 };
   let seen = new Set();
+  const relicsSeen = new Set();
   let lastBuyAt = 0;
   let lastNewAt = 0;
   const noticeNew = () => {
     let fresh = false;
     for (const building of BUILDINGS) if (isBuildingRevealed(state, building.id) && !seen.has(building.id)) { seen.add(building.id); fresh = true; }
     for (const upgrade of getAvailableUpgrades(state)) if (!seen.has(upgrade.id)) { seen.add(upgrade.id); fresh = true; }
+    for (const relic of Object.keys(state.relics)) if (!relicsSeen.has(relic)) { relicsSeen.add(relic); fresh = true; }
     return fresh;
   };
   const eraTimes = { 1: 0 };
@@ -127,7 +129,7 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
       clickCarry += persona.cps;
       const clicks = Math.floor(clickCarry);
       if (clicks > 0) {
-        state = click(state, clicks);
+        state = click(state, clicks, rng);
         clickCarry -= clicks;
         counters.clicks += clicks;
         counters.actions += clicks;
@@ -186,6 +188,7 @@ export function simulate(persona, { seed = 1, horizon = persona.horizon, onCycle
     cycleTimes,
     recoveries,
     gaps,
+    relics: relicsSeen.size,
     finalEra: state.era,
     highestEra: state.highestEra,
     memories: getTotalMemories(state),

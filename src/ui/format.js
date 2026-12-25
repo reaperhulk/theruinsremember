@@ -30,7 +30,7 @@ export function formatNumber(n) {
   if (n >= 999.95e3) return (n / 1e6).toFixed(1) + 'M';
   if (n >= 999.95) return (n / 1e3).toFixed(1) + 'K';
   if (n < 0.01 && n > 0) return n.toExponential(1);
-  return n.toFixed(1);
+  return n.toFixed(1).replace('.0', '');
 }
 
 export function formatTime(seconds) {

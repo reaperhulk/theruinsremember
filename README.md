@@ -21,13 +21,14 @@ Prestige isn't just a mechanic. It's the cycle itself.
 ## How It Works
 
 - **Dig.** Click the ruins to recover salvage. Nothing digs or buys for you at the start.
+- **Unearth relics.** Something is buried under every dig. Enough digs break its crust and free it: thirty relics from ten eras, kept on a shelf across every cycle, each making your digging a little stronger.
 - **Build.** Twenty buildings across ten eras, from Scavengers to the Echo of Yourself. Each costs 15% more than the last of its kind, and every one you own keeps working, including while you're away.
 - **Improve.** Over 400 upgrades: a boost for every building every few purchases of it, click upgrades that add a share of production to every dig, chronicle and archivist upgrades for each era, and 93 discoveries. A discovery turns up each time a cycle doubles its salvage, with a piece of the story.
 - **Catch glimmers.** Every few minutes a memory glimmers in the ruins. Catch it for a cache of salvage, seventy-seven seconds of ×7 production, or thirteen seconds where every dig also recovers ten seconds of production.
 - **Reach new eras.** Each era is revealed by how much this civilization has recovered, with its own chapter, scene, music and discoveries.
 - **Let the cycle turn.** Everything returns to the ruins, and what you recovered becomes memories. They multiply all production forever (ten memories already make you about 2.6× faster), and buy permanent lessons such as a head start, starting buildings and better offline production. The cycle screen shows how much faster you'll be before you commit.
 - **Remember.** After the first cycle the ruins become personal: the camp is where you left it, and the notes are in your handwriting. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins.
-- **Achievements.** 156 of them, each worth +1% production.
+- **Achievements.** 160 of them, each worth +1% production.
 
 A first cycle takes a few hours of active play. The later eras take many cycles over days, and the Multiverse is a long-term goal.
 

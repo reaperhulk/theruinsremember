@@ -10,6 +10,8 @@ import { drawDysonEra } from './scenes/dyson.js';
 import { drawEra6 } from './scenes/galactic.js';
 import { drawIntergalactic } from './scenes/intergalactic.js';
 import { drawMultiverse } from './scenes/multiverse.js';
+import { getRelicDigs } from '../game/engine.js';
+import { createDigSite, drawDigSite, hitDigSite, updateDigSite } from './relicDig.js';
 import { sceneState } from './sceneState.js';
 import { formatNumber } from './format.js';
 
@@ -28,11 +30,26 @@ export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho
   const sceneRef = useRef(sceneState(state));
   const pointerRef = useRef({ x: 0, y: 0 });
   const burstsRef = useRef([]);
+  const siteRef = useRef(createDigSite());
+  const calmRef = useRef(false);
   const [floaters, setFloaters] = useState([]);
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
   useEffect(() => { sceneRef.current = sceneState(state); }, [state.era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const finds = Object.values(state.relics).reduce((sum, n) => sum + n, 0);
+    updateDigSite(siteRef.current, { relic: state.dig.relic, finds, progress: Math.min(1, state.dig.progress / getRelicDigs(state)) }, performance.now() / 1000);
+  }, [state.dig, state.relics]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => { calmRef.current = query.matches; };
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -77,6 +94,7 @@ export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho
       vignette.addColorStop(1, 'rgba(0,0,0,0.45)');
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });
       // Dust kicked up by digging.
       const bursts = burstsRef.current;
       for (let i = bursts.length - 1; i >= 0; i--) {
@@ -99,7 +117,8 @@ export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho
     const rect = wrapRef.current.getBoundingClientRect();
     const x = clientX == null ? rect.width / 2 : clientX - rect.left;
     const y = clientY == null ? rect.height / 2 : clientY - rect.top;
-    onDig();
+    const freed = onDig();
+    hitDigSite(siteRef.current, performance.now() / 1000, x < rect.width / 2 ? 1 : -1);
     const canvas = canvasRef.current;
     const ratio = canvas ? canvas.width / rect.width : 1;
     if (burstsRef.current.length < 12) {
@@ -109,9 +128,13 @@ export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho
       });
     }
     if (!showNumbers) return;
-    const id = ++floaterId.current;
-    setFloaters(list => [...list.slice(-(MAX_FLOATERS - 1)), { id, x, y, text: `+${formatNumber(clickValue)}` }]);
-    setTimeout(() => setFloaters(list => list.filter(f => f.id !== id)), 900);
+    const float = (floater, life) => {
+      const id = ++floaterId.current;
+      setFloaters(list => [...list.slice(-(MAX_FLOATERS - 1)), { id, ...floater }]);
+      setTimeout(() => setFloaters(list => list.filter(f => f.id !== id)), life);
+    };
+    float({ x: x + (Math.random() - 0.5) * 18, y, text: `+${formatNumber(clickValue)}` }, 900);
+    if (freed) float({ x: rect.width / 2, y: rect.height * 0.38, text: `+${formatNumber(freed.amount)}`, big: true }, 1600);
   }, [onDig, clickValue, showNumbers, lowPower]);
 
   const echo = state.echo.active;
@@ -146,7 +169,7 @@ export function RuinsCanvas({ state, clickValue, showNumbers, onDig, onCatchEcho
         <span className="dig-hint">Dig</span>
       </button>
       {floaters.map(f => (
-        <span key={f.id} className="floater" style={{ left: f.x, top: f.y }} aria-hidden="true">{f.text}</span>
+        <span key={f.id} className={`floater${f.big ? ' floater-big' : ''}`} style={{ left: f.x, top: f.y }} aria-hidden="true">{f.text}</span>
       ))}
       {echo && (
         <button type="button" className="echo-orb" style={{ left: `${echo.x * 100}%`, top: `${echo.y * 100}%` }}

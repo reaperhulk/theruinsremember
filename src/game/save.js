@@ -1,5 +1,6 @@
 // Saving, loading, and carrying players over from the original game.
 import { MESSAGES } from './lore.js';
+import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
 import { SAVE_VERSION, createState, getEraForEarned } from './engine.js';
 
@@ -39,6 +40,12 @@ export function parseSave(text) {
   }
   state.upgrades = flags(saved.upgrades, UPGRADE_BY_ID);
   state.achievements = flags(saved.achievements, ACHIEVEMENT_BY_ID);
+  if (isObject(saved.relics)) {
+    state.relics = Object.fromEntries(Object.entries(saved.relics).filter(([id, n]) => RELIC_BY_ID[id] && Number.isSafeInteger(n) && n > 0));
+  }
+  if (isObject(saved.dig) && RELIC_BY_ID[saved.dig.relic] && Number.isSafeInteger(saved.dig.progress) && saved.dig.progress >= 0) {
+    state.dig = { relic: saved.dig.relic, progress: saved.dig.progress };
+  }
   // Keep the cheapest lessons that the memories can pay for; retired lessons
   // and any whose price rose beyond what was earned are refunded.
   const owned = flags(saved.memoryUpgrades, MEMORY_UPGRADE_BY_ID);

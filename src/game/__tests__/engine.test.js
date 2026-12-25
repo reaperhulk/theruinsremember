@@ -4,10 +4,54 @@ import {
   advanceOffline, buyBuilding, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, tick, turnCycle,
+  getRelicDigs, getRelicReward, getRelicsFound,
 } from '../engine.js';
+import { RELICS, RELIC_DIG_BONUS } from '../relics.js';
 
 const rng = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 const rich = (state, salvage = 1e30) => ({ ...state, salvage, runEarned: Math.max(state.runEarned, salvage), totalEarned: Math.max(state.totalEarned, salvage) });
+
+describe('relics', () => {
+  const need = getRelicDigs(createState(0));
+
+  it('are freed by digging and pay out once', () => {
+    let state = click(createState(0), need - 1, () => 0);
+    expect(state.relics).toEqual({});
+    expect(state.dig.progress).toBe(need - 1);
+    const before = state.salvage;
+    const reward = getRelicReward(state);
+    state = click(state, 1, () => 0);
+    expect(getRelicsFound(state)).toBe(1);
+    expect(state.dig.progress).toBe(0);
+    expect(state.salvage).toBeCloseTo(before + 1 + reward);
+    expect(state.clickEarned).toBeCloseTo(state.salvage);
+    expect(state.log.filter(entry => entry.kind === 'relic')).toHaveLength(1);
+  });
+
+  it('strengthen digging, survive the cycle, and come only from eras reached', () => {
+    const state = click(createState(0), 900, () => 0);
+    expect(getRelicsFound(state)).toBe(3);
+    expect(RELICS.filter(r => state.relics[r.id]).every(r => r.era === 1)).toBe(true);
+    expect(getClickValue(state)).toBeCloseTo(1 + 3 * RELIC_DIG_BONUS);
+    const turned = turnCycle(state);
+    expect(turned.relics).toEqual(state.relics);
+    expect(turned.dig).toEqual(state.dig);
+  });
+
+  it('count the same whether digs arrive one at a time or together', () => {
+    let single = createState(0);
+    for (let i = 0; i < 300; i++) single = click(single, 1, () => 0);
+    const batch = click(createState(0), 300, () => 0);
+    expect(batch.relics).toEqual(single.relics);
+    expect(batch.dig).toEqual(single.dig);
+  });
+
+  it('are worth nothing extra for waiting on a buff', () => {
+    const state = { ...createState(0), buildings: { camp: 10 }, upgrades: { muscleMemory: true } };
+    const buffed = { ...state, buffs: [{ id: 'remembrance', production: 7, remaining: 10 }, { id: 'ancientHands', clickSeconds: 10, remaining: 10 }] };
+    expect(getRelicReward(buffed)).toBe(getRelicReward(state));
+  });
+});
 
 describe('digging', () => {
   it('starts with nothing and earns one salvage per click', () => {

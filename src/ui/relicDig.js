@@ -1,0 +1,199 @@
+// The thing being dug up: a relic in a crust of old stone at the heart of the
+// scene. Every dig loosens the crust, pieces fall as it gives way, and the
+// relic rises out of the last of it.
+import { CHAPTERS } from '../game/lore.js';
+import { RELIC_BY_ID } from '../game/relics.js';
+import { RELIC_ART } from './relicArt.js';
+import { seededRandom } from './scenes/shared.js';
+
+const FREE_TIME = 1.3;
+const FALL_TIME = 0.7;
+
+const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const [x, y] = [channels(a), channels(b)]; return x.map((v, i) => Math.round(v + (y[i] - v) * t)); };
+const rgb = (c, alpha = 1) => `rgba(${c[0]},${c[1]},${c[2]},${alpha})`;
+
+// Relics as images, colored for their era. The icon classes become fixed
+// colors here because an image can't read the page's styles.
+const images = new Map();
+function relicImage(id) {
+  if (images.has(id)) return images.get(id);
+  const tone = CHAPTERS[RELIC_BY_ID[id].era].color;
+  const [m, d, l, g, n] = [rgb(mix(tone, tone, 0)), rgb(mix(tone, '#14161f', 0.58)), rgb(mix(tone, '#fff7e6', 0.55)), '#ffe08a', '#10131f'];
+  const line = 'fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;stroke:';
+  const style = `.m{fill:${m}}.d{fill:${d}}.l{fill:${l}}.g{fill:${g}}.n{fill:${n}}.m2{fill:${m};fill-opacity:.55}.l2{fill:${l};fill-opacity:.55}`
+    + `.ls{${line}${l}}.ls2{${line}${l};stroke-width:2.4}.ds{${line}${d}}.ds2{${line}${d};stroke-width:5}.ms{${line}${m}}.gs{${line}${g}}.s{${line}${m};stroke-opacity:.6}`;
+  const image = new Image();
+  image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 32 32"><style>${style}</style>${RELIC_ART[id]}</svg>`)}`;
+  images.set(id, image);
+  return image;
+}
+
+// Crust pieces in unit space: an inner ring of wedges and an outer one, both
+// roughened. Outer pieces give way first.
+const crusts = new Map();
+function crust(seed) {
+  if (crusts.has(seed)) return crusts.get(seed);
+  const rng = seededRandom(seed * 7919 + 13);
+  for (let i = 0; i < 4; i++) rng();
+  const ring = (count, radius, wobble) => Array.from({ length: count }, (_, i) => {
+    const angle = (i + (rng() - 0.5) * 0.45) / count * Math.PI * 2;
+    const r = radius + (rng() - 0.5) * wobble;
+    return [Math.cos(angle) * r, Math.sin(angle) * r * 0.94];
+  });
+  const outer = ring(18, 1, 0.16);
+  const middle = ring(9, 0.6, 0.12);
+  const pieces = [];
+  for (let i = 0; i < 9; i++) {
+    const next = (i + 1) % 9;
+    pieces.push({ points: [middle[i], outer[i * 2], outer[i * 2 + 1], outer[next * 2], middle[next]], depth: 0 });
+  }
+  for (let i = 0; i < 3; i++) pieces.push({ points: [[0, 0], middle[i * 3], middle[i * 3 + 1], middle[i * 3 + 2], middle[(i * 3 + 3) % 9]], depth: 1 });
+  for (const piece of pieces) {
+    piece.x = piece.points.reduce((s, p) => s + p[0], 0) / piece.points.length;
+    piece.y = piece.points.reduce((s, p) => s + p[1], 0) / piece.points.length;
+    piece.shade = 0.5 - (piece.x + piece.y * 1.3) * 0.32 + (rng() - 0.5) * 0.16;
+    piece.speck = [piece.x + (rng() - 0.5) * 0.2, piece.y + (rng() - 0.5) * 0.2, 0.02 + rng() * 0.03];
+    piece.order = piece.depth + rng() * 0.98;
+  }
+  pieces.sort((a, b) => a.order - b.order);
+  if (crusts.size > 8) crusts.delete(crusts.keys().next().value);
+  crusts.set(seed, pieces);
+  return pieces;
+}
+
+function trace(ctx, points) {
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.closePath();
+}
+
+function drawPiece(ctx, piece, tone, glow, alpha = 1) {
+  const shade = Math.max(0, Math.min(1, piece.shade));
+  ctx.globalAlpha = alpha;
+  trace(ctx, piece.points);
+  ctx.fillStyle = rgb(mix(tone.dark, tone.light, shade));
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 0.035;
+  ctx.strokeStyle = glow > 0 ? rgb(mix(tone.crack, '#fff0c0', glow), 0.6 + glow * 0.4) : rgb(channels(tone.crack));
+  ctx.stroke();
+  ctx.fillStyle = rgb(channels(tone.dark), 0.55);
+  ctx.beginPath(); ctx.arc(piece.speck[0], piece.speck[1], piece.speck[2], 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+const hex = c => `#${c.map(v => v.toString(16).padStart(2, '0')).join('')}`;
+const tones = new Map();
+function stoneTone(era) {
+  if (!tones.has(era)) {
+    const base = CHAPTERS[era].color;
+    tones.set(era, { dark: hex(mix(base, '#1d1b20', 0.8)), light: hex(mix(base, '#b7ada0', 0.55)), crack: '#17141a' });
+  }
+  return tones.get(era);
+}
+
+export function createDigSite() {
+  return { relic: null, finds: 0, progress: 0, hitAt: -10, hitX: 0, bornAt: -10, freed: null, falling: [] };
+}
+
+// Tell the dig site what the game now says. Returns nothing; the drawing
+// catches up over the next frames.
+export function updateDigSite(site, { relic, finds, progress }, now) {
+  if (site.relic !== null && finds !== site.finds) {
+    site.freed = { id: site.relic, at: now };
+    site.falling.push(...crust(site.finds + 1).slice(Math.floor(site.progress * PIECES)).map(piece => ({ piece, at: now, burst: true })));
+    site.bornAt = now + 0.55;
+  } else if (progress > site.progress) {
+    const pieces = crust(finds + 1);
+    for (let i = Math.floor(site.progress * PIECES); i < Math.floor(progress * PIECES); i++) if (pieces[i]) site.falling.push({ piece: pieces[i], at: now });
+  }
+  Object.assign(site, { relic, finds, progress });
+}
+const PIECES = 12;
+
+export function hitDigSite(site, now, direction) {
+  site.hitAt = now;
+  site.hitX = direction;
+}
+
+export function drawDigSite(ctx, w, h, t, site, era, { calm = false } = {}) {
+  if (!site.relic) return;
+  const radius = Math.min(h * 0.185, w * 0.16);
+  const x = w / 2;
+  const y = h * 0.635;
+  const chapter = CHAPTERS[era].color;
+  const tone = stoneTone(era);
+  const hit = calm ? 0 : Math.max(0, 1 - (t - site.hitAt) / 0.16);
+  const bob = calm ? 0 : Math.sin(t * 1.3) * radius * 0.03;
+
+  // Resting shadow, and a glow that strengthens as the relic nears the surface.
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath(); ctx.ellipse(x, y + radius * 1.12, radius * 1.05, radius * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+  const strength = 0.16 + site.progress * 0.5;
+  const halo = ctx.createRadialGradient(x, y, radius * 0.3, x, y, radius * 2.1);
+  halo.addColorStop(0, rgb(mix(chapter, '#fff0c0', 0.4), strength));
+  halo.addColorStop(1, rgb(channels(chapter), 0));
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - radius * 2.1, y - radius * 2.1, radius * 4.2, radius * 4.2);
+
+  const born = Math.max(0, Math.min(1, (t - site.bornAt) / 0.35));
+  if (born > 0) {
+    const ease = 1 - (1 - born) ** 3;
+    ctx.save();
+    ctx.translate(x + site.hitX * hit * radius * 0.05, y + bob + (1 - ease) * radius * 0.6 + hit * radius * 0.03);
+    ctx.scale(radius * ease * (1 + hit * 0.035), radius * ease * (1 - hit * 0.055));
+    const image = relicImage(site.relic);
+    if (image.complete && image.naturalWidth) ctx.drawImage(image, -0.66, -0.66, 1.32, 1.32);
+    const pieces = crust(site.finds + 1);
+    const glow = Math.max(0, site.progress - 0.25) / 0.75;
+    for (let i = pieces.length - 1; i >= Math.floor(site.progress * PIECES); i--) drawPiece(ctx, pieces[i], tone, glow * (0.75 + 0.25 * Math.sin(t * 5)));
+    ctx.restore();
+  }
+
+  // Pieces that have broken off.
+  for (let i = site.falling.length - 1; i >= 0; i--) {
+    const { piece, at, burst } = site.falling[i];
+    const age = (t - at) / FALL_TIME;
+    if (age >= 1) { site.falling.splice(i, 1); continue; }
+    if (age < 0) continue;
+    const push = burst ? 1.5 : 0.7;
+    ctx.save();
+    ctx.translate(x + piece.x * radius * push * age, y + radius * ((burst ? piece.y * 1.1 - 0.5 : -0.3) * age + 2.4 * age * age));
+    ctx.scale(radius, radius);
+    ctx.translate(piece.x, piece.y); ctx.rotate(piece.x * age * 4); ctx.translate(-piece.x, -piece.y);
+    drawPiece(ctx, piece, tone, 0, 1 - age * age);
+    ctx.restore();
+  }
+
+  // A freed relic turns in its own light and rises toward the counter.
+  if (site.freed) {
+    const age = (t - site.freed.at) / FREE_TIME;
+    if (age >= 1) site.freed = null;
+    else if (age >= 0) {
+      const alpha = age < 0.7 ? 1 : 1 - (age - 0.7) / 0.3;
+      const lift = Math.max(0, age - 0.35) ** 2 * radius * 7;
+      const size = radius * (1 + Math.sin(Math.min(1, age * 2.2) * Math.PI / 2) * 0.35);
+      ctx.save();
+      ctx.translate(x, y - radius * 0.25 * Math.min(1, age * 3) - lift);
+      ctx.globalAlpha = alpha * 0.55;
+      const warm = mix(chapter, '#fff3c8', 0.6);
+      const spin = calm ? 0 : t * 0.5;
+      const reach = size * 2.6;
+      const rays = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, reach);
+      rays.addColorStop(0, rgb(warm, 0.85)); rays.addColorStop(1, rgb(warm, 0));
+      ctx.fillStyle = rays;
+      for (let i = 0; i < 10; i++) {
+        const a = spin + i / 10 * Math.PI * 2;
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(a - 0.12) * reach, Math.sin(a - 0.12) * reach);
+        ctx.lineTo(Math.cos(a + 0.12) * reach, Math.sin(a + 0.12) * reach);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = alpha;
+      const image = relicImage(site.freed.id);
+      if (image.complete && image.naturalWidth) ctx.drawImage(image, -size * 0.75, -size * 0.75, size * 1.5, size * 1.5);
+      ctx.restore();
+    }
+  }
+}

@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  buyAffordableUpgrades, buyBuilding, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getClickValue, getPendingMemories, getSps, leaveMessage, turnCycle,
+  buyAffordableUpgrades, buyBuilding, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, leaveMessage, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
+import { RELIC_BY_ID } from '../game/relics.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playDiscovery, playClick, playEraTransition, playGemFound, playPrestige, playUpgrade,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRelic,
   setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
 import { Settlement } from './Settlement.jsx';
 import { Store } from './Store.jsx';
+import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
 import { formatAmount, formatNumber, formatTime } from './format.js';
@@ -64,7 +66,8 @@ function Toasts({ toasts }) {
   return (
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map(t => (
-        <div key={t.id} className={`toast toast-${t.kind}`}>
+        <div key={t.id} className={`toast toast-${t.kind}${t.icon ? ` with-icon era-${t.era}` : ''}`}>
+          {t.icon && <Icon id={t.icon} />}
           {t.title && <strong>{t.title}</strong>}
           <span>{t.text}</span>
         </div>
@@ -155,18 +158,18 @@ export function App() {
   const seenLog = useRef(state.log.length ? state.log[state.log.length - 1] : null);
   const musicStatus = useSyncExternalStore(subscribeMusic, getMusicStatus);
 
-  const toast = useCallback((kind, title, text) => {
+  const toast = useCallback((kind, title, text, art) => {
     const id = ++toastId.current;
     setToasts(list => {
       // Achievements often arrive together; they share one notice.
       const open = kind === 'achievement' && list.find(t => t.kind === kind);
-      if (!open) return [...list.slice(-2), { id, kind, title, text, count: 1 }];
+      if (!open) return [...list.slice(-2), { id, kind, title, text, count: 1, ...art }];
       const count = open.count + 1;
       const names = [...open.text.split(' · ').filter(name => !name.startsWith('and ')), text];
       const shown = names.slice(0, 3);
       return [...list.filter(t => t !== open), { id, kind, title: `${count} achievements`, text: count > 3 ? `${shown.join(' · ')} · and ${count - 3} more` : shown.join(' · '), count }];
     });
-    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), kind === 'era' || kind === 'discovery' ? 9000 : kind === 'achievement' ? 4000 : 5000);
+    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), ['era', 'discovery', 'relic'].includes(kind) ? 9000 : kind === 'achievement' ? 4000 : 5000);
   }, []);
 
   // Announce whatever the engine logged since the last render.
@@ -179,19 +182,22 @@ export function App() {
       if (entry.kind === 'era') {
         const chapter = CHAPTERS[entry.era];
         toast('era', `Era ${entry.era}: ${ERA_NAMES[entry.era]}`, `${chapter.title}. ${chapter.discovery}`);
-        playEraTransition();
+        playEra(entry.era);
       } else if (entry.kind === 'discovery') {
         const discovery = UPGRADE_BY_ID[entry.id];
-        toast('discovery', `Discovery: ${discovery.name}`, discovery.text);
+        toast('discovery', `Discovery: ${discovery.name}`, discovery.text, { icon: 'discovery', era: discovery.era });
         playDiscovery();
+      } else if (entry.kind === 'relic') {
+        const relic = RELIC_BY_ID[entry.id];
+        toast('relic', `Relic found: ${relic.name}`, relic.text, { icon: relic.id, era: relic.era });
       } else if (entry.kind === 'cycle' && entry.cycle === 1) {
         setStory('firstCycle');
       } else if (entry.kind === 'achievement') {
         toast('achievement', 'Achievement', ACHIEVEMENT_BY_ID[entry.id]?.name);
-        playAchievement();
+        playAchievement(state.era);
       }
     }
-  }, [state.log, toast]);
+  }, [state.log, state.era, toast]);
 
   useEffect(() => {
     setVolumes(settings.effectsVolume, settings.musicVolume);
@@ -215,21 +221,42 @@ export function App() {
   const clickValue = getClickValue(state);
   useEffect(() => { document.title = `${formatAmount(state.salvage)} salvage · The Ruins Remember`; }, [state.salvage]);
 
-  const dig = useCallback(() => { update(s => click(s)); playClick(); }, [update]);
+  // Dig once. Returns the relic this dig freed, if it did.
+  const dig = useCallback(() => {
+    let freed = null;
+    update(s => {
+      const next = click(s);
+      if (next.relics !== s.relics) freed = { id: s.dig.relic, first: !s.relics[s.dig.relic], amount: getRelicReward(s) };
+      playDig(s.era, s.dig.progress / getRelicDigs(s));
+      if (freed) playRelic(s.era, freed.first);
+      return next;
+    });
+    return freed;
+  }, [update]);
+  // A glimmer makes a sound when it surfaces, and a smaller one if it fades.
+  const glimmer = !!state.echo.active;
+  const wasGlimmer = useRef(null);
+  useEffect(() => {
+    if (glimmer) playGlimmer(state.era);
+    else if (wasGlimmer.current && wasGlimmer.current.caught === state.echoesCaught) playFaded(state.era);
+    wasGlimmer.current = glimmer ? { caught: state.echoesCaught } : null;
+  }, [glimmer]); // eslint-disable-line react-hooks/exhaustive-deps
   const catchTheEcho = useCallback(() => {
     let caught = null;
     update(s => { const result = catchEcho(s); caught = result.effect; return result.state; });
     if (caught) {
       const effect = ECHO_EFFECTS[caught.id];
       toast('echo', effect.name, caught.id === 'cache' ? `+${formatAmount(caught.amount)} salvage` : effect.description);
-      playGemFound();
+      playCaught(state.era);
     }
-  }, [update, toast]);
-  const onBuyBuilding = useCallback((id, amount) => { update(s => buyBuilding(s, id, amount)); playUpgrade(); }, [update]);
-  const onBuyUpgrade = useCallback(id => { update(s => buyUpgrade(s, id)); playUpgrade(); }, [update]);
-  const onBuyAll = useCallback(() => { update(buyAffordableUpgrades); playUpgrade(); }, [update]);
-  const onTurn = useCallback(() => { update(turnCycle); playPrestige(); game.save(); }, [update, game]);
-  const onBuyMemory = useCallback(id => { update(s => buyMemoryUpgrade(s, id)); playUpgrade(); }, [update]);
+  }, [update, toast, state.era]);
+  const onBuyBuilding = useCallback((id, amount) => {
+    update(s => { playBuild(BUILDING_BY_ID[id].era, (s.buildings[id] || 0) + amount); return buyBuilding(s, id, amount); });
+  }, [update]);
+  const onBuyUpgrade = useCallback(id => { update(s => { playImprove(s.era); return buyUpgrade(s, id); }); }, [update]);
+  const onBuyAll = useCallback(() => { update(s => { playImprove(s.era); return buyAffordableUpgrades(s); }); }, [update]);
+  const onTurn = useCallback(() => { update(turnCycle); playCycle(); game.save(); }, [update, game]);
+  const onBuyMemory = useCallback(id => { update(s => { playImprove(s.era); return buyMemoryUpgrade(s, id); }); }, [update]);
 
   const musicTheme = SCORE[state.era]?.name;
   return (

@@ -9,8 +9,12 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `data.js` — buildings, upgrades, glimmers, memory lessons, achievements
   - `engine.js` — `tick`, `click`, purchases, glimmers, offline time, the cycle
   - `save.js` — validated saves, backup, export/import, original-game welcome
+  - `relics.js` — the thirty relics freed by hand-digging, and their tuning
   - `lore.js` — chapters and ruins-ticker text for every era
 - `src/ui/` — React components, the canvas era scenes (`scenes/`), music and sound.
+  - `iconArt.js`, `relicArt.js` — SVG drawings on a 32×32 grid, tinted by era. Classes name tones, not colors.
+  - `relicDig.js` — the crusted relic drawn over every scene
+  - `effects.js` — synthesized effects, pitched to the key of the current era's music
 - `scripts/pacing.mjs` + `scripts/sim/` — persona simulator, pacing contract, before/after impact.
 - `scripts/browser-smoke.mjs` — real-input browser test on desktop, tablet and phone.
 

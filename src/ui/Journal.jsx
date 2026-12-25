@@ -5,11 +5,14 @@ import {
   canLeaveMessage, getAchievementBonus, getMemoryMultiplier, getOfflineEfficiency, getPendingMemories, getSps, getTotalMemories, isMemoryUpgradeAvailable,
 } from '../game/engine.js';
 import { CHAPTERS, MESSAGES } from '../game/lore.js';
+import { RELICS, RELIC_BY_ID } from '../game/relics.js';
+import { Relics } from './Relics.jsx';
 import { formatAmount, formatNumber, formatTime } from './format.js';
 
 const TABS = [
   ['chronicle', 'Chronicle'],
   ['cycle', 'The Cycle'],
+  ['relics', 'Relics'],
   ['achievements', 'Achievements'],
   ['stats', 'Stats'],
   ['options', 'Options'],
@@ -21,6 +24,7 @@ function logText(entry) {
     case 'echo': return entry.effect === 'cache' ? `Glimmer caught: a cache of ${formatAmount(entry.amount)} salvage.` : `Glimmer caught: ${ECHO_EFFECTS[entry.effect]?.name}. ${ECHO_EFFECTS[entry.effect]?.description}`;
     case 'cycle': return `The cycle turned (${entry.cycle}). ${entry.memories} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.`;
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;
+    case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
     case 'message': return `You left a message for the next civilization: “${MESSAGES[entry.id]?.text}”`;
     case 'legacy': return `The ruins remember your earlier civilization: ${entry.memories} memories carried forward.`;
     default: return '';
@@ -151,6 +155,7 @@ function Stats({ state }) {
     ['Buildings', getBuildingCount(state).toLocaleString('en-US')],
     ['Improvements', `${Object.keys(state.upgrades).length} of ${UPGRADES.length}`],
     ['Production multiplier', `×${getGlobalMultiplier(state).toFixed(2)}`],
+    ['Relics found', `${Object.keys(state.relics).length} of ${RELICS.length}`],
     ['Glimmers caught', state.echoesCaught.toLocaleString('en-US')],
     ['Cycles', state.cycles.toLocaleString('en-US')],
     ['Highest era', `${state.highestEra} · ${ERA_NAMES[state.highestEra]}`],
@@ -209,6 +214,7 @@ export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onRewriteMessa
       <div className="tab-body" role="tabpanel">
         {tab === 'chronicle' && <Chronicle state={state} onRewriteMessage={onRewriteMessage} />}
         {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} />}
+        {tab === 'relics' && <Relics state={state} />}
         {tab === 'achievements' && <Achievements state={state} />}
         {tab === 'stats' && <Stats state={state} />}
         {tab === 'options' && <Options {...options} />}

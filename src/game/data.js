@@ -1,4 +1,5 @@
 import { DISCOVERY_UPGRADES } from './lore.js';
+import { RELICS } from './relics.js';
 
 // Static definitions for the clicker. Everything is priced in one currency,
 // salvage, recovered from the ruins by hand and by the things you build.
@@ -274,6 +275,9 @@ function buildAchievements() {
   }
   for (const [count, name] of [[1, 'Caught the Light'], [7, 'Listening'], [27, 'Attuned'], [77, 'Resonant'], [777, 'Nothing Escapes You']]) {
     list.push({ id: `echoes:${count}`, name, description: `Catch ${count} glimmer${count === 1 ? '' : 's'}.`, test: s => s.echoesCaught >= count });
+  }
+  for (const [count, name] of [[1, 'Something in the Dirt'], [10, 'A Shelf of Proof'], [20, 'Curator'], [RELICS.length, 'Nothing Left Buried']]) {
+    list.push({ id: `relics:${count}`, name, description: count === 1 ? 'Free a relic from the ruins.' : `Find ${count} different relics.`, test: s => Object.keys(s.relics).length >= count });
   }
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
     list.push({ id: `cycles:${count}`, name, description: `Let the cycle turn ${count} time${count === 1 ? '' : 's'}.`, test: s => s.cycles >= count });

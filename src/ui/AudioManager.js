@@ -1,4 +1,4 @@
-import { MEMORY_MOTIF } from './score.js';
+import { createEffects } from './effects.js';
 import { createMusicPlayer } from './MusicPlayer.js';
 let audioCtx = null;
 let muted = false;
@@ -8,6 +8,7 @@ let musicVolume = DEFAULT_AUDIO_LEVELS.music;
 let effectsBus;
 let musicBus;
 let musicPlayer;
+let effects;
 let musicEnabled = true;
 let ambientRequested = false;
 let playbackStatus = 'waiting';
@@ -37,26 +38,22 @@ function allowCue(id, interval) {
   if (now - (cueTimes.get(id) ?? -Infinity) < interval) return false;
   cueTimes.set(id, now); return true;
 }
-function voice(ctx, bus, frequency, type, start, length, volume, attack = 0.03) {
-  const osc = ctx.createOscillator(), gain = ctx.createGain();
-  osc.type = type; osc.frequency.value = frequency; osc.connect(gain); gain.connect(bus);
-  gain.gain.setValueAtTime(0, start); gain.gain.linearRampToValueAtTime(volume, start + attack);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-  osc.start(start); osc.stop(start + length);
-  osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+// Play one of the effects, at most once per `interval` milliseconds.
+function cue(id, interval, ...args) {
+  if (!allowCue(id, interval)) return;
+  try { getCtx(); effects[id](...args); } catch { /* sound is optional */ }
 }
-export function playDiscovery() {
-  if (!allowCue('discovery', 3500)) return;
-  try { const ctx = getCtx(); for (const [i, note] of MEMORY_MOTIF.entries()) voice(ctx, effectsBus, 220 * 2 ** (note / 12), 'sine', ctx.currentTime + i * 0.18, 0.65, 0.035); } catch { /* optional output */ }
-}
-export function playChoice() {
-  if (!allowCue('choice', 2000)) return;
-  try { const ctx = getCtx(); [147, 220, 294].forEach((f, i) => voice(ctx, effectsBus, f, 'triangle', ctx.currentTime + i * 0.12, 0.8, 0.025)); } catch { /* optional output */ }
-}
-export function playConstruction() {
-  if (!allowCue('construction', 12000)) return;
-  try { const ctx = getCtx(); voice(ctx, effectsBus, 165, 'sine', ctx.currentTime, 0.4, 0.018); } catch { /* optional output */ }
-}
+export const playDig = (era, progress) => cue('dig', 45, era, progress);
+export const playRelic = (era, first) => cue('relic', 300, era, first);
+export const playBuild = (era, owned) => cue('build', 70, era, owned);
+export const playImprove = era => cue('improve', 120, era);
+export const playGlimmer = era => cue('glimmer', 1000, era);
+export const playCaught = era => cue('caught', 300, era);
+export const playFaded = era => cue('faded', 1000, era);
+export const playAchievement = era => cue('achievement', 2500, era);
+export const playDiscovery = () => cue('discovery', 2500);
+export const playEra = era => cue('era', 2500, era);
+export const playCycle = () => cue('cycle', 2500);
 
 function getCtx() {
   if (!audioCtx) {
@@ -66,6 +63,7 @@ function getCtx() {
   if (!effectsBus) {
     effectsBus = audioCtx.createGain(); effectsBus.connect(audioCtx.destination);
     musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
+    effects = createEffects(audioCtx, effectsBus);
     musicPlayer = createMusicPlayer(audioCtx, musicBus);
     musicPlayer.setScene(musicEra, musicCycle, musicActivity);
     setVolumes(effectsVolume, musicVolume);
@@ -84,156 +82,6 @@ function updateAudioSession() {
   try {
     if (navigator.audioSession) navigator.audioSession.type = musicEnabled && !muted && musicVolume > 0 ? 'playback' : 'ambient';
   } catch { /* older browsers have no audio session API */ }
-}
-
-export function playClick() {
-  if (!allowCue('click', 100)) return;
-  try {
-    const ctx = getCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(effectsBus);
-    osc.frequency.value = 800;
-    osc.type = 'sine';
-    gain.gain.value = 0.05;
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.1);
-    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-  } catch { /* audio may be unavailable */ }
-}
-
-export function playUpgrade() {
-  if (!allowCue('upgrade', 300)) return;
-  try {
-    const ctx = getCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(effectsBus);
-    osc.frequency.value = 600;
-    osc.type = 'triangle';
-    gain.gain.value = 0.06;
-    osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.15);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.2);
-    osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-  } catch { /* audio may be unavailable */ }
-}
-
-export function playEraTransition() {
-  if (!allowCue('eratransition', 2500)) return;
-  try {
-    const ctx = getCtx();
-    [400, 500, 600, 800].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(effectsBus);
-      osc.frequency.value = freq;
-      osc.type = 'sine';
-      gain.gain.value = 0.04;
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.15 + 0.3);
-      osc.start(ctx.currentTime + i * 0.15);
-      osc.stop(ctx.currentTime + i * 0.15 + 0.3);
-      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-    });
-  } catch { /* audio may be unavailable */ }
-}
-
-export function playGemFound() {
-  if (!allowCue('gemfound', 1800)) return;
-  try {
-    const ctx = getCtx();
-    // Sparkle: quick ascending cluster of high tones
-    [1047, 1319, 1568, 2093].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(effectsBus);
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.04, ctx.currentTime + i * 0.05);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.05 + 0.15);
-      osc.start(ctx.currentTime + i * 0.05);
-      osc.stop(ctx.currentTime + i * 0.05 + 0.15);
-      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-    });
-  } catch { /* audio may be unavailable */ }
-}
-
-export function playAchievement() {
-  if (!allowCue('achievement', 2500)) return;
-  try {
-    const ctx = getCtx();
-    // Fanfare: rising arpeggio C4-E4-G4-C5
-    [261, 330, 392, 523].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(effectsBus);
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.07, ctx.currentTime + i * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.08 + 0.3);
-      osc.start(ctx.currentTime + i * 0.08);
-      osc.stop(ctx.currentTime + i * 0.08 + 0.3);
-      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-    });
-  } catch { /* audio may be unavailable */ }
-}
-
-export function playCapWarning() {
-  if (!allowCue('capwarning', 30000)) return;
-  try {
-    const ctx = getCtx();
-    // Low rumble: sawtooth at ~65 Hz with slow fade
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(effectsBus);
-    osc.type = 'sawtooth';
-    osc.frequency.value = 65;
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.06, ctx.currentTime + 0.1);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.6);
-      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-  } catch { /* audio may be unavailable */ }
-}
-
-export function playPrestige() {
-  if (!allowCue('prestige', 2500)) return;
-  try {
-    const ctx = getCtx();
-    // Orchestral swell: two staggered chord waves
-    const chords = [
-      [261, 330, 392],   // C major
-      [294, 370, 440],   // D major
-      [349, 440, 523],   // F major
-    ];
-    let t = 0;
-    for (const chord of chords) {
-      for (const freq of chord) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.connect(gain);
-        gain.connect(effectsBus);
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + t);
-        gain.gain.linearRampToValueAtTime(0.04, ctx.currentTime + t + 0.15);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.7);
-        osc.start(ctx.currentTime + t);
-        osc.stop(ctx.currentTime + t + 0.7);
-      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
-      }
-      t += 0.25;
-    }
-  } catch { /* audio may be unavailable */ }
 }
 
 export function setVolumes(effects, music) {

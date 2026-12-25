@@ -6,6 +6,7 @@ import {
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
 import { MESSAGES } from './lore.js';
+import { RELICS, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS } from './relics.js';
 
 export const SAVE_VERSION = 1;
 
@@ -30,6 +31,9 @@ export function createState(now = Date.now()) {
     buffs: [],
     echo: { timer: 120, active: null },
     echoesCaught: 0,
+    // The relic being dug out, and every one freed so far.
+    dig: { relic: RELICS[0].id, progress: 0 },
+    relics: {},
     memories: 0,
     bonusMemories: 0,
     memoryUpgrades: {},
@@ -61,6 +65,8 @@ function startCycle(state) {
     achievements: state.achievements,
     highestEra: state.highestEra,
     echoesCaught: state.echoesCaught,
+    dig: state.dig,
+    relics: state.relics,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
     memoryUpgrades: state.memoryUpgrades,
@@ -171,13 +177,21 @@ export function getSps(state) {
   return getBaseSps(state) * buffMultiplier(state.buffs, 'production');
 }
 
+export function getRelicsFound(state) {
+  return Object.keys(state.relics).length;
+}
+
+export function getRelicDigBonus(state) {
+  return 1 + RELIC_DIG_BONUS * getRelicsFound(state);
+}
+
 export function getClickValue(state) {
   const { clickDoublers, clickShares } = upgradeEffects(state.upgrades);
   const hands = state.memoryUpgrades.rememberedHands;
   const base = 2 ** clickDoublers * (hands ? 2 : 1);
   const handsBonus = state.buffs.reduce((sum, buff) => sum + (buff.clickSeconds || 0), 0) * getBaseSps(state);
   const welcome = state.message === 'welcome' ? MESSAGE_CLICK_SHARE : 0;
-  return base + getSps(state) * (0.01 * (clickShares + (hands ? 1 : 0)) + welcome) + handsBonus;
+  return (base + getSps(state) * (0.01 * (clickShares + (hands ? 1 : 0)) + welcome)) * getRelicDigBonus(state) + handsBonus;
 }
 
 export function getStats(state) {
@@ -324,10 +338,51 @@ export function checkAchievements(state) {
 }
 
 // Dig by hand. `times` batches clicks made within one frame.
-export function click(state, times = 1) {
+export function click(state, times = 1, rng = Math.random) {
   if (!Number.isInteger(times) || times < 1) return state;
   const value = getClickValue(state) * times;
-  return refresh({ ...earn(state, value), clicks: state.clicks + times, clickEarned: state.clickEarned + value });
+  let next = { ...earn(state, value), clicks: state.clicks + times, clickEarned: state.clickEarned + value };
+  let progress = state.dig.progress + times;
+  while (progress >= getRelicDigs(next)) {
+    progress -= getRelicDigs(next);
+    next = freeRelic(next, rng);
+  }
+  return refresh({ ...next, dig: { ...next.dig, progress } });
+}
+
+// --- Relics ----------------------------------------------------------------
+
+// Digs needed to free the buried relic.
+export function getRelicDigs(state) {
+  return Math.min(RELIC_MAX_DIGS, RELIC_FIRST_DIGS + RELIC_DIGS_STEP * getRelicsFound(state));
+}
+
+// What freeing the buried relic would give. Buffs don't count, so nothing is
+// gained by timing it.
+export function getRelicReward(state) {
+  const calm = state.buffs.length ? { ...state, buffs: [] } : state;
+  return getClickValue(calm) * RELIC_REWARD_DIGS + (state.relics[state.dig.relic] ? 0 : getBaseSps(state) * RELIC_REWARD_SECONDS);
+}
+
+// The next relic comes from an era this civilization has reached: sometimes
+// one nobody has found yet, the newest eras first, and otherwise a familiar one.
+function buryRelic(state, rng) {
+  const reached = RELICS.filter(relic => relic.era <= state.era);
+  const unfound = reached.filter(relic => !state.relics[relic.id]);
+  const newest = unfound.filter(relic => relic.era === unfound.at(-1).era);
+  const known = reached.filter(relic => state.relics[relic.id]);
+  const fresh = newest.length && (known.length < RELIC_EASY_FINDS || rng() < RELIC_NEW_CHANCE);
+  const pool = fresh ? newest : known;
+  return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))].id;
+}
+
+function freeRelic(state, rng) {
+  const id = state.dig.relic;
+  const amount = getRelicReward(state);
+  const first = !state.relics[id];
+  let next = { ...earn(state, amount), clickEarned: state.clickEarned + amount, relics: { ...state.relics, [id]: (state.relics[id] || 0) + 1 } };
+  if (first) next = addLog(next, { kind: 'relic', id, amount });
+  return { ...next, dig: { relic: buryRelic(next, rng), progress: 0 } };
 }
 
 // --- Echoes ----------------------------------------------------------------
