@@ -23,6 +23,9 @@ import { formatAmount, formatNumber, formatTime } from './format.js';
 const SETTINGS_KEY = 'the-ruins-remember-settings';
 const DEFAULT_SETTINGS = { music: true, musicVolume: 0.45, effectsVolume: 0.7, lowPower: false, numbers: true };
 
+// Notices that carry a line of story stay long enough to read it.
+const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 3500 };
+
 function loadSettings() {
   try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') }; } catch { return DEFAULT_SETTINGS; }
 }
@@ -189,13 +192,16 @@ export function App() {
     setToasts(list => {
       // Achievements often arrive together; they share one notice.
       const open = kind === 'achievement' && list.find(t => t.kind === kind);
-      if (!open) return [...list.slice(-2), { id, kind, title, text, count: 1, ...art }];
+      if (!open) {
+        const notice = { id, kind, title, text, count: 1, ...art };
+        return kind === 'achievement' ? [notice, ...list.slice(-2)] : [...list.slice(-2), notice];
+      }
       const count = open.count + 1;
       const names = [...open.text.split(' · ').filter(name => !name.startsWith('and ')), text];
       const shown = names.slice(0, 3);
-      return [...list.filter(t => t !== open), { id, kind, title: `${count} achievements`, text: count > 3 ? `${shown.join(' · ')} · and ${count - 3} more` : shown.join(' · '), count }];
+      return [{ id, kind, title: `${count} achievements`, text: count > 3 ? `${shown.join(' · ')} · and ${count - 3} more` : shown.join(' · '), count }, ...list.filter(t => t !== open)];
     });
-    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), ['era', 'discovery', 'relic'].includes(kind) ? 9000 : kind === 'achievement' ? 4000 : 5000);
+    setTimeout(() => setToasts(list => list.filter(t => t.id !== id)), TOAST_TIME[kind] || 5000);
   }, []);
 
   // Announce whatever the engine logged since the last render.
@@ -331,8 +337,8 @@ export function App() {
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />
+        <Toasts toasts={toasts} />
       </main>
-      <Toasts toasts={toasts} />
       {game.welcome != null && (
         <Modal title="The ruins remember you" onClose={game.dismissWelcome}>
           <p>The Ruins Remember has been rebuilt as a clicker. Dig by hand, build, and let the cycle turn.</p>

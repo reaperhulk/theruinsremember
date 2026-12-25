@@ -11,7 +11,9 @@ export function createPassage() {
   return {
     // Keep the last picture of the world being left.
     begin(canvas, now, turned) {
-      old ??= document.createElement('canvas');
+      // Ages that follow at once share the passage already under way.
+      if (old && !turned) return;
+      old = document.createElement('canvas');
       old.width = canvas.width; old.height = canvas.height;
       old.getContext('2d').drawImage(canvas, 0, 0);
       start = now; closing = turned;

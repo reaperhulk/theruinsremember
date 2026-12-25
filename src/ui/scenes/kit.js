@@ -23,16 +23,29 @@ export function sky(ctx, stops, bottom = H) {
   ctx.fillRect(-10, -10, W + 20, H + 20);
 }
 
+// Soft light is drawn from a small painted sprite per color: scaling one is far
+// cheaper than building a gradient for every glow of every frame.
+const sprites = new Map();
+function glowSprite(color) {
+  let sprite = sprites.get(color);
+  if (!sprite) {
+    sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 96;
+    const ctx = sprite.getContext('2d');
+    const g = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+    g.addColorStop(0, rgba(color, 1)); g.addColorStop(0.35, rgba(color, 0.45)); g.addColorStop(0.7, rgba(color, 0.11)); g.addColorStop(1, rgba(color, 0));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 96, 96);
+    sprites.set(color, sprite);
+  }
+  return sprite;
+}
+
 export function glow(ctx, x, y, r, color, alpha = 1, squash = 1) {
-  ctx.save();
-  ctx.translate(x, y); ctx.scale(1, squash);
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
-  g.addColorStop(0, rgba(color, alpha));
-  g.addColorStop(0.35, rgba(color, alpha * 0.45));
-  g.addColorStop(1, rgba(color, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(-r, -r, r * 2, r * 2);
-  ctx.restore();
+  if (alpha <= 0.004) return;
+  const before = ctx.globalAlpha;
+  ctx.globalAlpha = before * Math.min(1, alpha);
+  ctx.drawImage(glowSprite(color), x - r, y - r * squash, r * 2, r * 2 * squash);
+  ctx.globalAlpha = before;
 }
 
 export function rgba(hex, alpha) {

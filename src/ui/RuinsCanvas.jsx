@@ -76,11 +76,6 @@ export function RuinsCanvas({ children, state, clickValue, showNumbers, onDig, o
       shown = scene; cycle = cyclesRef.current;
       try { drawScene(ctx, canvas.width, canvas.height, t, scene, calmRef.current ? STILL : pointerRef.current); } catch (error) { if (import.meta.env.DEV) console.error(error); /* a scene glitch must never stop the game */ }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const vignette = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * 0.2, canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.7);
-      vignette.addColorStop(0, 'rgba(0,0,0,0)');
-      vignette.addColorStop(1, 'rgba(0,0,0,0.38)');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
       drawDigSite(ctx, canvas.width, canvas.height, t, siteRef.current, scene.era, { calm: calmRef.current });
       passage.draw(ctx, canvas.width, canvas.height, t, CHAPTERS[scene.era].color);
       // Dust kicked up by digging.
@@ -121,7 +116,7 @@ export function RuinsCanvas({ children, state, clickValue, showNumbers, onDig, o
       setFloaters(list => [...list.slice(-(MAX_FLOATERS - 1)), { id, ...floater }]);
       setTimeout(() => setFloaters(list => list.filter(f => f.id !== id)), life);
     };
-    float({ x: x + (Math.random() - 0.5) * 18, y, text: `+${formatNumber(clickValue)}` }, 900);
+    float({ x: x + (Math.random() - 0.5) * 34, y: y - Math.random() * 16, drift: (Math.random() - 0.5) * 70, text: `+${formatNumber(clickValue)}` }, 900);
     if (freed) float({ x: rect.width / 2, y: rect.height * 0.38, text: `+${formatNumber(freed.amount)}`, big: true }, 1600);
   }, [onDig, clickValue, showNumbers, lowPower]);
 
@@ -157,7 +152,7 @@ export function RuinsCanvas({ children, state, clickValue, showNumbers, onDig, o
         {state.clicks < 40 && <span className="dig-hint">Dig</span>}
       </button>
       {floaters.map(f => (
-        <span key={f.id} className={`floater${f.big ? ' floater-big' : ''}`} style={{ left: f.x, top: f.y }} aria-hidden="true">{f.text}</span>
+        <span key={f.id} className={`floater${f.big ? ' floater-big' : ''}`} style={{ left: f.x, top: f.y, '--drift': `${f.drift || 0}px` }} aria-hidden="true">{f.text}</span>
       ))}
       {children}
       {echo && (
