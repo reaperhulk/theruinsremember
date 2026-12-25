@@ -5,7 +5,7 @@ import { createDigSite, drawDigSite, hitDigSite, seamAt, strikeDigSite, updateDi
 import { CHAPTERS } from '../game/lore.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { pitch } from '../game/tunes.js';
-import { playStone, playTune } from './AudioManager.js';
+import { playHowl, playStone, playTune } from './AudioManager.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
 import { animalsInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, stoneInView, visitorInView } from './scenes/index.js';
@@ -242,12 +242,13 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
   useEffect(() => {
     const doing = doingRef.current;
     doing.ringing = {}; doing.tuned = -Infinity;
+    let howl = null;
     const stones = createStones({
       onNote: (stone, answer) => { doing.ringing[stone] = performance.now() / 1000; playStone(era, pitch(stone), answer); },
-      onTune: () => { doing.tuned = doing.freedAt = performance.now() / 1000; playTune(era); onSong(era); },
+      onTune: () => { doing.tuned = doing.freedAt = performance.now() / 1000; playTune(era); onSong(era, sceneRef.current.animals); howl = sceneRef.current.animals && setTimeout(() => playHowl(era), 550); },
     });
     stonesRef.current = stones;
-    return () => stones.hush();
+    return () => { stones.hush(); clearTimeout(howl); };
   }, [era, onSong]);
   // To someone sitting, a place hums the tune they learned there now and then.
   useEffect(() => {

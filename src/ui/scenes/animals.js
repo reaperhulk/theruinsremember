@@ -14,6 +14,8 @@ const ROUND = LEGS.reduce((sum, leg) => sum + leg.walk + leg.rest, 0);
 const CAT = { x: DAIS.x - 16, y: DAIS.y + 11 };
 // How long either of them goes on about having been petted.
 const PLEASED = 2.4;
+// When the dog joins in with a tune, and until when, in seconds after its end.
+const HOWL = [0.5, 2.3];
 // Another coat each cycle. It may still be the same animal.
 const DOGS = [['#b5793f', '#f1dcbd'], ['#3d3635', '#c99a68'], ['#e3d6c2', '#8a5a3c'], ['#8c8f99', '#e6e8ec'], ['#c9652f', '#f8e8d2']];
 const CATS = [['#d98a45', '#f4d3a4'], ['#35313a', '#55505c'], ['#a8a4a6', '#dcd8d6'], ['#efe6d8', '#c98f5a']];
@@ -58,13 +60,14 @@ function heart(ctx, x, y, size, alpha) {
   ctx.globalAlpha = 1;
 }
 
-function drawDog(ctx, t, { coat, airless, scarf, pleased, sinceDig }) {
+function drawDog(ctx, t, { coat, airless, scarf, pleased, sinceDig, sinceTune }) {
   const { x, y, facing, stride, lies } = dogNow(t);
+  const howls = sinceTune > HOWL[0] && sinceTune < HOWL[1];
   const [fur, pale] = DOGS[coat % DOGS.length];
-  const happy = pleased >= 0 && pleased < PLEASED, down = lies && !happy;
+  const happy = pleased >= 0 && pleased < PLEASED, down = lies && !happy && !howls;
   const wag = Math.sin(t * (happy ? 26 : stride ? 12 : 5)) * (happy ? 1.5 : down ? 0.2 : 0.8);
   // It does not know what everybody is digging for, but it can dig.
-  const digs = !lies && !stride && !happy && sinceDig < 0.7;
+  const digs = !lies && !stride && !happy && !howls && sinceDig < 0.7;
   const hop = happy ? Math.abs(Math.sin(pleased * 8)) * 1.6 * Math.max(0, 1 - pleased / 1.4) : 0;
   ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 0.2, 5, 1, 0, 0, TAU); ctx.fill();
   ctx.save(); ctx.translate(x, y - hop); ctx.scale(facing, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -99,12 +102,15 @@ function drawDog(ctx, t, { coat, airless, scarf, pleased, sinceDig }) {
     line(ctx, [[2, -4], [2.3, -0.4]], pale, 1.3); poly(ctx, [[1.8, -6.4], [3.4, -6], [2.9, -3], [1.9, -3.4]], pale);
     headX = 3; headY = -8.3;
   }
+  // Nose to the sky, and holding the note.
+  if (howls) { const lift = Math.min(1, (sinceTune - HOWL[0]) * 5, (HOWL[1] - sinceTune) * 5); ctx.translate(headX, headY); ctx.rotate(-0.95 * lift + Math.sin(t * 9) * 0.03); ctx.translate(-headX, -headY); }
   // Ears down, nose forward.
   ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(headX, headY, 2, 1.8, 0, 0, TAU); ctx.fill();
   ctx.fillStyle = pale; ctx.beginPath(); ctx.ellipse(headX + 1.9, headY + 0.6, 1.5, 0.95, 0.1, 0, TAU); ctx.fill();
   disc(ctx, headX + 3.2, headY + 0.3, 0.5, '#1c1518');
   if (down && Math.sin(t * 0.7) < 0.8) line(ctx, [[headX + 0.5, headY - 0.3], [headX + 1.2, headY - 0.2]], '#1c1518', 0.35);
   else disc(ctx, headX + 0.9, headY - 0.4, 0.4, '#1c1518');
+  if (howls) line(ctx, [[headX + 1.6, headY + 1.7], [headX + 2.9, headY + 1.9]], fur, 0.9);
   if (happy) line(ctx, [[headX + 2, headY + 1.3], [headX + 2.2, headY + 2.6]], '#ef8a94', 0.9);
   poly(ctx, [[headX - 1.7, headY - 1.4], [headX - 0.1, headY - 1.7], [headX - 0.7, headY + 1.6], [headX - 2, headY + 1.2]], coat % DOGS.length === 2 ? pale : mix(fur, '#20130c', 0.28));
   if (scarf) line(ctx, [[headX - 1.4, headY + 1.9], [headX + 0.8, headY + 2.1]], '#d8473c', 1.2);
@@ -142,7 +148,7 @@ const isAirless = era => era === 4 || era === 5;
 // The cat lies in the ring, so it goes under people's feet; the dog goes before them.
 export function drawAnimal(ctx, who, t, { era, animals, coat, scarves }, doing, calm) {
   if (!animals) return;
-  const how = { coat, airless: isAirless(era), scarf: scarves, glimmer: doing.glimmer, sinceDig: calm ? Infinity : t - doing.hitAt, pleased: !calm && doing.petted?.who === who ? t - doing.petted.at : -1 };
+  const how = { coat, airless: isAirless(era), scarf: scarves, glimmer: doing.glimmer, sinceDig: calm ? Infinity : t - doing.hitAt, sinceTune: calm ? Infinity : t - (doing.tuned ?? -Infinity), pleased: !calm && doing.petted?.who === who ? t - doing.petted.at : -1 };
   if (era === 10) glow(ctx, who === 'cat' ? CAT.x : dogNow(calm ? 0 : t).x, who === 'cat' ? CAT.y : dogNow(calm ? 0 : t).y - 3, 9, '#fff0d0', 0.2);
   (who === 'cat' ? drawCat : drawDog)(ctx, calm ? 0 : t, how);
 }

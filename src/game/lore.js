@@ -358,6 +358,14 @@ const PET_LINES = {
     ['It is the same cat. Nobody has the nerve to mention it.', 'The cat saw the last ones out as well. It didn’t get up for that either.', 'The cat kept your place warm. That is what it will say, if anybody asks.'],
   ],
 };
+// And when a tune is played with the dog in earshot.
+export const HOWL_LINES = [
+  'The dog has joined in. It is the right note, which nobody expected.',
+  'The dog knows the last part. You had not got to the last part.',
+  'Everybody claps. The dog looks around to see who they mean.',
+  'The cat opens one eye at the dog, and closes it again.',
+];
+
 export function pickPetLine(who, cycles = 0, rng = Math.random) {
   const [first, later] = PET_LINES[who];
   const lines = cycles && rng() < 0.5 ? later : first;

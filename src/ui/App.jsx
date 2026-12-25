@@ -4,7 +4,7 @@ import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, learnSong, getWaitingRoads, leaveMessage, noticeSight, openParcel, petAnimal, takeRoad, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, getSight, peopleOf, pickDiscovery, pickPetLine, pickVoice } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, HOWL_LINES, getSight, peopleOf, pickDiscovery, pickPetLine, pickVoice } from '../game/lore.js';
 import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { TUNES } from '../game/tunes.js';
 import { VOW_BY_ID } from '../game/vows.js';
@@ -389,7 +389,10 @@ export function App() {
     setVoice({ era: here, text: pickPetLine(who, present.current.cycles) });
     playPet(who);
   }, [update, here]);
-  const onSong = useCallback(era => update(s => learnSong(s, era)), [update]);
+  const onSong = useCallback((era, heard) => {
+    update(s => learnSong(s, era));
+    if (heard) setVoice({ era, text: HOWL_LINES[Math.floor(Math.random() * HOWL_LINES.length)] });
+  }, [update]);
   const onImport = text => { game.importText(text); seenLog.current = IMPORTED; };
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 

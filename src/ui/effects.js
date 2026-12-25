@@ -232,6 +232,14 @@ export function createEffects(ctx, bus) {
         hiss(900, { at, length: length * 0.8, gain: 0.035, q: 1.4, to: 500, attack: 0.01 });
       });
     },
+    // Joining in: up to the note, held a little too long, and down again.
+    howl(era) {
+      const top = key(era)(3, 2);
+      for (const [ratio, gain, type] of [[1, 0.042, 'triangle'], [2.02, 0.012, 'sine'], [3.01, 0.006, 'sine']]) {
+        tone(top * 0.72 * ratio, { length: 0.42, gain, type, attack: 0.09, to: top * ratio, echo: 0.8 });
+        tone(top * ratio, { at: 0.24, length: 1.35, gain: gain * 1.1, type, attack: 0.16, to: top * 0.86 * ratio, echo: 1 });
+      }
+    },
     // A small question, and then a purr.
     cat() {
       tone(520, { length: 0.16, gain: 0.028, type: 'triangle', attack: 0.03, to: 760, echo: 0.4 });
