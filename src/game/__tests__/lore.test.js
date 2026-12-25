@@ -114,6 +114,14 @@ describe('the ending', () => {
 describe('voices', () => {
   it('move on once the cycle has turned, everyone in their own words', () => {
     for (const era of Object.keys(VOICES)) expect(LATER_VOICES[era]).toHaveLength(VOICES[era].length);
+    for (const era of Object.keys(VOICES)) {
+      const second = VOICES[era].map((_, who) => pickVoice({ era, who, again: true }, () => 0.1));
+      second.forEach((line, who) => {
+        expect(line.slice(0, line.indexOf(':'))).toBe(VOICES[era][who].slice(0, VOICES[era][who].indexOf(':')));
+        expect(line.length).toBeLessThanOrEqual(120);
+      });
+      expect(new Set([...second, ...VOICES[era]]).size).toBe(12);
+    }
     const lines = Object.values(LATER_VOICES).flat();
     expect(new Set(lines).size).toBe(lines.length);
     expect(pickVoice({ era: 1, who: 2 }, () => 0.1)).toBe(VOICES[1][2]);

@@ -215,6 +215,82 @@ export const VOICES = {
   ],
 };
 
+// What each of them says when they are asked again, before the cycle has turned
+// and after.
+export const MORE_VOICES = {
+  1: [
+    'I’ve named the mosses. I’m working up to the stones.',
+    'My shovel’s resting. I’m only standing here so it won’t be lonely.',
+    'I’ve drawn a map of where my boots have been. It’s mostly question marks.',
+    'The number is good. I just like to hear it.',
+    'You want salt? Everybody wants salt. Nobody ever says what for.',
+    'I’m not lost. I’m standing next to a grown-up, and the grown-up is lost.',
+  ],
+  2: [
+    'I talk to the boiler. It’s only manners. We’re in the same room all day.',
+    'My arms are tired and my hammer isn’t. One of us is showing off.',
+    'I dreamt that I was late. I woke up early, just to be rude to it.',
+    'I’m not shouting. This is how I talk. IT’S A LOUD FLOOR.',
+    'The coat fits. There’s a bus ticket in the pocket. What’s a bus?',
+    'Eleven days without an incident. Please stop asking about the twelfth.',
+  ],
+  3: [
+    'I’ve read the manual twice. The second time, it was longer.',
+    'Tomorrow I’m going to thank me. I’ve left myself some cake.',
+    'It asked me something back. I said I’d have to think. It said, ‘Same.’',
+    'I turned the gain up. Now it says nothing louder.',
+    'I label all of them ‘final’. One of them has started to believe it.',
+    'There’s somebody on the line who only breathes. We’ve got quite close.',
+  ],
+  4: [
+    'I sleep with my boots clipped to the wall. I like to know where the floor would be.',
+    'I’ve lost four wrenches up here. ‘Lost’ is the wrong word. They’re busy.',
+    'I wave at it every morning. It’s bound to be somebody’s evening.',
+    'I walk in the old prints. It saves the dust the trouble.',
+    'I’ve dug on two worlds now. They’ve both got the good bit at the bottom.',
+    'My helmet fogs up when I laugh, so I’ve stopped sitting with Ike.',
+  ],
+  5: [
+    'She’s started on a drawing of the garden. I’d better go and dig one.',
+    'I sent my brother a loaf. He says that he’s planted it.',
+    'I’ve never seen rain. I’ve practised, though. I’ve got the hat.',
+    'Knock first. The house likes it.',
+    'On good nights I read by the big one, and the small one turns the pages.',
+    'I talk to them. ‘Come up,’ I say. ‘There’s nobody here but us.’',
+  ],
+  6: [
+    'I bring each of them a stone from the last. They must all think I’m very forgetful.',
+    'I waved first. I always wave first. Apparently so do I.',
+    'We’re not going slowly. The stars are being patient.',
+    'Somebody has to sit up with the engine. I tell it about the sea.',
+    'I collect stamps. I’ve nine from places that haven’t got letterboxes yet.',
+    'I walk on the left. There’s no traffic, but there might have been.',
+  ],
+  7: [
+    'Some mornings it polishes me.',
+    'I waved at my shadow yesterday. It was a moment late waving back.',
+    'It isn’t for the light. It’s so there’s something to turn off.',
+    'I’ve asked around about the hat. Everyone says how well it suits me.',
+    'You can warm your hands on it from here. Not both. Leave some for the others.',
+    'I’ve got a watch. It says noon. I’ve got a second watch, for hope.',
+  ],
+  8: [
+    'We have brought you a spade. It is ceremonial. It is also very good.',
+    'I’m still thinking about it. I’d like that written down, but not yet.',
+    'The ninth word is only used when it’s raining. You’d like the ninth word.',
+    'That was a joke. I’ve told each of them that the other one laughed.',
+    'Sign here. And here. And here, where you’ve signed.',
+    'Nowhere is lovely at this time of year. Do come. You’ll have it to yourself.',
+  ],
+  9: [
+    'Hold this end. No, don’t pull. It’s attached to a Tuesday.',
+    'It’s very quiet. I’d say it’s the best quiet I’ve worked with.',
+    'Wipe your feet. I know. Do it anyway.',
+    'I take the low part. The dark takes the rest of it.',
+    'I’ve run out of paper. I’m down to the back of the universe.',
+    'I’m only here to sweep. You’d be amazed what blows in.',
+  ],
+};
 // What the same people say once the cycle has turned, taking up from there.
 export const LATER_VOICES = {
   1: [
@@ -334,13 +410,13 @@ const roadVoices = ([era, which]) => CROSSROADS[era].roads[which].voices;
 
 // What someone says when pointed at: usually what is on their own mind.
 // Otherwise the vow they live under, a road they were sent down, or you.
-export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back = null }, rng = Math.random) {
+export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back = null, again = false }, rng = Math.random) {
   if (back) return `${back.name ? `Someone from ${back.name}` : back.best ? `One of ${PEOPLES[back.best].replace(/^The /, 'the ')}` : 'Someone from before'}: “${BACK_VOICES[Math.floor(rng() * BACK_VOICES.length)]}”`;
   const own = VOICES[era][who], roll = rng();
   const taken = Object.entries(roads);
   const shared = vow && roll < 0.4 ? VOWED_VOICES[vow] : cycles && roll > 0.7 ? AGAIN_VOICES : taken.length && roll > 0.4 ? roadVoices(taken[Math.floor(rng() * taken.length)]) : null;
   // The cycles have not been lost on anybody, whether they know it or not.
-  const line = shared ? shared[Math.floor(rng() * shared.length)] : cycles && rng() < 0.6 ? LATER_VOICES[era][who] : null;
+  const line = shared ? shared[Math.floor(rng() * shared.length)] : cycles && rng() < 0.6 ? LATER_VOICES[era][who] : again ? MORE_VOICES[era][who] : null;
   return line ? `${own.slice(0, own.indexOf(':'))}: “${line}”` : own;
 }
 

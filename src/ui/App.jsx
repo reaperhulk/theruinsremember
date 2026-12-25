@@ -378,9 +378,13 @@ export function App() {
     playSpeak(here, 3, 'I would start with that one.');
   }, [toast, here]);
   const [voice, setVoice] = useState(null);
+  // Who has said their first line. Asked again, they say another.
+  const spoken = useRef({});
   const onVoice = useCallback((age, i, back) => {
     const { vow, cycles, roads, strata } = present.current;
-    const text = pickVoice({ era: age, who: i, vow, cycles, roads, back: back ? strata.at(-1) ?? {} : null });
+    const who = `${age}:${i}`;
+    const text = pickVoice({ era: age, who: i, vow, cycles, roads, back: back ? strata.at(-1) ?? {} : null, again: spoken.current[who] });
+    spoken.current[who] = !spoken.current[who];
     setVoice({ era: here, text });
     playSpeak(here, i, text.slice(text.indexOf('“') + 1));
   }, [here]);
