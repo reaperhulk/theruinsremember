@@ -29,18 +29,24 @@ const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 3500 
 // A slow ticker of things found in the ruins, from every era reached so far.
 // Phones have room for two lines, so they get the short ones.
 const TICKER_SHORT = 104;
+// How many lines pass before one can come back.
+const TICKER_MEMORY = 14;
 function Ticker({ era, cycles, message, last }) {
   const [line, setLine] = useState(() => DISCOVERIES[1][0]);
+  const recent = useRef([DISCOVERIES[1][0]]);
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 700px)');
     const remnants = BUILDINGS.map(b => ({ owned: last?.buildings[b.id] || 0, plural: b.plural })).filter(b => b.owned > 1);
     const found = { era, cycles, message, remnants };
+    const fits = text => !recent.current.includes(text) && !(narrow.matches && text.length > TICKER_SHORT);
     const pick = () => {
       let next = pickDiscovery(found);
-      for (let tries = 0; narrow.matches && next.length > TICKER_SHORT && tries < 80; tries++) next = pickDiscovery(found);
+      for (let tries = 0; !fits(next) && tries < 80; tries++) next = pickDiscovery(found);
+      recent.current = [...recent.current.slice(-(TICKER_MEMORY - 1)), next];
       setLine(next);
     };
-    pick();
+    // A new game opens on the first line.
+    if (era > 1 || cycles) pick();
     const timer = setInterval(pick, 20000);
     return () => clearInterval(timer);
   }, [era, cycles, message, last]);

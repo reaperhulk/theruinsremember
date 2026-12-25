@@ -12,6 +12,7 @@ import { Icon } from './icons.jsx';
 import { Lessons } from './Lessons.jsx';
 import { Options } from './Options.jsx';
 import { Relics } from './Relics.jsx';
+import { savePostcard } from './postcard.js';
 import { Stats } from './Stats.jsx';
 import { formatAmount, formatNumber, formatTime } from './format.js';
 
@@ -110,6 +111,7 @@ function Chronicle({ state, here, onVisit, onRewriteMessage, onOpenCycle }) {
             <small>{ERA_NAMES[nextEra]} is revealed after {formatAmount(target)} salvage this cycle ({formatAmount(state.runEarned)} so far).</small>
           </div>
         ) : <small>{state.message ? 'You have reached the last era. The ruins are yours.' : 'Build the Echo of Yourself to choose what the ruins will say.'}</small>}
+        {state.highestEra > 1 && <button type="button" className="postcard" onClick={() => savePostcard(state, page)}>Keep a postcard</button>}
       </article>
       <ReadyToTurn state={state} onOpen={onOpenCycle} />
       {state.message && (

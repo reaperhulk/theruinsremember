@@ -19,6 +19,7 @@ golden-cookie moments; letting the cycle turn is prestige.
     detail in a layer, never in `live`. `moods.js` paints glimmer effects over any scene,
     `sights.js` sends a rare passer-by behind the ruins (pointing at one notices it, `noticeSight`), and `remnants.js` leaves the last cycle's buildings half buried.
   - `StoryArt.jsx` — the pictures at the head of the three big story moments; `Lessons.jsx` — the constellation
+  - `postcard.js` — the scene as a picture to download, from the journal
   - `relicDig.js` — the crusted relic drawn over every scene
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
   - `ambience.js` — each era's place sounds; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`
