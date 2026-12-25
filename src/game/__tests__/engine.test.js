@@ -224,6 +224,24 @@ describe('digging', () => {
   });
 });
 
+describe('the last cycle', () => {
+  it('is remembered, and measured against', () => {
+    let state = { ...createState(0), runTime: 600, runEarned: ERA_THRESHOLDS[3], totalEarned: 1e13, buildings: { camp: 12 } };
+    state = tick(state, 1);
+    expect(state.eraTimes).toEqual({ 2: 601, 3: 601 });
+    const earned = state.runEarned;
+    state = turnCycle(state);
+    expect(state.eraTimes).toEqual({});
+    expect(state.last).toMatchObject({ buildings: { camp: 12 }, eraTimes: { 2: 601, 3: 601 }, earned, time: 601 });
+    // Reached again after 100 seconds: noted as sooner, once each.
+    state = tick({ ...state, runTime: 99, runEarned: ERA_THRESHOLDS[2] }, 1);
+    expect(state.log.filter(e => e.kind === 'era').at(-1)).toMatchObject({ era: 2, sooner: 501 });
+    expect(state.log.some(e => e.kind === 'beyond')).toBe(false);
+    state = tick(tick({ ...state, runEarned: earned + 1 }, 1), 1);
+    expect(state.log.filter(e => e.kind === 'beyond')).toHaveLength(1);
+  });
+});
+
 describe('buildings', () => {
   it('cost 15% more each and bulk prices sum the series', () => {
     const state = createState(0);

@@ -46,6 +46,9 @@ export function createState(now = Date.now()) {
     vow: null,
     vows: {},
     cycles: 0,
+    // When this cycle reached each era, and what the last one left behind.
+    eraTimes: {},
+    last: null,
     // The message left for the next civilization, chosen at the ending.
     message: null,
     runTime: 0,
@@ -84,6 +87,7 @@ function startCycle(state, vow = null) {
     vow,
     vows: state.vows,
     cycles: state.cycles,
+    last: { buildings: state.buildings, eraTimes: state.eraTimes, earned: state.runEarned, time: state.runTime },
     message: state.message,
     totalTime: state.totalTime,
     log: state.log,
@@ -369,8 +373,17 @@ function refresh(state) {
   let next = state;
   const era = Math.max(next.era, getEraForEarned(next.runEarned));
   if (era !== next.era) {
-    for (let reached = next.era + 1; reached <= era; reached++) next = addLog(next, { kind: 'era', era: reached, first: reached > next.highestEra });
-    next = { ...next, era, highestEra: Math.max(next.highestEra, era) };
+    const eraTimes = { ...next.eraTimes };
+    for (let reached = next.era + 1; reached <= era; reached++) {
+      eraTimes[reached] = next.runTime;
+      const sooner = (next.last?.eraTimes[reached] ?? 0) - next.runTime;
+      next = addLog(next, { kind: 'era', era: reached, first: reached > next.highestEra, ...(sooner > 0 && { sooner }) });
+    }
+    next = { ...next, era, eraTimes, highestEra: Math.max(next.highestEra, era) };
+  }
+  // Further than the ruins remember anyone going, noted once a cycle.
+  if (next.last && !next.last.passed && next.last.earned > 0 && next.runEarned > next.last.earned) {
+    next = addLog({ ...next, last: { ...next.last, passed: true } }, { kind: 'beyond', sooner: next.last.time - next.runTime });
   }
   next = checkVow(next);
   return checkAchievements(next);

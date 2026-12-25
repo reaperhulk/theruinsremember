@@ -596,14 +596,33 @@ export const STORY = {
 // One line for the ruins ticker. Mostly the current era; after the first
 // cycle the personal lines join in, and once a message has been left, later
 // civilizations keep finding it.
-export function pickDiscovery({ era, cycles = 0, message = null }, rng = Math.random) {
+// Shown once a cycle, on passing everything the last one recovered.
+export const BEYOND_TEXT = 'You have recovered more than the last cycle ever did. From here on, the ruins have nothing to remind you of.';
+
+// What the last cycle built, found again by this one: `remnants` lists
+// each kind of building ({ owned, plural }), and {n} is how many stood.
+export const REMNANT_LINES = [
+  'Under the topsoil: {n} {buildings}, in the same rows you were planning.',
+  'A survey finds the footings of {n} {buildings}. You recognize the spacing.',
+  'Someone kept a tally on the wall. It stops at {n} {buildings}.',
+  'The old maps mark {n} {buildings} here. The handwriting is yours.',
+  '{n} {buildings} stood here once. Nothing knocked them down. They were put away.',
+  'You dream of {n} {buildings}, every light on, and wake up sure of where the doors were.',
+  'The dust lies thinner where {n} {buildings} used to be.',
+];
+
+export function pickDiscovery({ era, cycles = 0, message = null, remnants = [] }, rng = Math.random) {
   const pick = lines => lines[Math.floor(rng() * lines.length)];
   const roll = rng();
   const carved = Object.entries(MESSAGE_DISCOVERIES).filter(([e]) => Number(e) <= era);
   if (message && MESSAGES[message] && carved.length && roll < 0.15) {
     return pick(carved)[1].replace('{message}', MESSAGES[message].text);
   }
-  if (cycles > 0 && roll < 0.4) return pick(CYCLE_DISCOVERIES[era]);
+  if (remnants.length && roll < 0.25) {
+    const { owned, plural } = pick(remnants);
+    return pick(REMNANT_LINES).replace('{n}', owned.toLocaleString('en-US')).replace('{buildings}', plural.toLowerCase());
+  }
+  if (cycles > 0 && roll < 0.45) return pick(CYCLE_DISCOVERIES[era]);
   if (roll < 0.75) return pick(DISCOVERIES[era]);
   const earlier = Object.entries(DISCOVERIES).filter(([e]) => Number(e) <= era);
   return pick(pick(earlier)[1]);

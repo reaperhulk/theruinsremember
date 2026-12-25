@@ -36,6 +36,31 @@ function Production({ state }) {
   );
 }
 
+// How this cycle is going against the last one, era by era.
+function Pace({ state }) {
+  const { eraTimes, last } = state;
+  const eras = Object.keys(ERA_NAMES).map(Number).filter(era => eraTimes[era] !== undefined || last?.eraTimes[era] !== undefined);
+  if (!eras.length) return null;
+  const cell = time => (time === undefined ? '–' : formatTime(time));
+  return (
+    <section>
+      <h3>When each era began</h3>
+      <table className="pace">
+        <thead><tr><th scope="col">Era</th><th scope="col">This cycle</th>{last && <th scope="col">Last cycle</th>}</tr></thead>
+        <tbody>
+          {eras.map(era => (
+            <tr key={era} className={`era-${era}`}>
+              <th scope="row">{ERA_NAMES[era]}</th>
+              <td className={eraTimes[era] < last?.eraTimes[era] ? 'sooner' : ''}>{cell(eraTimes[era])}</td>
+              {last && <td>{cell(last.eraTimes[era])}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 export function Stats({ state }) {
   const parts = Object.entries(getMultiplierParts(state)).filter(([, value]) => value > 1.0001);
   return (
@@ -49,6 +74,7 @@ export function Stats({ state }) {
         ['Buildings', getBuildingCount(state).toLocaleString('en-US')],
         ['Improvements', `${Object.keys(state.upgrades).length} of ${UPGRADES.length}`],
       ]} />
+      <Pace state={state} />
       <Production state={state} />
       {parts.length > 0 && (
         <section>

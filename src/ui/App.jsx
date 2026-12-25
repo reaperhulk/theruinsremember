@@ -4,7 +4,7 @@ import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, CHAPTERS, DISCOVERIES, MESSAGES, STORY, pickDiscovery } from '../game/lore.js';
 import { RELIC_BY_ID } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
@@ -29,19 +29,21 @@ const TOAST_TIME = { era: 9000, discovery: 9000, relic: 6500, achievement: 3500 
 // A slow ticker of things found in the ruins, from every era reached so far.
 // Phones have room for two lines, so they get the short ones.
 const TICKER_SHORT = 104;
-function Ticker({ era, cycles, message }) {
+function Ticker({ era, cycles, message, last }) {
   const [line, setLine] = useState(() => DISCOVERIES[1][0]);
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 700px)');
+    const remnants = BUILDINGS.map(b => ({ owned: last?.buildings[b.id] || 0, plural: b.plural })).filter(b => b.owned > 1);
+    const found = { era, cycles, message, remnants };
     const pick = () => {
-      let next = pickDiscovery({ era, cycles, message });
-      for (let tries = 0; narrow.matches && next.length > TICKER_SHORT && tries < 80; tries++) next = pickDiscovery({ era, cycles, message });
+      let next = pickDiscovery(found);
+      for (let tries = 0; narrow.matches && next.length > TICKER_SHORT && tries < 80; tries++) next = pickDiscovery(found);
       setLine(next);
     };
     pick();
     const timer = setInterval(pick, 20000);
     return () => clearInterval(timer);
-  }, [era, cycles, message]);
+  }, [era, cycles, message, last]);
   return <p className="ticker" aria-live="off">{line}</p>;
 }
 
@@ -59,7 +61,7 @@ function VowBanner({ state }) {
 }
 
 // A new era, announced across the ruins themselves.
-function ChapterCard({ era, onDone }) {
+function ChapterCard({ era, sooner, onDone }) {
   const done = useRef(onDone);
   useEffect(() => { const timer = setTimeout(() => done.current(), 7000); return () => clearTimeout(timer); }, []);
   const chapter = CHAPTERS[era];
@@ -68,6 +70,7 @@ function ChapterCard({ era, onDone }) {
       <small>Era {era}</small>
       <strong>{ERA_NAMES[era]}</strong>
       <span>{chapter.title}. {chapter.discovery}</span>
+      {sooner >= 1 && <em>{formatTime(sooner)} sooner than last cycle</em>}
     </div>
   );
 }
@@ -230,7 +233,7 @@ export function App() {
     seenLog.current = log[log.length - 1] || null;
     for (const entry of fresh) {
       if (entry.kind === 'era') {
-        setChapterCard({ era: entry.era, id: ++toastId.current });
+        setChapterCard({ era: entry.era, sooner: entry.sooner, id: ++toastId.current });
         playEra(entry.era);
       } else if (entry.kind === 'discovery') {
         const discovery = UPGRADE_BY_ID[entry.id];
@@ -245,6 +248,9 @@ export function App() {
         playDiscovery();
       } else if (entry.kind === 'vowBroken') {
         toast('era', `${VOW_BY_ID[entry.id].name} lapsed`, 'Time ran out. The cycle carries on without it.');
+      } else if (entry.kind === 'beyond') {
+        toast('discovery', 'Further than last time', BEYOND_TEXT, { icon: 'chronicle', era: state.era });
+        playDiscovery();
       } else if (entry.kind === 'cycle' && entry.cycle === 1) {
         // Let the old world finish falling before the words arrive.
         setTimeout(() => setStory('firstCycle'), 2300);
@@ -372,11 +378,11 @@ export function App() {
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
           <RuinsCanvas digRef={digRef} state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
-            {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} onDone={() => setChapterCard(null)} />}
+            {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
           </RuinsCanvas>
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
-          <Ticker era={state.era} cycles={state.cycles} message={state.message} />
+          <Ticker era={state.era} cycles={state.cycles} message={state.message} last={state.last} />
           <Settlement buildings={state.buildings} />
         </section>
         <nav className="mobile-nav" aria-label="Sections">

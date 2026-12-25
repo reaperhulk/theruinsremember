@@ -4,7 +4,7 @@ import {
   areVowsKnown, getAvailableMemories, getNextMemoryAt,
   canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories,
 } from '../game/engine.js';
-import { CHAPTERS, MESSAGES } from '../game/lore.js';
+import { BEYOND_TEXT, CHAPTERS, MESSAGES } from '../game/lore.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
@@ -13,7 +13,7 @@ import { Lessons } from './Lessons.jsx';
 import { Options } from './Options.jsx';
 import { Relics } from './Relics.jsx';
 import { Stats } from './Stats.jsx';
-import { formatAmount, formatNumber } from './format.js';
+import { formatAmount, formatNumber, formatTime } from './format.js';
 
 const TABS = [
   ['chronicle', 'Chronicle'],
@@ -28,9 +28,10 @@ const eraTitle = era => `the ${ERA_NAMES[era].replace(/ Era$/, '')} era`;
 
 function logText(entry) {
   switch (entry.kind) {
-    case 'era': return `Era ${entry.era}: ${ERA_NAMES[entry.era]}. ${CHAPTERS[entry.era].title}.`;
+    case 'era': return `Era ${entry.era}: ${ERA_NAMES[entry.era]}. ${CHAPTERS[entry.era].title}.${entry.sooner >= 1 ? ` ${formatTime(entry.sooner)} sooner than last cycle.` : ''}`;
     case 'echo': return entry.effect === 'cache' ? `Glimmer caught: a cache of ${formatAmount(entry.amount)} salvage.` : `Glimmer caught: ${ECHO_EFFECTS[entry.effect]?.name}. ${ECHO_EFFECTS[entry.effect]?.description}`;
     case 'cycle': return `The cycle turned (${entry.cycle}). ${formatAmount(entry.memories)} memor${entry.memories === 1 ? 'y' : 'ies'} carried forward.${VOW_BY_ID[entry.vow] ? ` You took the ${VOW_BY_ID[entry.vow].name}.` : ''}`;
+    case 'beyond': return `Further than last time. ${BEYOND_TEXT}`;
     case 'vow': return `${VOW_BY_ID[entry.id]?.name} kept. ${VOW_BY_ID[entry.id]?.reward}`;
     case 'vowBroken': return `${VOW_BY_ID[entry.id]?.name} lapsed.`;
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;

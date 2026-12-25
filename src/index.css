@@ -146,6 +146,7 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 }
 .chapter-card small { text-transform: uppercase; letter-spacing: 0.35em; font-size: 0.7rem; color: var(--chapter); }
 .chapter-card strong { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 400; letter-spacing: 0.06em; text-shadow: 0 0 18px color-mix(in srgb, var(--chapter) 70%, transparent); }
+.chapter-card em { font-size: 0.8rem; font-style: normal; color: var(--good); }
 .chapter-card span { font-size: 0.85rem; font-style: italic; max-width: 34em; }
 @keyframes chapter-in { 0%, 12% { opacity: 0; transform: translateY(-10px); } 22%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .floater {
@@ -392,6 +393,12 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .pips i.on { background: var(--tile); }
 .production li { display: grid; grid-template-columns: 24px 8.5rem 1fr 3.2rem; align-items: center; gap: 0.5rem; }
+.pace { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.pace th, .pace td { padding: 0.25em 0.3em; text-align: right; font-weight: 400; border-bottom: 1px solid var(--line); }
+.pace th:first-child { text-align: left; }
+.pace thead th { color: var(--muted); font-size: 0.8rem; }
+.pace tbody th { color: color-mix(in srgb, var(--tile) 75%, var(--text)); }
+.pace .sooner { color: var(--good); }
 .production .icon { width: 24px; height: 24px; }
 .production .bar span { background: var(--tile); }
 .production small { text-align: right; }

@@ -24,6 +24,15 @@ describe('saves', () => {
     expect(poor).toMatchObject({ depth: 1, vow: null, vows: {}, relics: {} });
   });
 
+  it('keep the last cycle, dropping what no longer exists', () => {
+    const last = { buildings: { camp: 4 }, eraTimes: { 2: 90 }, earned: 5000, time: 300, passed: true };
+    const state = { ...createState(0), eraTimes: { 2: 40 }, last };
+    expect(parseSave(serializeSave(state, 0))).toMatchObject({ eraTimes: { 2: 40 }, last });
+    const odd = parseSave(serializeSave({ ...state, eraTimes: { 2: -1, 99: 3 }, last: { ...last, buildings: { retired: 3, camp: 1.5 }, eraTimes: null } }, 0));
+    expect(odd).toMatchObject({ eraTimes: {}, last: { buildings: {}, eraTimes: {} } });
+    expect(parseSave(serializeSave({ ...state, last: 'yes' }, 0)).last).toBeNull();
+  });
+
   it('reject corrupt values and drop unknown content', () => {
     const text = serializeSave(createState(0));
     expect(() => parseSave(JSON.stringify({ ...JSON.parse(text), salvage: -1 }))).toThrow();

@@ -6,6 +6,7 @@ import { BUILDINGS } from '../../game/data.js';
 import { H, W } from './kit.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
+import { drawRemnants, remnantsReady } from './remnants.js';
 import { dyson, interstellar, orbit, solar } from './space.js';
 
 const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: interstellar, 7: dyson, 8: galactic, 9: intergalactic, 10: multiverse };
@@ -15,7 +16,9 @@ const BLEED = 1.035;
 export function sceneCounts(state) {
   const [first, second] = BUILDINGS.filter(b => b.era === state.era);
   const cap = SCENES[state.era].cap;
-  return { era: state.era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  // The newest things the last cycle built are the ones worth finding again.
+  const past = BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
+  return { past, era: state.era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -33,9 +36,9 @@ export function createSceneRenderer() {
     // Cover the view: scale the logical space to fill it and crop the rest.
     const scale = Math.max(width / W, height / H) * BLEED;
     const key = `${width}x${height}:${counts.era}`;
-    const frontKey = `${key}:${counts.a}:${counts.b}`;
+    const frontKey = `${key}:${counts.a}:${counts.b}:${counts.past}:${remnantsReady(counts.past, counts.era)}`;
     if (layers.key !== key) layers.back = paint(layers.back, width, height, scale, c => scene.back(c));
-    if (layers.frontKey !== frontKey) layers.front = paint(layers.front, width, height, scale, c => scene.front(c, counts));
+    if (layers.frontKey !== frontKey) layers.front = paint(layers.front, width, height, scale, c => { scene.front(c, counts); drawRemnants(c, counts.past, counts.era); });
     layers.key = key; layers.frontKey = frontKey;
     const place = depth => [
       (width - layers.back.width) / 2 - pointer.x * width * (BLEED - 1) * depth,

@@ -2,7 +2,7 @@
 import { MESSAGES } from './lore.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
-import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
+import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
 import { SAVE_VERSION, createBuff, createState, getDepthCost, getEraForEarned } from './engine.js';
 
 export const SAVE_KEY = 'the-ruins-remember-save';
@@ -16,6 +16,11 @@ const amount = value => Number.isFinite(value) && value >= 0;
 function flags(value, known) {
   if (!isObject(value)) return {};
   return Object.fromEntries(Object.keys(value).filter(id => known[id] && value[id]).map(id => [id, true]));
+}
+
+// Seconds into a cycle at which each era was reached.
+function eraTimes(value) {
+  return isObject(value) ? Object.fromEntries(Object.entries(value).filter(([era, time]) => ERA_NAMES[era] && amount(time))) : {};
 }
 
 // Validate and normalise a parsed save. Unknown ids are dropped so data
@@ -69,6 +74,14 @@ export function parseSave(text) {
     : [];
   const timer = saved.echo?.timer;
   state.echo = { timer: amount(timer) ? timer : fresh.echo.timer, active: null };
+  state.eraTimes = eraTimes(saved.eraTimes);
+  if (isObject(saved.last) && amount(saved.last.earned) && amount(saved.last.time)) {
+    const { buildings, earned, time, passed } = saved.last;
+    state.last = {
+      buildings: Object.fromEntries(Object.entries(isObject(buildings) ? buildings : {}).filter(([id, n]) => BUILDING_BY_ID[id] && Number.isSafeInteger(n) && n > 0)),
+      eraTimes: eraTimes(saved.last.eraTimes), earned, time, ...(passed === true && { passed }),
+    };
+  }
   state.message = MESSAGES[saved.message] ? saved.message : null;
   state.log = Array.isArray(saved.log) ? saved.log.filter(isObject).slice(-40) : [];
   return state;
