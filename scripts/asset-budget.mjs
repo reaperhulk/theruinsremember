@@ -8,7 +8,8 @@ for (const name of files) {
   totals.gzip += gzipSync(bytes).length;
 }
 // Raised from 450000/30000/150000 for the scenes, sounds, relics and story added
-// in the December 2026 polish, and gzip once more, from 180000, for the people around the ring. React is a third of it. Everything is authored in code: no image or audio downloads.
-const limits = { javascript: 520000, css: 36000, gzip: 190000 };
+// in the December 2026 polish, then gzip from 180000 for the people
+// around the ring, and CSS from 36000 for what the counter and the new glimmer needed. React is a third of it. Everything is authored in code: no image or audio downloads.
+const limits = { javascript: 520000, css: 38000, gzip: 190000 };
 for (const key of Object.keys(limits)) if (totals[key] > limits[key]) throw new Error(`${key}: ${totals[key]} bytes exceeds ${limits[key]}`);
 console.log(`Asset budgets pass: ${JSON.stringify(totals)} bytes`);

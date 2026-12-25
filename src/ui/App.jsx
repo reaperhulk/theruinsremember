@@ -22,7 +22,7 @@ import { EndingChoice, Epilogue, Modal, StoryModal } from './Dialogs.jsx';
 import { Icon } from './icons.jsx';
 import { Journal } from './Journal.jsx';
 import { useGame } from './useGame.js';
-import { formatAmount, formatNumber, formatTime, setScientific } from './format.js';
+import { formatAmount, formatCount, formatNumber, formatTime, setScientific } from './format.js';
 import { useShift, useShortcuts } from './useShortcuts.js';
 
 // Notices that carry a line of story stay long enough to read it.
@@ -253,6 +253,7 @@ export function App() {
 
   const sps = getSps(state);
   const clickValue = getClickValue(state);
+  const [count, word] = formatCount(state.salvage);
 
   // Dig once, or strike the open seam. Returns the relic this freed, and what the strike gave.
   const dig = useCallback(aimed => {
@@ -368,7 +369,9 @@ export function App() {
       <main className={`layout show-${mobileView}`}>
         <section className="ruins" aria-label="The ruins">
           <div className="counter">
-            <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
+            <p className="salvage" aria-live="off">
+              <span className="long">{count}</span><span className="short">{word ? formatAmount(state.salvage) : count}</span> {word && <i className="long">{word} </i>}salvage
+            </p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
           <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} lowPower={settings.lowPower}>

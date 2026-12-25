@@ -1,10 +1,28 @@
-// Shared number formatting for the UI
-// Handles numbers up to 10^33+ with short suffixes
-// Thresholds use 999.95*10^N instead of 10^(N+3) to prevent toFixed(1)
-// rounding up to "1000.0" at tier boundaries (e.g., 999.96 → "1000.0" vs "1.0K")
+// Shared number formatting for the UI: short suffixes everywhere, and whole
+// words for the counter. Each scale is a thousand of the one before it.
+const SCALES = [
+  ['K', 'thousand'], ['M', 'million'], ['B', 'billion'], ['T', 'trillion'], ['Qa', 'quadrillion'], ['Qi', 'quintillion'], ['Sx', 'sextillion'],
+  ['Sp', 'septillion'], ['O', 'octillion'], ['N', 'nonillion'], ['D', 'decillion'], ['Ud', 'undecillion'], ['Dd', 'duodecillion'], ['Td', 'tredecillion'],
+  ['Qad', 'quattuordecillion'], ['Qid', 'quindecillion'], ['Sxd', 'sexdecillion'], ['Sd', 'septendecillion'], ['Od', 'octodecillion'], ['Nd', 'novemdecillion'], ['Vg', 'vigintillion'],
+];
 
 let scientific = false;
 export function setScientific(on) { scientific = !!on; }
+
+// How many thousands deep a number is, or 0 beyond the last scale that has a
+// name. `limit` is where rounding would show 1000 instead of the next scale.
+function scaleOf(n, limit) {
+  const scale = SCALES.findIndex((_, i) => n < limit * 1000 ** (i + 1));
+  return scale + 1;
+}
+
+// The counter's number and the word after it. Below a million every digit is
+// there to be watched, and above it three decimals keep moving.
+export function formatCount(n) {
+  if (n < 1e6) return [Math.floor(n).toLocaleString('en-US'), ''];
+  const scale = scientific ? 0 : scaleOf(n, 999.9995);
+  return scale ? [(n / 1000 ** scale).toFixed(3), SCALES[scale - 1][1]] : [formatNumber(n), ''];
+}
 
 export function formatNumber(n) {
   if (n !== n) return '0'; // NaN guard
@@ -12,27 +30,10 @@ export function formatNumber(n) {
   if (!isFinite(n)) return 'Infinity';
   if (n < 0) return '-' + formatNumber(-n);
   if (scientific && n >= 999.95e3) return n.toExponential(2).replace('e+', 'e');
-  if (n >= 999.95e60) return n.toExponential(1);              // beyond vigintillion, use scientific
-  if (n >= 999.95e57) return (n / 1e60).toFixed(1) + 'Vg';   // vigintillion
-  if (n >= 999.95e54) return (n / 1e57).toFixed(1) + 'Od';   // octodecillion
-  if (n >= 999.95e51) return (n / 1e54).toFixed(1) + 'Sd';   // septendecillion
-  if (n >= 999.95e48) return (n / 1e51).toFixed(1) + 'Sxd';  // sexdecillion
-  if (n >= 999.95e45) return (n / 1e48).toFixed(1) + 'Qid';  // quindecillion
-  if (n >= 999.95e42) return (n / 1e45).toFixed(1) + 'Qad';  // quattuordecillion
-  if (n >= 999.95e39) return (n / 1e42).toFixed(1) + 'Td';   // tredecillion
-  if (n >= 999.95e36) return (n / 1e39).toFixed(1) + 'Dd';   // duodecillion
-  if (n >= 999.95e33) return (n / 1e36).toFixed(1) + 'Ud';   // undecillion
-  if (n >= 999.95e30) return (n / 1e33).toFixed(1) + 'D';    // decillion
-  if (n >= 999.95e27) return (n / 1e30).toFixed(1) + 'N';    // nonillion
-  if (n >= 999.95e24) return (n / 1e27).toFixed(1) + 'O';    // octillion
-  if (n >= 999.95e21) return (n / 1e24).toFixed(1) + 'Sp';   // septillion
-  if (n >= 999.95e18) return (n / 1e21).toFixed(1) + 'Sx';   // sextillion
-  if (n >= 999.95e15) return (n / 1e18).toFixed(1) + 'Qi';   // quintillion
-  if (n >= 999.95e12) return (n / 1e15).toFixed(1) + 'Qa';   // quadrillion
-  if (n >= 999.95e9) return (n / 1e12).toFixed(1) + 'T';
-  if (n >= 999.95e6) return (n / 1e9).toFixed(1) + 'B';
-  if (n >= 999.95e3) return (n / 1e6).toFixed(1) + 'M';
-  if (n >= 999.95) return (n / 1e3).toFixed(1) + 'K';
+  if (n >= 999.95) {
+    const scale = scaleOf(n, 999.95);
+    return scale ? (n / 1000 ** scale).toFixed(1) + SCALES[scale - 1][0] : n.toExponential(1);
+  }
   if (n < 0.01 && n > 0) return n.toExponential(1);
   return n.toFixed(1).replace('.0', '');
 }
