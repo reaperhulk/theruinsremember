@@ -496,6 +496,45 @@ async function twoTabs() {
   await s.close();
 }
 
+// A page being translated by the browser, which swaps every word for one in a <font> element.
+async function translated() {
+  const s = await session('translated', { width: 1280, height: 800 });
+  const { page } = s;
+  await page.evaluate(() => {
+    const settled = node => { for (let el = node.parentElement; el; el = el.parentElement) if (el.tagName === 'FONT' || el.translate === false) return true; return false; };
+    const translate = root => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), words = [];
+      while (walker.nextNode()) words.push(walker.currentNode);
+      for (const word of words) {
+        if (!word.data.trim() || settled(word)) continue;
+        const font = document.createElement('font');
+        font.textContent = `¿${word.data}?`;
+        word.replaceWith(font);
+      }
+    };
+    translate(document.body);
+    new MutationObserver(changes => { for (const { target } of changes) if (target.isConnected) translate(target.nodeType === 3 ? target.parentNode : target); })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const set = patch => page.evaluate(change => window.__game?.setState(state => ({ ...state, ...change })), patch);
+  const tabs = async () => { for (let i = 0; i < 5; i++) { await page.evaluate(n => document.querySelectorAll('.tabs button')[n]?.click(), i); await wait(80); } };
+  await set({ salvage: 5e5, runEarned: 5e5, totalEarned: 5e5, clicks: 100 });
+  await wait(200);
+  for (const key of '1231u12') { await page.keyboard.press(key); await wait(40); }
+  await tabs();
+  await set({ salvage: 1e9, runEarned: 5e8, totalEarned: 5e8, echo: { timer: 0, active: { x: 0.5, y: 0.4, remaining: 9 } } });
+  await page.keyboard.press('g');
+  for (const key of '1231u12') { await page.keyboard.press(key); await wait(40); }
+  await set({ cycles: 2, era: 5, highestEra: 5, buildings: { scavenger: 7 } });
+  await tabs();
+  await wait(200);
+  const seen = await page.evaluate(() => ({ count: document.querySelector('.salvage .long')?.textContent, row: document.querySelector('[data-id="scavenger"]')?.textContent }));
+  check(parseFloat(seen.count) > 0 && /¿Scavenger\?.*¿7\?/.test(seen.row), `translated: the page stopped following the game (${JSON.stringify(seen)})`);
+  check(s.errors.length === 0, `translated: console errors: ${s.errors.join(' | ')}`);
+  await s.close();
+}
+
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
 // Fonts differ from one machine to the next, so the narrowest layout is tried
@@ -509,7 +548,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }, wideFont),
-  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands, broughtBack, twoTabs,
+  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands, broughtBack, twoTabs, translated,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {

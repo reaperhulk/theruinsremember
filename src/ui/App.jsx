@@ -467,9 +467,9 @@ export function App() {
         <section className="ruins" aria-label="The ruins">
           <div className="counter">
             <p className="salvage" aria-live="off">
-              <span className="long">{count}</span><span className="short">{word ? formatAmount(state.salvage) : count}</span> {word && <i className="long">{word} </i>}salvage
+              <span className="long" translate="no">{count}</span><span className="short" translate="no">{word ? formatAmount(state.salvage) : count}</span> {word && <i className="long">{word} </i>}salvage
             </p>
-            <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
+            <p className="rate"><span translate="no">{formatNumber(sps)}</span><span className="long"> per second</span><span className="short">/s</span> · <span translate="no">{formatNumber(clickValue)}</span><span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
           <RuinsCanvas digRef={digRef} lookRef={lookRef} petRef={petRef} stoneRef={stoneRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} onSong={onSong} rising={!!rising} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}

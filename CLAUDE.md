@@ -36,6 +36,7 @@ golden-cookie moments; letting the cycle turn is prestige.
   - `relicDig.js` — the crusted relic drawn over every scene; the crust is made of something different in each era (`GRAIN`)
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
   - `pacer.js` — paints the scene softer on slow devices, and sharper again when it can
+  - `translated.js` — keeps React and a browser that is translating the page out of each other's way
   - `relicSounds.js` — what each relic sounds like when picked up from its shelf
   - `ambience.js` — each era's place sounds, and `sightSounds.js` what passes by; `score.js` + `MusicPlayer.js` — the soundtrack, which thickens with `activity`
     and retells its theme on every 32-bar pass, on another instrument each cycle. Every pitched note stays in the chord under it (a unit test checks this).
