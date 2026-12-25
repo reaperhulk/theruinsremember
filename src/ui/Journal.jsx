@@ -278,9 +278,12 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
 
 export function Journal({ state, here, onVisit, onSit, tab, onTab, onTurn, onBuyMemory, onBuyDepth, onBreakVow, onShowRelic, onRewriteMessage, ...options }) {
   const pending = getPendingMemories(state);
+  // Each tab opens at its beginning, wherever the last one had been read to.
+  const tabs = useRef(null);
+  useEffect(() => { if (tabs.current.getBoundingClientRect().top < 0) window.scrollTo(0, 0); }, [tab]);
   return (
     <section className="journal" aria-label="Journal">
-      <div className="tabs" role="tablist" onKeyDown={event => {
+      <div className="tabs" role="tablist" ref={tabs} onKeyDown={event => {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
         if (!step) return;
         const at = (TABS.findIndex(([id]) => id === tab) + step + TABS.length) % TABS.length;
@@ -293,7 +296,7 @@ export function Journal({ state, here, onVisit, onSit, tab, onTab, onTurn, onBuy
           </button>
         ))}
       </div>
-      <div className="tab-body" role="tabpanel">
+      <div className="tab-body" role="tabpanel" key={tab}>
         {tab === 'chronicle' && <Chronicle key={state.era} state={state} here={here} onVisit={onVisit} onSit={onSit} onRewriteMessage={onRewriteMessage} onOpenCycle={() => onTab('cycle')} />}
         {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} />}
         {tab === 'relics' && <Relics state={state} onShow={onShowRelic} />}

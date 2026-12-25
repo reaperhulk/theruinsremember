@@ -462,6 +462,11 @@ async function broughtBack() {
   await page.waitForFunction(() => window.__game.getState().totalEarned === 0);
   await press('Bring back the game before this one');
   check((await s.state()).salvage === 777, 'brought back: the game before the reset is gone');
+  // Every tab opens at its beginning.
+  await press('Achievements');
+  await page.$eval('.tab-body', body => { body.scrollTop = 900; });
+  await press('Relics');
+  check(await page.$eval('.tab-body', body => body.scrollTop) === 0, 'brought back: a tab opened partway down');
   check(s.errors.length === 0, `brought back: console errors: ${s.errors.join(' | ')}`);
   await s.close();
 }
