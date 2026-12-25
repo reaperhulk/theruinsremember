@@ -427,7 +427,9 @@ button.relic.selected { border-color: var(--tile); background: color-mix(in srgb
 .pager button { padding: 0 0.7em; line-height: 1.7; }
 .ready { padding: 0.7rem 0.8rem; border-radius: 8px; border: 1px solid var(--chapter); display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; font-size: 0.9rem; }
 .ready button { flex: none; }
-.chapter .back { align-self: flex-start; font-size: 0.85rem; }
+.chapter .back { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; }
+.visiting { position: absolute; left: 50%; bottom: 0.6rem; transform: translateX(-50%); z-index: 2; padding: 0.25em 0.9em; border-radius: 999px; border-color: rgba(255, 233, 176, 0.35); background: rgba(12, 10, 20, 0.75); color: #ffe9b0; font-size: 0.8rem; white-space: nowrap; }
+.visiting span { margin-left: 0.5em; text-decoration: underline; }
 .volume span { width: 5rem; }
 .volume input { flex: 1; min-width: 0; max-width: 16rem; accent-color: var(--chapter); }
 .volume small { width: 3em; text-align: right; }

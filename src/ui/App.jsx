@@ -204,6 +204,10 @@ export function App() {
   const toastId = useRef(0);
   const [story, setStory] = useState(null);
   const [chapterCard, setChapterCard] = useState(null);
+  // An earlier place being visited from the journal. Only what is seen and heard
+  // goes there; the game stays in the present, and anything new calls you back.
+  const [visit, setVisit] = useState(null);
+  const here = visit?.from === state.era && visit.cycle === state.cycles ? visit.era : state.era;
   const [endingDeferred, setEndingDeferred] = useState(false);
   const seenLog = useRef(state.log.length ? state.log[state.log.length - 1] : null);
   const musicStatus = useSyncExternalStore(subscribeMusic, getMusicStatus);
@@ -256,10 +260,10 @@ export function App() {
         setTimeout(() => setStory('firstCycle'), 2300);
       } else if (entry.kind === 'achievement') {
         toast('achievement', 'Achievement', ACHIEVEMENT_BY_ID[entry.id]?.name);
-        playAchievement(state.era);
+        playAchievement(here);
       }
     }
-  }, [state.log, state.era, toast]);
+  }, [state.log, state.era, here, toast]);
 
   useEffect(() => {
     setVolumes(settings.effectsVolume, settings.musicVolume, settings.ambienceVolume);
@@ -275,7 +279,7 @@ export function App() {
     return () => clearInterval(timer);
   }, []);
   const activity = state.buffs.length ? 2 : digging ? 1 : 0;
-  useEffect(() => { setMusicEra(state.era, state.cycles, activity); }, [state.era, state.cycles, activity]);
+  useEffect(() => { setMusicEra(here, state.cycles, activity); }, [here, state.cycles, activity]);
   useEffect(() => {
     // Browsers only allow sound after the player interacts with the page, and
     // Safari only counts some events as that interaction. Keep listening: iOS
@@ -300,47 +304,47 @@ export function App() {
     update(s => {
       const hit = aimed && s.dig.seam;
       const next = hit ? strikeSeam(s) : click(s);
-      if (hit) { strike = { digs: getStrikeDigs(s), amount: next.clickEarned - s.clickEarned }; playStrike(s.era, s.dig.chain); }
+      if (hit) { strike = { digs: getStrikeDigs(s), amount: next.clickEarned - s.clickEarned }; playStrike(here, s.dig.chain); }
       if (next.relics !== s.relics) freed = { id: s.dig.relic, first: !s.relics[s.dig.relic], amount: getRelicReward(s) };
-      playDig(s.era, s.dig.progress / getRelicDigs(s));
+      playDig(here, s.dig.progress / getRelicDigs(s));
       if (freed) {
         if (strike) strike.amount -= freed.amount;
-        playRelic(s.era, freed.first);
+        playRelic(here, freed.first);
       }
       return next;
     });
     return { freed, strike };
-  }, [update]);
+  }, [update, here]);
   // A glimmer makes a sound when it surfaces, and a smaller one if it fades.
   const glimmer = !!state.echo.active;
   const wasGlimmer = useRef(null);
   useEffect(() => {
-    if (glimmer) playGlimmer(state.era);
-    else if (wasGlimmer.current && wasGlimmer.current.caught === state.echoesCaught) playFaded(state.era);
+    if (glimmer) playGlimmer(here, !!state.echo.active.pair);
+    else if (wasGlimmer.current && wasGlimmer.current.caught === state.echoesCaught) playFaded(here);
     wasGlimmer.current = glimmer ? { caught: state.echoesCaught } : null;
   }, [glimmer]); // eslint-disable-line react-hooks/exhaustive-deps
   const catchTheEcho = useCallback(choice => {
     let caught = null;
     update(s => { const result = catchEcho(s, Math.random, choice); caught = result.effect; return result.state; });
-    if (caught?.step && !caught.done) playTrail(state.era, caught.step);
+    if (caught?.step && !caught.done) playTrail(here, caught.step);
     else if (caught?.done) {
       toast('echo', 'The trail ends here', `The last light gave ${formatAmount(caught.amount)} salvage.`);
-      playCaught(state.era);
+      playCaught(here);
     } else if (caught) {
       const effect = ECHO_EFFECTS[caught.id];
       toast('echo', effect.name, caught.id === 'cache' ? `+${formatAmount(caught.amount)} salvage` : effect.description);
-      playCaught(state.era);
+      playCaught(here);
     }
-  }, [update, toast, state.era]);
+  }, [update, toast, here]);
   const onBuyBuilding = useCallback((id, amount) => {
     update(s => { playBuild(BUILDING_BY_ID[id].era, (s.buildings[id] || 0) + amount); return buyBuilding(s, id, amount); });
   }, [update]);
-  const onBuyUpgrade = useCallback(id => { update(s => { playImprove(s.era); return buyUpgrade(s, id); }); }, [update]);
-  const onBuyAll = useCallback(() => { update(s => { playImprove(s.era); return buyAffordableUpgrades(s); }); }, [update]);
+  const onBuyUpgrade = useCallback(id => { update(s => { playImprove(here); return buyUpgrade(s, id); }); }, [update, here]);
+  const onBuyAll = useCallback(() => { update(s => { playImprove(here); return buyAffordableUpgrades(s); }); }, [update, here]);
   const onTurn = useCallback((vow = null) => { update(s => turnCycle(s, vow)); setChapterCard(null); playCycle(); game.save(); }, [update, game]);
-  const onBuyMemory = useCallback(id => { update(s => { playImprove(s.era); return buyMemoryUpgrade(s, id); }); }, [update]);
+  const onBuyMemory = useCallback(id => { update(s => { playImprove(here); return buyMemoryUpgrade(s, id); }); }, [update, here]);
 
-  const onBuyDepth = useCallback(() => update(s => { playImprove(s.era); return buyDepth(s); }), [update]);
+  const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
   const setBuyMode = useCallback(buyMode => changeSettings({ buyMode }), [changeSettings]);
@@ -361,7 +365,7 @@ export function App() {
     },
   });
 
-  const musicTheme = SCORE[state.era]?.name;
+  const musicTheme = SCORE[here]?.name;
   return (
     <div className={`app era-${state.era}${settings.lowPower ? ' low-power' : ''}`} style={{ '--chapter': CHAPTERS[state.era].color }}>
       <header className="topbar">
@@ -378,8 +382,9 @@ export function App() {
             <p className="salvage" aria-live="off"><span>{formatAmount(state.salvage)}</span> salvage</p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} state={state} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} era={chapterCard.era} sooner={chapterCard.sooner} onDone={() => setChapterCard(null)} />}
+            {here !== state.era && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>
           {state.vow && <VowBanner state={state} />}
           <Buffs state={state} />
@@ -392,7 +397,7 @@ export function App() {
           ))}
         </nav>
         <Store state={state} mode={settings.buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
-        <Journal state={state} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
+        <Journal state={state} here={here} onVisit={era => setVisit({ era, from: state.era, cycle: state.cycles })} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={game.importText} onReset={game.reset}
           onRewriteMessage={() => setStory('ending')} />

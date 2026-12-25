@@ -54,7 +54,7 @@ export const playRelic = (era, first) => cue('relic', 300, era, first);
 export const playStrike = (era, chain) => cue('strike', 60, era, chain);
 export const playBuild = (era, owned) => cue('build', 70, era, owned);
 export const playImprove = era => cue('improve', 120, era);
-export const playGlimmer = era => cue('glimmer', 1000, era);
+export const playGlimmer = (era, pair) => cue('glimmer', 1000, era, pair);
 export const playCaught = era => cue('caught', 300, era);
 export const playTrail = (era, step) => cue('trail', 60, era, step);
 export const playFaded = era => cue('faded', 1000, era);

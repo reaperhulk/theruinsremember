@@ -14,12 +14,13 @@ const SCENES = { 1: planetfall, 2: industry, 3: digital, 4: orbit, 5: solar, 6: 
 // Layers are painted a little larger than the view so they can slide.
 const BLEED = 1.035;
 
-export function sceneCounts(state) {
-  const [first, second] = BUILDINGS.filter(b => b.era === state.era);
-  const cap = SCENES[state.era].cap;
+// `era` is the one on show: the present, unless an older place is being visited.
+export function sceneCounts(state, era = state.era) {
+  const [first, second] = BUILDINGS.filter(b => b.era === era);
+  const cap = SCENES[era].cap;
   // The newest things the last cycle built are the ones worth finding again.
   const past = BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
-  return { past, era: state.era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {

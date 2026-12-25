@@ -71,7 +71,7 @@ function ReadyToTurn({ state, onOpen }) {
   );
 }
 
-function Chronicle({ state, onRewriteMessage, onOpenCycle }) {
+function Chronicle({ state, here, onVisit, onRewriteMessage, onOpenCycle }) {
   const [reading, setReading] = useState(null);
   const page = reading ?? state.era;
   const nextEra = state.era < ERA_COUNT ? state.era + 1 : null;
@@ -92,7 +92,12 @@ function Chronicle({ state, onRewriteMessage, onOpenCycle }) {
         </div>
         <h3>{chapter.title}</h3>
         <p>{chapter.discovery}</p>
-        {page !== state.era ? <button type="button" className="back" onClick={() => setReading(null)}>Back to the present</button> : nextEra ? (
+        {page !== state.era ? (
+          <span className="back">
+            {page !== here && <button type="button" onClick={() => onVisit(page)}>Go back there</button>}
+            <button type="button" onClick={() => { setReading(null); onVisit(state.era); }}>Back to the present</button>
+          </span>
+        ) : nextEra ? (
           <div className="era-progress">
             <div className="bar" role="progressbar" aria-label={`Progress to ${ERA_NAMES[nextEra]}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
               <span style={{ width: `${progress * 100}%` }} />
@@ -188,7 +193,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   );
 }
 
-export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onBuyDepth, onBreakVow, onRewriteMessage, ...options }) {
+export function Journal({ state, here, onVisit, tab, onTab, onTurn, onBuyMemory, onBuyDepth, onBreakVow, onRewriteMessage, ...options }) {
   const pending = getPendingMemories(state);
   return (
     <section className="journal" aria-label="Journal">
@@ -200,7 +205,7 @@ export function Journal({ state, tab, onTab, onTurn, onBuyMemory, onBuyDepth, on
         ))}
       </div>
       <div className="tab-body" role="tabpanel">
-        {tab === 'chronicle' && <Chronicle key={state.era} state={state} onRewriteMessage={onRewriteMessage} onOpenCycle={() => onTab('cycle')} />}
+        {tab === 'chronicle' && <Chronicle key={state.era} state={state} here={here} onVisit={onVisit} onRewriteMessage={onRewriteMessage} onOpenCycle={() => onTab('cycle')} />}
         {tab === 'cycle' && <Cycle state={state} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} />}
         {tab === 'relics' && <Relics state={state} />}
         {tab === 'achievements' && <Achievements state={state} />}

@@ -70,6 +70,22 @@ export function createVoices(ctx, bus) {
   return { tone, hiss, noise };
 }
 
+// What each era digs through: the scrape of the pick (its pitch, sharpness and
+// length), the thud beneath it (from, to), and how the ground rings
+// (overtones of the note, their wave and how long they last).
+const GROUND = {
+  1: { scrape: [2300, 0.9, 0.045], thud: [150, 62], ring: [1], wave: 'triangle', last: 0.16 },              // packed earth
+  2: { scrape: [3100, 2.4, 0.05], thud: [170, 70], ring: [1, 2.76], wave: 'triangle', last: 0.26 },         // iron plate
+  3: { scrape: [4200, 3, 0.03], thud: [190, 90], ring: [1, 2], wave: 'square', last: 0.09 },                // glass and circuitry
+  4: { scrape: [900, 0.7, 0.07], thud: [105, 48], ring: [0.5], wave: 'sine', last: 0.12 },                  // dust, heard through a helmet
+  5: { scrape: [5200, 1.6, 0.05], thud: [140, 66], ring: [1, 3.01], wave: 'sine', last: 0.3 },              // ice
+  6: { scrape: [3600, 2, 0.04], thud: [130, 58], ring: [1, 1.5], wave: 'sine', last: 0.42 },                // crystal
+  7: { scrape: [1500, 1.2, 0.08], thud: [165, 50], ring: [1, 2.41], wave: 'triangle', last: 0.34 },         // hot metal
+  8: { scrape: [2700, 1.1, 0.04], thud: [155, 74], ring: [1, 4], wave: 'triangle', last: 0.2 },             // marble
+  9: { scrape: [650, 0.6, 0.12], thud: [88, 34], ring: [0.5, 1.5], wave: 'sine', last: 0.55 },              // almost nothing
+  10: { scrape: [2300, 0.9, 0.06], thud: [150, 62], ring: [1, 1.005, 2], wave: 'triangle', last: 0.4 },     // packed earth, twice over
+};
+
 export function createEffects(ctx, bus) {
   const { tone, hiss } = createVoices(ctx, bus);
   // Resolve an era to its key: a scale degree becomes a frequency.
@@ -84,9 +100,12 @@ export function createEffects(ctx, bus) {
     dig(era, progress) {
       const note = key(era);
       const loose = 0.92 + Math.random() * 0.16;
-      hiss(2300 * loose, { length: 0.045, gain: 0.16, q: 0.9, echo: 0.15 });
-      tone(150 * loose, { length: 0.07, gain: 0.13, to: 62, echo: 0.1 });
-      tone(note(Math.floor(progress * 10), 3) * (0.998 + Math.random() * 0.004), { length: 0.16, gain: 0.018 + progress * 0.012, type: 'triangle', echo: 0.7 });
+      const { scrape: [pitch, q, length], thud: [from, to], ring, wave, last } = GROUND[era] || GROUND[1];
+      hiss(pitch * loose, { length, gain: 0.13 + q * 0.03, q, echo: 0.15 });
+      tone(from * loose, { length: 0.07, gain: 0.13, to, echo: 0.1 });
+      const pitched = note(Math.floor(progress * 10), 3) * (0.998 + Math.random() * 0.004);
+      const gain = (0.018 + progress * 0.012) * (wave === 'square' ? 0.4 : wave === 'sine' ? 1.3 : 1);
+      ring.forEach((ratio, i) => tone(pitched * ratio, { length: last / (1 + i * 0.5), gain: gain / (1 + i), type: wave, echo: 0.7 }));
     },
     // A clean hit on a seam: steel ringing, a step higher for each in a row.
     strike(era, chain) {
@@ -117,8 +136,10 @@ export function createEffects(ctx, bus) {
       hiss(5200, { at: 0.02, length: 0.22, gain: 0.02, q: 2, to: 8000 });
     },
     // A glimmer surfaces: quiet, high and a little unsettled.
-    glimmer(era) {
+    glimmer(era, pair) {
       const note = key(era);
+      // Two of them answer each other from either side.
+      if (pair) [[4, -0.7], [7, 0.7], [6, -0.7], [9, 0.7]].forEach(([degree, pan], i) => tone(note(degree, 3), { at: 0.06 + i * 0.13, length: 0.9, gain: 0.022, attack: 0.03, pan, echo: 1 }));
       [4, 7, 6, 9].forEach((degree, i) => tone(note(degree, 4), { at: i * 0.13, length: 0.9, gain: 0.022, attack: 0.03, echo: 1.4 }));
     },
     caught(era) {

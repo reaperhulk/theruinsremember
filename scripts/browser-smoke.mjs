@@ -225,6 +225,15 @@ async function story() {
   check(!(await page.$('.modal')), 'story: the epilogue stayed open after turning');
   await (await byText('button[@role="tab"]', 'Chronicle')).click();
   const card = await page.$eval('.message-card', el => el.textContent);
+  // An older place can be visited without leaving the present.
+  const era = (await s.state()).era;
+  await page.click('.pager button');
+  await (await byText('span[@class="back"]/button', 'Go back there')).click();
+  await page.waitForSelector('.visiting');
+  check((await s.state()).era === era, 'story: visiting an older era changed the game');
+  await s.shot('visiting');
+  await page.click('.visiting');
+  check(!(await page.$('.visiting')), 'story: could not return to the present');
   check(/Everything you need is already buried here/.test(card), `story: chronicle shows "${card}"`);
   check(s.errors.length === 0, `story: console errors: ${s.errors.join(' | ')}`);
   await s.close();

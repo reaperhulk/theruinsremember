@@ -13,11 +13,13 @@ const STILL = { x: 0, y: 0 };
 const MAX_FLOATERS = 24;
 // How near a tap must land to strike a seam, in CSS pixels.
 const SEAM_REACH = 30;
+// Dust falls as it would there: slowly on a moon, hardly at all between galaxies.
+const FALL = { 4: 0.22, 5: 0.45, 6: 0.6, 9: 0.06 };
 
-export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
+export function RuinsCanvas({ children, digRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
-  const sceneRef = useRef(sceneCounts(state));
+  const sceneRef = useRef(sceneCounts(state, era));
   const pointerRef = useRef({ x: 0, y: 0 });
   const burstsRef = useRef([]);
   const siteRef = useRef(createDigSite());
@@ -28,7 +30,7 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
   const [pressed, setPressed] = useState(false);
   const floaterId = useRef(0);
 
-  useEffect(() => { sceneRef.current = sceneCounts(state); cyclesRef.current = state.cycles; }, [state.era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { sceneRef.current = sceneCounts(state, era); cyclesRef.current = state.cycles; }, [era, state.buildings]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { buffsRef.current = state.buffs.map(buff => buff.id); }, [state.buffs]);
 
@@ -92,13 +94,16 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
       for (let i = bursts.length - 1; i >= 0; i--) {
         const b = bursts[i];
         const age = t - b.start;
-        if (age > 0.7) { bursts.splice(i, 1); continue; }
-        for (const p of b.particles) {
-          const x = b.x + p.vx * age * canvas.width;
-          const y = b.y + (p.vy * age + 0.9 * age * age) * canvas.height;
-          ctx.fillStyle = `rgba(255, 214, 150, ${1 - age / 0.7})`;
-          ctx.fillRect(x, y, p.size, p.size);
+        const fall = 0.9 * (FALL[scene.era] ?? 1);
+        const life = fall < 0.5 ? 1.2 : 0.7;
+        if (age > life) { bursts.splice(i, 1); continue; }
+        ctx.globalAlpha = 1 - age / life;
+        // Half of it is the crust, half of it light.
+        for (const [j, p] of b.particles.entries()) {
+          ctx.fillStyle = j % 2 ? '#ffe2ab' : CHAPTERS[scene.era].color;
+          ctx.fillRect(b.x + p.vx * age * canvas.width, b.y + (p.vy * age + fall * age * age) * canvas.height, p.size, p.size);
         }
+        ctx.globalAlpha = 1;
       }
     };
     raf = requestAnimationFrame(frame);
@@ -118,7 +123,7 @@ export function RuinsCanvas({ children, digRef, state, clickValue, showNumbers, 
     if (burstsRef.current.length < 12) {
       burstsRef.current.push({
         x: x * ratio, y: y * ratio, start: performance.now() / 1000,
-        particles: Array.from({ length: lowPower ? 4 : 9 }, () => ({ vx: (Math.random() - 0.5) * 0.25, vy: -0.15 - Math.random() * 0.25, size: (1 + Math.random() * 2) * ratio })),
+        particles: Array.from({ length: (lowPower ? 4 : 9) * (strike ? 2 : 1) }, () => ({ vx: (Math.random() - 0.5) * (strike ? 0.45 : 0.25), vy: -0.15 - Math.random() * (strike ? 0.4 : 0.25), size: (1 + Math.random() * 2) * ratio })),
       });
     }
     if (!showNumbers) return;
