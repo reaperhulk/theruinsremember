@@ -239,6 +239,30 @@ async function story() {
   await s.close();
 }
 
+// The people around the ring speak when pointed at, and the visitor advises.
+async function people() {
+  const s = await session('people', { width: 1280, height: 800 });
+  const { page } = s;
+  await page.evaluate(() => window.__game.setState(st => ({ ...st, era: 2, highestEra: 2, visitor: 1, totalEarned: 3e4, runEarned: 3e4, clicks: 50, buildings: { scavenger: 200, camp: 120 } })));
+  await page.waitForFunction(() => window.__game.getState().visitor === 2);
+  // She takes a moment to arrive.
+  await new Promise(resolve => setTimeout(resolve, 2500));
+  const { x, y, width, height } = await (await page.$('.ruins-stage')).boundingBox();
+  const spoke = () => page.evaluate(() => [/“/.test(document.querySelector('.ticker').textContent), /She looks at the camp/.test(document.querySelector('.toasts').textContent)]);
+  let voice = false, advice = false;
+  for (const down of [0.76, 0.88]) {
+    for (let across = 0.15; across < 0.5; across += 0.025) {
+      await page.mouse.move(x + width * across, y + height * down);
+      const [said, advised] = await spoke();
+      voice ||= said; advice ||= advised;
+    }
+  }
+  check(voice, 'people: nobody around the ring spoke when pointed at');
+  check(advice, 'people: the visitor gave no advice when pointed at');
+  check(s.errors.length === 0, `people: console errors: ${s.errors.join(' | ')}`);
+  await s.close();
+}
+
 // A phone on its side still shows the whole scene, with the store beside it.
 async function sideways() {
   const s = await session('sideways', { width: 740, height: 360, isMobile: true, hasTouch: true });
@@ -257,7 +281,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }),
-  story, legacy, sideways,
+  story, legacy, sideways, people,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {
@@ -270,4 +294,4 @@ if (failures.length) {
   console.error(`Browser smoke test failed:\n- ${failures.join('\n- ')}`);
   process.exit(1);
 }
-console.log('Browser smoke test passed on desktop, tablet and phone, plus the legacy welcome and the story.');
+console.log('Browser smoke test passed on desktop, tablet and phone, plus the legacy welcome, the story and the people around the ring.');
