@@ -1,11 +1,14 @@
 // The last days of the year: lamps strung between the old columns of every
 // era, and snow where there is weather. Nothing but the look of it changes.
-import { H, W, disc, glow, line, rgba, seeded, wrap } from './kit.js';
+import { H, W, disc, glow, line, poly, rgba, seeded, wrap } from './kit.js';
 
 export function isMidwinter(date = new Date()) {
   const month = date.getMonth(), day = date.getDate();
   return (month === 11 && day >= 18) || (month === 0 && day <= 3);
 }
+
+// The year this midwinter began in, or null at any other time.
+export const midwinterOf = (date = new Date()) => (isMidwinter(date) ? date.getFullYear() - (date.getMonth() === 0 ? 1 : 0) : null);
 
 // The night the year turns, and the night after.
 export function isNewYear(date = new Date()) {
@@ -47,6 +50,25 @@ const STRINGS = [[47, 92, 66, 111, 7, 3], [47, 90, 216, 96, 26, 13], [216, 97, 2
 const SNOWY = { 1: 70, 2: 50, 10: 60 };
 // The bridge between galaxies has no columns to hang anything on.
 const BARE = 9;
+
+// Something wrapped, left by the ring until somebody opens it.
+const PARCEL = { x: 113, y: 174 };
+export const parcelAt = () => ({ x: PARCEL.x, y: PARCEL.y - 4, reach: 8 });
+
+export function drawParcel(ctx, t, calm) {
+  const { x, y } = PARCEL;
+  const hop = calm ? 0 : Math.max(0, Math.sin(t * 1.4) - 0.93) * 14;
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(x, y + 0.3, 6.5, 1.3, 0, 0, Math.PI * 2); ctx.fill();
+  glow(ctx, x, y - 4, 15, '#ffdf9a', calm ? 0.35 : 0.32 + 0.14 * Math.sin(t * 2));
+  ctx.save(); ctx.translate(x, y - hop);
+  ctx.fillStyle = '#a8433c'; ctx.fillRect(-4.6, -6.4, 9.2, 6.4);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(1.4, -6.4, 3.2, 6.4);
+  ctx.fillStyle = '#c4574a'; ctx.fillRect(-5.1, -7.8, 10.2, 1.9);
+  ctx.fillStyle = '#f0d9a0'; ctx.fillRect(-0.8, -7.8, 1.6, 7.8);
+  poly(ctx, [[0, -7.8], [-3.4, -10.8], [-3.7, -8.3]], '#f0d9a0'); poly(ctx, [[0, -7.8], [3.4, -10.8], [3.7, -8.3]], '#d9bd7c');
+  ctx.restore();
+}
 
 const at = ([x1, y1, x2, y2, sag], u) => [x1 + (x2 - x1) * u, y1 + (y2 - y1) * u + sag * 4 * u * (1 - u)];
 

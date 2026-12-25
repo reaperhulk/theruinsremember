@@ -44,6 +44,8 @@ export function createState(now = Date.now()) {
     sights: {},
     // The latest era in which the visitor has been seen, about halfway through.
     visitor: 0,
+    // The last year whose midwinter parcel has been opened.
+    parcel: 0,
     // Whether everything there is to find has been found, and the last page read.
     whole: false,
     memories: 0,
@@ -109,6 +111,7 @@ function startCycle(state, vow = null, plans = null) {
     geodes: state.geodes,
     sights: state.sights,
     visitor: state.visitor,
+    parcel: state.parcel,
     whole: state.whole,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
@@ -505,6 +508,14 @@ function checkVow(state) {
 export function noticeSight(state, era) {
   if (!ERA_NAMES[era] || era > state.highestEra || state.sights[era]) return state;
   return refresh(addLog({ ...state, sights: { ...state.sights, [era]: true } }, { kind: 'sight', era }));
+}
+
+// What is in the parcel somebody leaves by the ring each midwinter.
+const PARCEL_SECONDS = 600;
+export function openParcel(state, year) {
+  if (!(year > state.parcel)) return state;
+  const amount = getBaseSps(state) * PARCEL_SECONDS;
+  return refresh(addLog({ ...earn(state, amount), parcel: year }, { kind: 'parcel', amount }));
 }
 
 export function checkAchievements(state) {

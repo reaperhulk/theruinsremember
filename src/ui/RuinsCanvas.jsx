@@ -6,7 +6,7 @@ import { CHAPTERS } from '../game/lore.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
-import { createSceneRenderer, crewInView, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
+import { createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
 import { Icon } from './icons.jsx';
 import { formatAmount, formatNumber } from './format.js';
 
@@ -50,7 +50,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onVisitor, onVoice, sitting, hold, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, sitting, hold, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -82,7 +82,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     if (state.visitor > visitorRef.current) doingRef.current.cameAt = performance.now() / 1000;
     visitorRef.current = state.visitor;
     sceneRef.current = sceneCounts(state, era);
-  }, [state.visitor, state.whole]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.visitor, state.whole, state.parcel]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A first of its kind, or an achievement, gets a cheer as a relic does.
   const firsts = Object.keys(state.buildings).length + Object.keys(state.achievements).length;
@@ -190,6 +190,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     const t = performance.now() / 1000;
     const seen = place => place && place.x >= 0 && place.x <= width && (x == null || Math.hypot(x - place.x, y - place.y) <= place.reach);
     if (!state.sights[era] && seen(sightInView(width, height, t, era, calmRef.current))) onSight(era);
+    if (sceneRef.current.parcel && seen(parcelInView(width, height))) { doingRef.current.freedAt = t; onParcel(); }
     // The visitor speaks once each time she comes.
     const visitor = sceneRef.current.visited && visitorInView(width, height, t, doingRef.current.cameAt, calmRef.current, sceneRef.current.whole);
     if (visitor && visitor.id !== heardRef.current && seen(visitor)) { heardRef.current = visitor.id; onVisitor(); }
@@ -199,7 +200,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     const [someone] = crewInView(width, height, t, sceneRef.current, calmRef.current).filter(seen).sort((a, b) => near(a) - near(b));
     if (someone && someone.i !== pointedRef.current) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i); }
     pointedRef.current = someone?.i ?? null;
-  }, [state.sights, era, onSight, onVisitor, onVoice]);
+  }, [state.sights, era, onSight, onParcel, onVisitor, onVoice]);
   // To someone who has sat down, people talk without being asked.
   useEffect(() => {
     if (!sitting) return undefined;

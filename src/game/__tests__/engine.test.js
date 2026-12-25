@@ -4,7 +4,7 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, openParcel, strikeSeam,
 } from '../engine.js';
 import { VOWS } from '../vows.js';
 import { VOICES, pickVoice } from '../lore.js';
@@ -660,5 +660,18 @@ describe('archivists', () => {
     const { 'archivist:3': _, ...without } = state.upgrades;
     const count = Object.keys(state.achievements).length;
     expect(getGlobalMultiplier(state) / getGlobalMultiplier({ ...state, upgrades: without })).toBeCloseTo(1 + ARCHIVE_RATE * count);
+  });
+});
+
+describe('the midwinter parcel', () => {
+  it('holds ten minutes of production, once a year, in any cycle', () => {
+    const state = { ...createState(0), buildings: { camp: 10 }, runEarned: 2e13, totalEarned: 2e13 };
+    const opened = openParcel(state, 2026);
+    expect(opened.salvage).toBeCloseTo(getBaseSps(state) * 600);
+    expect(opened.log.some(entry => entry.kind === 'parcel')).toBe(true);
+    expect(openParcel(opened, 2026)).toBe(opened);
+    expect(openParcel(opened, null)).toBe(opened);
+    expect(turnCycle(opened).parcel).toBe(2026);
+    expect(openParcel(opened, 2027).parcel).toBe(2027);
   });
 });

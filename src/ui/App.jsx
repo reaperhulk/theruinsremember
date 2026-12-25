@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, noticeSight, openParcel, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, SIGHTS, pickDiscovery, pickVoice } from '../game/lore.js';
@@ -12,7 +12,7 @@ import {
   getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRefused, playRelic, playSpeak, playStrike, playTrail,
   setBackground, setMuted, setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
-import { isMidwinter } from './scenes/midwinter.js';
+import { isMidwinter, midwinterOf } from './scenes/midwinter.js';
 import { RuinsCanvas } from './RuinsCanvas.jsx';
 import { useStayAwake } from './useStayAwake.js';
 import { Settlement } from './Settlement.jsx';
@@ -205,6 +205,9 @@ export function App() {
       } else if (entry.kind === 'sight') {
         toast('discovery', SIGHTS[entry.era].name, SIGHTS[entry.era].text, { icon: 'sight', era: entry.era });
         playDiscovery();
+      } else if (entry.kind === 'parcel') {
+        toast('discovery', 'A parcel, left by the ring', `Scarves for everyone, one in your size, and ${formatAmount(entry.amount)} salvage. The label is in your handwriting.`, { icon: 'chronicle', era: here });
+        playDiscovery();
       } else if (entry.kind === 'vow') {
         const vow = VOW_BY_ID[entry.id];
         toast('discovery', `${vow.name} kept`, vow.reward, { icon: vow.id, era: vow.goal });
@@ -316,6 +319,7 @@ export function App() {
 
   const onBuyDepth = useCallback(() => update(s => { playImprove(here); return buyDepth(s); }), [update, here]);
   const onSight = useCallback(era => update(s => noticeSight(s, era)), [update]);
+  const onParcel = useCallback(() => update(s => openParcel(s, midwinterOf())), [update]);
   // Point at the visitor and she says what she would do in your place.
   const present = useRef(state);
   useEffect(() => { present.current = state; });
@@ -401,7 +405,7 @@ export function App() {
             </p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
             {here !== state.era && !wandering && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}
           </RuinsCanvas>

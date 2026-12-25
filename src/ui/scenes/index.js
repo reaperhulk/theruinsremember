@@ -7,7 +7,7 @@ import { H, W } from './kit.js';
 import { crewAt, crewSize, drawCrew, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
-import { drawFireworks, drawMidwinter, isMidwinter, isNewYear } from './midwinter.js';
+import { drawFireworks, drawMidwinter, drawParcel, isMidwinter, isNewYear, midwinterOf, parcelAt } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawSight, sightAt } from './sights.js';
 import { VEILS, drawVowed } from './vowed.js';
@@ -35,7 +35,9 @@ export function sceneCounts(state, era = state.era) {
   const past = state.vow === 'amnesia' ? [] : BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
   const everyone = crewSize(Object.values(state.buildings).reduce((sum, n) => sum + n, 0));
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
-  return { past, era, crew, light: lightOf(state.cycles), vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  // Whoever is here at midwinter finds a parcel, and wears what was in it.
+  const year = midwinterOf();
+  return { past, era, crew, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -111,6 +113,7 @@ export function createSceneRenderer() {
     // What lies on the ground goes under people's feet.
     if (counts.vow && !VEILS.has(counts.vow)) vowed();
     drawCrew(ctx, t, counts, doing, calm);
+    if (counts.parcel) drawParcel(ctx, t, calm);
     if (VEILS.has(counts.vow)) vowed();
     if (!calm) drawWeather(ctx, t, counts.era);
     if (midwinter) drawMidwinter(ctx, t, counts.era, calm);
@@ -121,6 +124,7 @@ export function createSceneRenderer() {
 // Where the passer-by or the visitor appears in a view of this size, and how near counts.
 export const sightInView = (width, height, t, era, calm) => inView(width, height, sightAt(t, era, calm));
 export const visitorInView = (width, height, t, cameAt, calm, stays) => inView(width, height, visitorAt(t, cameAt, calm, stays));
+export const parcelInView = (width, height) => inView(width, height, parcelAt());
 export const crewInView = (width, height, t, counts, calm) => crewAt(t, counts, calm).map(someone => inView(width, height, someone));
 
 // Nothing asks for a steadier hand than this, in CSS pixels.
