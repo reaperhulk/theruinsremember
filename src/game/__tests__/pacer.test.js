@@ -38,6 +38,19 @@ describe('the pacer', () => {
     expect(shown.quality.current).toBe(1);
   });
 
+  it('leaves a phone held to 30 frames a second alone', () => {
+    const shown = screen(() => 33.4);
+    shown.run(20000);
+    expect(shown.changes()).toBe(0);
+  });
+
+  it('tries less and less often where softening does not help', () => {
+    const shown = screen(() => 45);
+    shown.run(30000);
+    expect(shown.changes()).toBeLessThanOrEqual(8);
+    expect(shown.quality.current).toBe(1);
+  });
+
   it('sharpens again once the frames come easily', () => {
     const shown = screen(q => 50 * q * q);
     shown.run(1000);
