@@ -477,8 +477,9 @@ describe('upgrades', () => {
     expect(new Set(discoveries.map(u => u.text)).size).toBe(discoveries.length);
     for (let i = 1; i < discoveries.length; i++) {
       const step = discoveries[i].requires.earned / discoveries[i - 1].requires.earned;
-      // Closer together at the very end, where a doubling takes most of an hour.
-      expect(step).toBeGreaterThan(discoveries[i].requires.earned > 2 ** 105 ? 1.18 : 1.4);
+      // Closest together where a doubling takes longest: before the first cycle turns, and at the very end.
+      const { earned } = discoveries[i].requires;
+      expect(step).toBeGreaterThan(earned > 2 ** 105 || (earned > 2 ** 44 && earned < 2 ** 46.1) ? 1.18 : 1.4);
       expect(step).toBeLessThan(2.01);
     }
     const first = discoveries[0];
