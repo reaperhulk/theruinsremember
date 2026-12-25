@@ -271,7 +271,7 @@ export function App() {
       return next;
     });
     if (canVibrate && settings.vibration && (freed || strike)) navigator.vibrate(freed ? [15, 40, 45] : 14);
-    if (freed?.geode) toast('discovery', 'A geode', `Crystal all the way through. With the relic, it held +${formatAmount(freed.amount)} salvage.`, { icon: 'discovery', era: here });
+    if (freed?.geode) toast('discovery', 'A geode', `Crystal all the way through.${freed.amount ? ` With the relic, it held +${formatAmount(freed.amount)} salvage.` : ''}`, { icon: 'discovery', era: here });
     return { freed, strike };
   }, [update, toast, here, settings.vibration]);
   // A glimmer makes a sound when it surfaces, and a smaller one if it fades.

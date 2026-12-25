@@ -232,7 +232,8 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
         particles: Array.from({ length: (lowPower ? 4 : 9) * (strike ? 2 : 1) }, () => ({ vx: (Math.random() - 0.5) * (strike ? 0.45 : 0.25), vy: -0.15 - Math.random() * (strike ? 0.4 : 0.25), size: (1 + Math.random() * 2) * ratio })),
       });
     }
-    if (!showNumbers) return;
+    // Under the Vow of Stillness there is nothing to count.
+    if (!showNumbers || !clickValue) return;
     const float = (floater, life) => {
       const id = ++floaterId.current;
       setFloaters(list => [...list.slice(-(MAX_FLOATERS - 1)), { id, ...floater }]);

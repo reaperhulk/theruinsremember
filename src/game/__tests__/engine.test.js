@@ -115,6 +115,7 @@ describe('vows', () => {
 
   it('hold the player to their rule', () => {
     expect(getClickValue(turnCycle(ready, 'silence'))).toBe(0);
+    expect(getRelicReward({ ...turnCycle(ready, 'silence'), buildings: { camp: 20 } })).toBe(0);
     expect(getAvailableUpgrades(rich(turnCycle(ready, 'bareHands')))).toEqual([]);
     const restrained = rich(turnCycle(ready, 'scarcity'));
     expect(getMaxAffordable(restrained, 'scavenger')).toBe(15);

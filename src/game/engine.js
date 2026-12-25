@@ -576,8 +576,9 @@ export function getRelicDigs(state) {
 }
 
 // What freeing the buried relic would give. Buffs don't count, so nothing is
-// gained by timing it.
+// gained by timing it, and under the Vow of Stillness relics are all it gives.
 export function getRelicReward(state) {
+  if (state.vow === 'silence') return 0;
   const { id, era } = RELIC_BY_ID[state.dig.relic];
   const digs = getClickValue(withoutBuffs(state)) * RELIC_REWARD_DIGS;
   if (!state.relics[id]) return digs + getBaseSps(state) * RELIC_REWARD_SECONDS;
