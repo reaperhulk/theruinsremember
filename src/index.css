@@ -510,6 +510,8 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 .modal.story > p:nth-of-type(n + 3), .message-choices { animation-delay: 1500ms; }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } }
 .story-art { display: block; align-self: stretch; width: calc(100% + 2.4rem); height: auto; aspect-ratio: 560 / 230; margin: -1.2rem -1.2rem 0; border-radius: var(--radius) var(--radius) 0 0; }
+/* On a phone held sideways the words come first. */
+@media (max-height: 479px) { .story-art { aspect-ratio: 560 / 90; } .crossroads .message-choices { flex-direction: row; } .crossroads .message-choices button { flex: 1; } }
 .art-star { fill: #fff; animation: art-star 4s ease-in-out infinite; }
 @keyframes art-star { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.9; } }
 .art-breathe { transform-box: fill-box; transform-origin: center; animation: art-breathe 4.5s ease-in-out infinite; }
