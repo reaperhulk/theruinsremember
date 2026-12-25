@@ -341,6 +341,26 @@ export function pickVoice({ era, who, vow = null, cycles = 0, roads = {}, back =
   return line ? `${own.slice(0, own.indexOf(':'))}: “${line}”` : own;
 }
 
+// What happens when the dog or the cat is petted. The later ones are for those
+// who have been here before.
+const PET_LINES = {
+  dog: [
+    ['The dog leans on your leg. The dog is heavier than it looks.', 'The dog brings you a stone. It is a good stone.', 'The dog has started a hole of its own. It is coming along nicely.',
+      'The dog looks at the ring, then at you, and stays on this side of it.', 'Good dog. The dog had suspected as much.', 'The dog puts a paw on your boot, so that you won’t wander off.'],
+    ['The dog knows you. It has been telling everybody.', 'It isn’t the same dog. It already knows which side you like it to sit on.', 'The dog brings you a stone. You have seen this stone before.'],
+  ],
+  cat: [
+    ['The cat opens one eye. You may continue.', 'The cat is asleep on the oldest writing in the world. It is warm there.', 'The cat allows two strokes. That was three.',
+      'The cat moves over by exactly one cat. It is an honor.', 'The cat was here before the camp was. It will not be taking questions.', 'The cat purrs, and somewhere under the ring something purrs back.'],
+    ['It is the same cat. Nobody has the nerve to mention it.', 'The cat saw the last ones out as well. It didn’t get up for that either.', 'The cat kept your place warm. That is what it will say, if anybody asks.'],
+  ],
+};
+export function pickPetLine(who, cycles = 0, rng = Math.random) {
+  const [first, later] = PET_LINES[who];
+  const lines = cycles && rng() < 0.5 ? later : first;
+  return lines[Math.floor(rng() * lines.length)];
+}
+
 export const DISCOVERIES = {
   1: [
     'The comms array picks up a repeating signal from deep underground. It matches no known encoding.',

@@ -4,7 +4,7 @@ import { CROSSROADS, ROADS } from './roads.js';
 import { VOW_BY_ID } from './vows.js';
 import { RELIC_BY_ID } from './relics.js';
 import { ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADE_BY_ID } from './data.js';
-import { SAVE_VERSION, createBuff, createState, getDepthCost, getEraForEarned, getLeft } from './engine.js';
+import { ANIMALS, SAVE_VERSION, createBuff, createState, getDepthCost, getEraForEarned, getLeft } from './engine.js';
 
 export const SAVE_KEY = 'the-ruins-remember-save';
 export const BACKUP_KEY = `${SAVE_KEY}-backup`;
@@ -73,6 +73,7 @@ export function parseSave(text) {
   if (Number.isSafeInteger(saved.depth) && saved.depth > 0) {
     while (state.depth < saved.depth && budget >= getDepthCost(state.depth)) budget -= getDepthCost(state.depth++);
   }
+  state.pets = flags(saved.pets, ANIMALS);
   state.sights = flags(saved.sights, SIGHTS);
   state.vows = flags(saved.vows, VOW_BY_ID);
   state.vow = VOW_BY_ID[saved.vow] && !state.vows[saved.vow] ? saved.vow : null;

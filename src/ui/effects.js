@@ -174,6 +174,22 @@ export function createEffects(ctx, bus) {
         at += long + 0.025;
       });
     },
+    // Two short barks, the second one surer of itself.
+    dog() {
+      [[0, 300, 0.09], [0.17, 340, 0.12]].forEach(([at, pitch, length]) => {
+        tone(pitch * 0.8, { at, length, gain: 0.075, type: 'triangle', attack: 0.012, to: pitch * 0.55, echo: 0.3 });
+        tone(pitch * 1.7, { at, length: length * 0.8, gain: 0.02, type: 'sawtooth', attack: 0.012, to: pitch, echo: 0.2 });
+        hiss(900, { at, length: length * 0.8, gain: 0.035, q: 1.4, to: 500, attack: 0.01 });
+      });
+    },
+    // A small question, and then a purr.
+    cat() {
+      tone(520, { length: 0.16, gain: 0.028, type: 'triangle', attack: 0.03, to: 760, echo: 0.4 });
+      for (let i = 0; i < 30; i++) {
+        const swell = Math.sin((i + 0.5) / 30 * Math.PI) ** 0.6;
+        hiss(150 + (i % 14 < 7 ? 25 : 0), { at: 0.22 + i * 0.042, length: 0.036, gain: 0.22 * swell, q: 1.3, attack: 0.008, type: 'lowpass', echo: 0 });
+      }
+    },
     // Not enough salvage: a knuckle on an empty box.
     refused() {
       for (const at of [0, 0.09]) { tone(150, { at, length: 0.07, gain: 0.07, to: 95 }); hiss(700, { at, length: 0.03, gain: 0.03, q: 1.2 }); }

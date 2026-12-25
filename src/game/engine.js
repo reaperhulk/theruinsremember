@@ -45,6 +45,8 @@ export function createState(now = Date.now()) {
     sights: {},
     // The latest era in which the visitor has been seen, about halfway through.
     visitor: 0,
+    // Which of the animals by the ring have been petted.
+    pets: {},
     // The last year whose midwinter parcel has been opened.
     parcel: 0,
     // Whether everything there is to find has been found, and the last page read.
@@ -117,6 +119,7 @@ function startCycle(state, vow = null, plans = null) {
     sights: state.sights,
     walked: state.walked,
     visitor: state.visitor,
+    pets: state.pets,
     parcel: state.parcel,
     whole: state.whole,
     memories: state.memories,
@@ -546,6 +549,13 @@ export function noticeSight(state, id) {
   const later = id > ERA_COUNT, era = later ? id - ERA_COUNT : id;
   if (era > state.highestEra || (later && !state.cycles)) return state;
   return refresh(addLog({ ...state, sights: { ...state.sights, [id]: true } }, { kind: 'sight', era, ...(later && { later }) }));
+}
+
+// Pet the dog, or be allowed to pet the cat. Only the first time is written down.
+export const ANIMALS = { dog: true, cat: true };
+export function petAnimal(state, who) {
+  if (!Object.hasOwn(ANIMALS, who) || state.pets[who]) return state;
+  return refresh(addLog({ ...state, pets: { ...state.pets, [who]: true } }, { kind: 'pet', who }));
 }
 
 // What is in the parcel somebody leaves by the ring each midwinter.

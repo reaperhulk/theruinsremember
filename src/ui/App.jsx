@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, leaveMessage, noticeSight, openParcel, takeRoad, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, leaveMessage, noticeSight, openParcel, petAnimal, takeRoad, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
-import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, getSight, pickDiscovery, pickVoice } from '../game/lore.js';
+import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, PEOPLES, getSight, pickDiscovery, pickPetLine, pickVoice } from '../game/lore.js';
 import { RELIC_BY_ID, SHELF_BONUS, SHELVES } from '../game/relics.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRefused, playRelic, playSpeak, playStrike, playTrail,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRefused, playRelic, playPet, playSpeak, playStrike, playTrail,
   setBackground, setMuted, setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { isMidwinter, midwinterOf } from './scenes/midwinter.js';
@@ -349,6 +349,11 @@ export function App() {
     setVoice({ era: here, text });
     playSpeak(here, i, text.slice(text.indexOf('“') + 1));
   }, [here]);
+  const onPet = useCallback(who => {
+    update(s => petAnimal(s, who));
+    setVoice({ era: here, text: pickPetLine(who, present.current.cycles) });
+    playPet(who);
+  }, [update, here]);
   const onImport = text => { game.importText(text); seenLog.current = IMPORTED; };
   const onBreakVow = useCallback(() => update(breakVow), [update]);
 
@@ -416,7 +421,7 @@ export function App() {
             </p>
             <p className="rate">{formatNumber(sps)}<span className="long"> per second</span><span className="short">/s</span> · {formatNumber(clickValue)}<span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
             {crossroads && !sitting && <button type="button" className="signpost" onClick={() => setDeciding(true)}><Icon id="signpost" /> A crossroads</button>}
             {here !== state.era && !wandering && <button type="button" className="visiting" onClick={() => setVisit(null)}>Remembering {ERA_NAMES[here]} <span>Return</span></button>}

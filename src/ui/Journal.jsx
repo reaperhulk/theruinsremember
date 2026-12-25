@@ -43,6 +43,7 @@ function logText(entry) {
     case 'whole': return 'There is nothing left to find. She sat down beside you, and stayed.';
     case 'visitor': return `Someone was here. The chapter has a new passage: ${CHAPTERS[entry.era]?.title}.`;
     case 'parcel': return `Opened the midwinter parcel: a scarf for everyone, and ${formatAmount(entry.amount)} salvage.`;
+    case 'pet': return entry.who === 'dog' ? 'Made friends with the dog.' : 'Was noticed by the cat.';
     case 'road': return `At the crossroads: ${CROSSROADS[entry.era]?.roads[entry.which]?.name}. ${CROSSROADS[entry.era]?.roads[entry.which]?.effect ?? ''}`;
     case 'sight': return `Seen passing: ${getSight(entry).name}. ${getSight(entry).text}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;

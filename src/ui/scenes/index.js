@@ -4,6 +4,7 @@
 // the most the scene has room for.
 import { BUILDINGS } from '../../game/data.js';
 import { H, W } from './kit.js';
+import { animalsAt, drawAnimal } from './animals.js';
 import { crewAt, crewSize, drawCrew, lastCrewAt, visitorAt } from './crew.js';
 import { galactic, intergalactic, multiverse } from './beyond.js';
 import { digital, industry, planetfall } from './ground.js';
@@ -38,7 +39,7 @@ export function sceneCounts(state, era = state.era) {
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
   // Whoever is here at midwinter finds a parcel, and wears what was in it.
   const year = midwinterOf();
-  return { past, era, crew, before: state.strata.at(-1)?.era ?? 1, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, animals: everyone > 0, coat: state.cycles, before: state.strata.at(-1)?.era ?? 1, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -113,8 +114,10 @@ export function createSceneRenderer() {
     const vowed = () => drawVowed(ctx, t, counts.vow, crewAt(t, counts, calm), doing.left, calm);
     // What lies on the ground goes under people's feet.
     if (counts.vow && !VEILS.has(counts.vow)) vowed();
+    drawAnimal(ctx, 'cat', t, counts, doing.petted, calm);
     drawCrew(ctx, t, counts, doing, calm);
     if (counts.parcel) drawParcel(ctx, t, calm);
+    drawAnimal(ctx, 'dog', t, counts, doing.petted, calm);
     if (VEILS.has(counts.vow)) vowed();
     if (!calm) drawWeather(ctx, t, counts.era);
     if (midwinter) drawMidwinter(ctx, t, counts.era, calm);
@@ -125,6 +128,7 @@ export function createSceneRenderer() {
 // Where the passer-by or the visitor appears in a view of this size, and how near counts.
 export const sightInView = (width, height, t, era, again, calm) => inView(width, height, sightAt(t, era, again, calm));
 export const visitorInView = (width, height, t, cameAt, calm, stays) => inView(width, height, visitorAt(t, cameAt, calm, stays));
+export const animalsInView = (width, height, t, counts, calm) => animalsAt(t, counts, calm).map(animal => inView(width, height, animal));
 export const parcelInView = (width, height) => inView(width, height, parcelAt());
 // `back`: the last civilization's people are here as well.
 export const crewInView = (width, height, t, counts, calm, back) => [...crewAt(t, counts, calm), ...(back ? lastCrewAt(t, counts.before) : [])].map(someone => inView(width, height, someone));

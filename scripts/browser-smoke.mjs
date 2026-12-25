@@ -259,6 +259,7 @@ async function people() {
       voice ||= said; advice ||= advised;
     }
   }
+  check((await s.state()).pets.cat, 'people: the cat did not notice being petted');
   check(voice, 'people: nobody around the ring spoke when pointed at');
   check(advice, 'people: the visitor gave no advice when pointed at');
   check(s.errors.length === 0, `people: console errors: ${s.errors.join(' | ')}`);

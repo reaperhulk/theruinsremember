@@ -4,7 +4,7 @@ import {
   advanceOffline, breakVow, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, catchEcho, click, createState,
   getAvailableUpgrades, getBaseSps, getBuildingCost, getBuildingMultiplier, getBuildingUnitSps, getBuyAmount, getNextTier, getClickValue, getGlobalMultiplier, getMaxAffordable, getNextMemoryAt,
   getAvailableMemories, getPendingMemories, getSpentMemories, getSps, getUpgradeCost, isBuildingRevealed, isUpgradeUnlocked, tick, turnCycle,
-  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, SIGHT_COUNT, openParcel, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
+  createBuff, getRelicDigs, getRelicReward, getRelicsFound, getFullShelves, getAdvice, getEraMiddle, getUnfound, noticeSight, SIGHT_COUNT, openParcel, petAnimal, getCrossroads, takeRoad, getOfflineEfficiency, getBuffDuration, strikeSeam,
   getCacheAmount, getEchoLifetime,
 } from '../engine.js';
 import { parseSave } from '../save.js';
@@ -707,6 +707,17 @@ describe('the midwinter parcel', () => {
     expect(openParcel(opened, null)).toBe(opened);
     expect(turnCycle(opened).parcel).toBe(2026);
     expect(openParcel(opened, 2027).parcel).toBe(2027);
+  });
+});
+
+describe('the dog and the cat', () => {
+  it('are befriended once, for good', () => {
+    const met = petAnimal(createState(0), 'dog');
+    expect([met.pets, met.achievements['pet:dog'], met.log.some(entry => entry.kind === 'pet')]).toEqual([{ dog: true }, true, true]);
+    expect(petAnimal(met, 'dog')).toBe(met);
+    expect(petAnimal(met, 'toString')).toBe(met);
+    expect(turnCycle({ ...petAnimal(met, 'cat'), totalEarned: 2e13, runEarned: 2e13 }).pets).toEqual({ dog: true, cat: true });
+    expect(parseSave(JSON.stringify({ ...met, pets: { dog: true, goat: true } })).pets).toEqual({ dog: true });
   });
 });
 

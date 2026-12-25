@@ -23,6 +23,7 @@ golden-cookie moments; letting the cycle turn is prestige.
     `crew.js` stands a few people around the ring, dressed for the era, who swing, look up and cheer with the player, and porters who carry off what is dug,
     and the visitor, who comes by every few minutes and gives advice (`getAdvice`) when pointed at.
     Pointing at any of the others puts what they say (`VOICES`, and `LATER_VOICES` after the first cycle) in the ticker.
+    `animals.js` is the dog, on its rounds in front of the ring, and the cat asleep in it. Both can be petted (`petAnimal`, `PET_LINES`).
     `roadside.js` stands what came of the crossroads at the edges of the scene.
     `vowed.js` changes the place to suit the vow being lived under.
     `weather.js` gives each place a minute of weather about every five, which `ambience.js` can be heard following.

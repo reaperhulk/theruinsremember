@@ -38,7 +38,7 @@ Prestige isn't just a mechanic. It's the cycle itself.
 - **Remember.** After the first cycle the ruins become personal: the camp is where you left it, the notes are in your handwriting, the last cycle's buildings stand half buried in the scene, and every place is seen in a different light. Each era tells you how much sooner you got there. Build the Echo of Yourself to learn the final truth and choose the message the next civilization will find carved into the ruins. The Stats tab keeps a cut through the ground, with a layer for every civilization so far. There is one more page for whoever finds everything.
 - **Talk to people.** Point at anyone around the ring and they say something. An old woman comes by every few minutes; point at her and she tells you what she would build next. Look up, too: things pass behind the ruins, and stranger ones once you have been here before.
 - **Sit a while.** The ruins can fill the window, with their weather, their music and nothing to do, or wander through every age you have reached. Press Z, or use the button in the Chronicle.
-- **Achievements.** 186 of them, each worth +1% production.
+- **Achievements.** 188 of them, each worth +1% production.
 
 A first cycle takes about three hours of steady play. Each one after it goes faster and further: played without a break, the Multiverse is about five hours in, and in one-minute visits every ten minutes, about a day. Finding everything takes many more cycles than that.
 

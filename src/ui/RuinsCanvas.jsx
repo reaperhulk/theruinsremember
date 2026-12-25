@@ -6,7 +6,7 @@ import { CHAPTERS } from '../game/lore.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
-import { createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
+import { animalsInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, visitorInView } from './scenes/index.js';
 import { Icon } from './icons.jsx';
 import { formatAmount, formatNumber } from './format.js';
 
@@ -50,7 +50,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, sitting, hold, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, sitting, hold, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -198,10 +198,14 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     // So does anyone else, each time they are pointed at.
     if (x == null) return;
     const near = place => Math.hypot(x - place.x, y - place.y);
-    const [someone] = crewInView(width, height, t, sceneRef.current, calmRef.current, buffsRef.current.includes('lastCrew')).filter(seen).sort((a, b) => near(a) - near(b));
-    if (someone && someone.i !== pointedRef.current) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i, someone.back); }
-    pointedRef.current = someone?.i ?? null;
-  }, [state.sights, era, onSight, onParcel, onVisitor, onVoice]);
+    const around = [...crewInView(width, height, t, sceneRef.current, calmRef.current, buffsRef.current.includes('lastCrew')), ...animalsInView(width, height, t, sceneRef.current, calmRef.current)];
+    const [someone] = around.filter(seen).sort((a, b) => near(a) - near(b));
+    const who = someone?.who ?? someone?.i ?? null;
+    if (who === pointedRef.current) return;
+    pointedRef.current = who;
+    if (someone?.who) { doingRef.current.petted = { who, at: t }; onPet(who); }
+    else if (someone) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i, someone.back); }
+  }, [state.sights, era, onSight, onParcel, onVisitor, onVoice, onPet]);
   // To someone who has sat down, people talk without being asked.
   useEffect(() => {
     if (!sitting) return undefined;
