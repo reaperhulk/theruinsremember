@@ -388,6 +388,21 @@ async function asleep() {
   await s.close();
 }
 
+// Buying with the mouse and digging with Space: the button bought from must not keep the key.
+async function bothHands() {
+  const s = await session('bothHands', { width: 1280, height: 800 });
+  const { page } = s;
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, salvage: 5000 })));
+  await page.waitForSelector('button.building:not(:disabled)');
+  await page.click('button.building:not(:disabled)');
+  const before = await s.state();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Space');
+  const after = await s.state();
+  check(Object.keys(before.buildings).length === 1, 'both hands: the click bought nothing');
+  check(after.clicks === before.clicks + 3 && JSON.stringify(after.buildings) === JSON.stringify(before.buildings), 'both hands: Space went on buying after a click in the store');
+  await s.close();
+}
+
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
 // Fonts differ from one machine to the next, so the narrowest layout is tried
@@ -401,7 +416,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }, wideFont),
-  story, legacy, sideways, people, comforts, unsaved, asleep,
+  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {

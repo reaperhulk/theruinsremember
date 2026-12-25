@@ -21,6 +21,9 @@ export const SHORTCUTS = [
 
 const STONE_KEYS = ['e', 'r', 't', 'y'];
 
+// A keyboard for another alphabet is read by where its keys are.
+const letterOf = event => ((event.key.length === 1 && event.key > '\u024f' && /^Key([A-Z])$/.exec(event.code)?.[1]) || event.key).toLowerCase();
+
 // Keys that work anywhere in the game, except while typing or in a dialog.
 // `actions` maps a key to what it does; digits arrive as
 // `building(index)` and the four stones' keys as `stone(index)`.
@@ -31,20 +34,28 @@ export function useShortcuts(actions) {
     const onKey = event => {
       // Only digging may go on while its key is held, and only if asked to.
       if ((event.repeat && event.key !== ' ') || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
-      if (event.target.closest?.('input, textarea, [role="dialog"]') || document.querySelector('[role="dialog"]')) return;
+      if (event.target.closest?.('input:not([type="checkbox"], [type="range"]), textarea, [role="dialog"]') || document.querySelector('[role="dialog"]')) return;
       // Space and Enter still press whatever button has the focus.
-      if (event.key === ' ' && event.target.closest?.('button')) return;
+      if (event.key === ' ' && event.target.closest?.('button, input')) return;
       const { building, stone, ...keys } = latest.current;
       // By where the key is, so that it works with Shift and where digits need it.
       const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1] ?? (/^\d$/.test(event.key) ? event.key : null);
-      const which = STONE_KEYS.indexOf(event.key.toLowerCase());
-      const action = digit ? () => building((Number(digit) + 9) % 10) : keys[event.key.toLowerCase()] ?? (which >= 0 ? () => stone(which) : null);
+      const key = letterOf(event);
+      const which = STONE_KEYS.indexOf(key);
+      const action = digit ? () => building((Number(digit) + 9) % 10) : keys[key] ?? (which >= 0 ? () => stone(which) : null);
       if (!action) return;
       event.preventDefault();
       action(event.repeat);
     };
+    // A button pressed with the pointer doesn't keep the focus, or Space would
+    // go on buying what was bought last. `detail` is 0 for a key press.
+    const onClick = event => {
+      const button = event.detail > 0 && event.target.closest?.('button');
+      if (button && button === document.activeElement && !button.closest('[role="dialog"]')) button.blur();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('click', onClick);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('click', onClick); };
   }, []);
 }
 
