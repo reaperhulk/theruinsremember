@@ -214,12 +214,25 @@ async function story() {
   await s.close();
 }
 
+// A phone on its side still shows the whole scene, with the store beside it.
+async function sideways() {
+  const s = await session('sideways', { width: 740, height: 360, isMobile: true, hasTouch: true });
+  const { page } = s;
+  const box = selector => page.$eval(selector, el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; });
+  const stage = await box('.ruins-stage'), store = await box('.store');
+  check(stage.top >= 0 && stage.bottom <= 360, `sideways: the scene runs from ${stage.top} to ${stage.bottom} in a 360px window`);
+  check(store.left >= stage.right && store.top < 360, 'sideways: the store is not beside the scene');
+  await s.shot('sideways');
+  await s.close();
+}
+
 try {
   await play('desktop', { width: 1366, height: 768 });
   await play('tablet', { width: 900, height: 1100, isMobile: true, hasTouch: true });
   await play('phone', { width: 375, height: 812, isMobile: true, hasTouch: true });
   await legacy();
   await story();
+  await sideways();
 } catch (error) {
   failures.push(`crashed: ${error.stack}`);
 }
