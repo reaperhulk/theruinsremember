@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
   areVowsKnown, getAvailableMemories, getNextMemoryAt,
@@ -8,6 +8,7 @@ import { CHAPTERS, MESSAGES } from '../game/lore.js';
 import { VOWS, VOW_BY_ID } from '../game/vows.js';
 import { RELICS, RELIC_BY_ID } from '../game/relics.js';
 import { Achievements } from './Achievements.jsx';
+import { Icon } from './icons.jsx';
 import { Lessons } from './Lessons.jsx';
 import { Options } from './Options.jsx';
 import { Relics } from './Relics.jsx';
@@ -117,25 +118,30 @@ function Chronicle({ state, onRewriteMessage, onOpenCycle }) {
   );
 }
 
-function Vows({ state, chosen, onChoose, onBreakVow }) {
+function Vows({ state, chosen, onChoose, onBegin, onBreakVow }) {
   if (!areVowsKnown(state)) return null;
+  const kept = VOWS.filter(vow => state.vows[vow.id]).length;
   return (
     <>
-      <h3>Vows</h3>
-      {state.vow ? (
-        <div className="confirm">
-          <p>You are living under the <strong>{VOW_BY_ID[state.vow].name}</strong>. {VOW_BY_ID[state.vow].rule} Reach {eraTitle(VOW_BY_ID[state.vow].goal)} to keep it.</p>
-          <button type="button" onClick={onBreakVow}>Break the vow</button>
-        </div>
-      ) : <p className="muted">Live one cycle under a rule. Keep the vow until its goal era and it changes every cycle after. A vowed cycle inherits no salvage. Choose one, then turn the cycle.</p>}
-      <ul className="lessons vows">
+      <h3>Vows <small className="muted">{kept} of {VOWS.length} kept</small></h3>
+      <p className="muted">{state.vow
+        ? 'You are living under a vow. Reach its goal and it changes every cycle after this one.'
+        : 'Live one cycle under a rule. Reach the goal era with the vow unbroken and it changes every cycle after. A vowed cycle inherits no salvage.'}</p>
+      <ul className="vow-cards">
         {VOWS.map(vow => {
-          const kept = !!state.vows[vow.id];
+          const status = state.vows[vow.id] ? 'kept' : state.vow === vow.id ? 'living' : chosen === vow.id ? 'chosen' : '';
           return (
-            <li key={vow.id} className={kept ? 'owned' : chosen === vow.id ? 'chosen' : ''}>
-              <div><strong>{vow.name}</strong><span>{vow.rule} Goal: {ERA_NAMES[vow.goal]}.</span><span className="reward">{vow.reward}</span></div>
-              {kept ? <span className="tag">Kept</span> : !state.vow && (
-                <button type="button" aria-pressed={chosen === vow.id} onClick={() => onChoose(chosen === vow.id ? null : vow.id)}>{chosen === vow.id ? 'Chosen' : 'Choose'}</button>
+            <li key={vow.id} className={status}>
+              <span className="vow-seal"><Icon id={vow.id} /></span>
+              <strong>{vow.name}</strong>
+              <p>{vow.rule}</p>
+              <p className="vow-goal">Reach {eraTitle(vow.goal)}</p>
+              <p className="reward">{vow.reward}</p>
+              {status === 'kept' && <span className="tag">Kept</span>}
+              {status === 'living' && <button type="button" onClick={onBreakVow}>Break the vow</button>}
+              {!state.vow && status === 'chosen' && <button type="button" className="primary" onClick={onBegin}>Begin this cycle</button>}
+              {!state.vow && status !== 'kept' && (
+                <button type="button" aria-pressed={status === 'chosen'} aria-label={`${status === 'chosen' ? 'Put down' : 'Choose'} the ${vow.name}`} onClick={() => onChoose(status === 'chosen' ? null : vow.id)}>{status === 'chosen' ? 'Not this one' : 'Choose'}</button>
               )}
             </li>
           );
@@ -148,6 +154,10 @@ function Vows({ state, chosen, onChoose, onBreakVow }) {
 function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
   const [confirming, setConfirming] = useState(false);
   const [chosen, setChosen] = useState(null);
+  const confirm = useRef(null);
+  // A vow is chosen far below the button that turns the cycle, so bring the
+  // question into view when it is asked from there.
+  useEffect(() => { if (confirming) confirm.current?.scrollIntoView({ block: 'nearest' }); }, [confirming]);
   const vow = VOW_BY_ID[chosen];
   const pending = getPendingMemories(state);
   const total = getTotalMemories(state);
@@ -161,7 +171,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
         <dt>Next memory in</dt><dd>{formatAmount(getNextMemoryAt(state) - state.totalEarned)} more salvage</dd>
       </dl>
       {confirming ? (
-        <div className="confirm">
+        <div className="confirm" ref={confirm}>
           <p>Return everything to the ruins and begin again with {formatAmount(total + pending)} memories{vow ? <>, under the <strong>{vow.name}</strong></> : ''}?</p>
           <button type="button" className="primary" onClick={() => { setConfirming(false); setChosen(null); onTurn(chosen); }}>Let the cycle turn</button>
           <button type="button" onClick={() => setConfirming(false)}>Not yet</button>
@@ -172,7 +182,7 @@ function Cycle({ state, onTurn, onBuyMemory, onBuyDepth, onBreakVow }) {
         </button>
       )}
       <Lessons state={state} onBuy={onBuyMemory} onBuyDepth={onBuyDepth} />
-      <Vows state={state} chosen={chosen} onChoose={id => { setChosen(id); setConfirming(false); }} onBreakVow={onBreakVow} />
+      <Vows state={state} chosen={chosen} onChoose={id => { setChosen(id); setConfirming(false); }} onBegin={() => setConfirming(true)} onBreakVow={onBreakVow} />
     </div>
   );
 }

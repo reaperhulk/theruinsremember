@@ -17,7 +17,8 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); overflow-x: hidden; }
+/* Clip, not hidden: a hidden body becomes the scroller sticky things hold to, and it never scrolls. */
+html, body { margin: 0; min-height: 100%; background: var(--bg); overflow-x: clip; }
 /* A game, not a document: rapid tapping must never select text, open the
    long-press callout, flash a tap highlight, or double-tap zoom. */
 html {
@@ -192,7 +193,9 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 
 .buffs { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; }
 .buff { padding: 0.25em 0.7em; border-radius: 999px; font-size: 0.85rem; background: linear-gradient(90deg, rgba(244, 201, 93, 0.38) var(--left, 100%), rgba(244, 201, 93, 0.1) var(--left, 100%)); border: 1px solid #f4c95d; color: #ffe7a6; font-variant-numeric: tabular-nums; }
-.vow-banner { font-size: 0.85rem; text-align: center; padding: 0.35em 0.8em; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--chapter) 60%, var(--line)); background: color-mix(in srgb, var(--chapter) 12%, var(--panel)); }
+.vow-banner { position: relative; overflow: hidden; display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; padding: 0.35em 0.8em; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--chapter) 60%, var(--line)); background: color-mix(in srgb, var(--chapter) 12%, var(--panel)); --tile: var(--chapter); }
+.vow-banner::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--p) * 100%); background: var(--chapter); }
+.vow-banner .icon { flex: none; width: 26px; height: 26px; }
 .ticker { font-size: 0.9rem; color: var(--muted); font-style: italic; min-height: 4.4em; text-align: center; }
 
 /* Store */
@@ -330,14 +333,6 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .cycle { display: flex; flex-direction: column; gap: 0.8rem; }
 .confirm { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; padding: 0.7rem; border: 1px solid var(--chapter); border-radius: 8px; }
 .confirm p { flex-basis: 100%; }
-.lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.lessons li { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; padding: 0.5rem 0.6rem; background: var(--panel-2); border-radius: 8px; }
-.lessons li div { display: flex; flex-direction: column; font-size: 0.9rem; }
-.lessons li div span { color: var(--muted); font-size: 0.8rem; }
-.lessons li button { white-space: nowrap; font-size: 0.85rem; }
-.lessons li.owned { opacity: 0.7; }
-.lessons li.chosen { outline: 1px solid var(--chapter); }
-.lessons li div .reward { color: var(--good); }
 .constellation { position: relative; aspect-ratio: 400 / 330; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 110%, color-mix(in srgb, var(--chapter) 26%, #0a0c18), #080a14 70%); }
 .constellation > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .constellation .dust { fill: #cfd6ff; opacity: 0.35; }
@@ -357,6 +352,17 @@ button.danger { border-color: var(--danger); color: var(--danger); }
 .lesson-detail div span { color: var(--muted); font-size: 0.84rem; }
 .lesson-detail > button { flex: none; }
 .lesson-detail > .muted { font-size: 0.82rem; text-align: right; }
+.vow-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; }
+.vow-cards li { --tile: var(--chapter); display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.8rem 0.6rem 0.6rem; text-align: center; font-size: 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--chapter) 18%, var(--panel-2)), var(--panel-2) 65%); }
+.vow-cards strong { font-size: 0.9rem; }
+.vow-cards button { width: 100%; font-size: 0.8rem; }
+.vow-cards li > .reward { margin-bottom: auto; padding-bottom: 0.3rem; color: var(--good); }
+.vow-goal { color: var(--muted); }
+.vow-seal { width: 60px; height: 60px; padding: 13px; border-radius: 50%; background: #0d101c; box-shadow: 0 0 0 1px var(--line), inset 0 0 14px color-mix(in srgb, var(--chapter) 25%, transparent); }
+.vow-cards .chosen, .vow-cards .living { border-color: var(--chapter); }
+.vow-cards .living .vow-seal, .vow-cards .chosen .vow-seal { box-shadow: 0 0 0 2px var(--chapter), 0 0 18px color-mix(in srgb, var(--chapter) 55%, transparent); }
+.vow-cards .kept { --tile: #e2b456; border-color: #6d5930; }
+.vow-cards .kept .vow-seal { box-shadow: 0 0 0 2px #e2b456, 0 0 14px rgba(226, 180, 86, 0.3); }
 .tag { font-size: 0.8rem; color: var(--good); }
 
 .achievements, .stats, .achievements section, .stats section { display: flex; flex-direction: column; gap: 0.6rem; }
@@ -498,18 +504,14 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
 /* Phones: one column, with the ruins pinned on top and always within reach. */
 @media (max-width: 560px), (max-width: 700px) and (min-height: 480px) {
   .settlement { display: none; }
+  .app { padding-bottom: 0; }
   .topbar { padding: 0.4rem 0.75rem; gap: 0.6rem; }
   .topbar h1 { font-size: 0.95rem; white-space: nowrap; }
   .era-label { min-width: 0; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .music-word { display: none; }
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'ruins' 'nav' 'panel';
-    grid-template-rows: auto auto 1fr;
-    padding: 0 0.6rem 0.6rem;
-    gap: 0.5rem;
-  }
-  .ruins { top: 0; z-index: 5; margin: 0 -0.6rem; padding: 0.4rem 0.6rem 0.5rem; background: var(--bg); box-shadow: 0 8px 14px -8px #000; gap: 0.35rem; }
+  /* A stack, not a grid: a grid row would hold the pinned ruins back. */
+  .layout { display: flex; flex-direction: column; align-items: stretch; padding: 0 0.6rem 0.6rem; gap: 0.5rem; }
+  .ruins { top: 0; z-index: 5; align-self: stretch; margin: 0 -0.6rem; padding: 0.4rem 0.6rem 0.5rem; background: var(--bg); box-shadow: 0 8px 14px -8px #000; gap: 0.35rem; }
   .ruins-stage { aspect-ratio: 16 / 10; max-height: 34dvh; }
   .counter { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 0.7rem; }
   .salvage { font-size: 0.85rem; }
@@ -519,7 +521,11 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .rate .long { display: none; }
   .rate .short { display: inline; }
   .ticker { font-size: 0.78rem; line-height: 1.35; min-height: 2.7em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .toasts { right: 0.5rem; left: 0.5rem; bottom: 0.5rem; max-width: none; font-size: 0.85rem; }
+  /* The store and the journal, always under a thumb. */
+  .mobile-nav { order: 1; position: sticky; bottom: 0; z-index: 5; margin: 0 -0.6rem -0.6rem; padding: 0.4rem 0.6rem calc(0.4rem + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: 0 -8px 14px -8px #000; }
+  .store, .journal { flex: 1; }
+  .vow-banner .rule { display: none; }
+  .toasts { right: 0.5rem; left: 0.5rem; bottom: calc(3.6rem + env(safe-area-inset-bottom)); max-width: none; font-size: 0.85rem; }
   /* One notice at a time: more would cover the store. */
   .toast:not(:last-child) { display: none; }
   .toast-achievement { flex-direction: row; gap: 0.6em; }
@@ -539,6 +545,7 @@ kbd { font: inherit; font-size: 0.8rem; padding: 0.05em 0.45em; border-radius: 5
   .rate { font-size: 0.8rem; }
   .rate .long { display: none; }
   .rate .short { display: inline; }
+  .vow-banner .rule { display: none; }
   .ruins-stage { aspect-ratio: auto; height: calc(100dvh - 8rem); max-height: 20rem; }
   .ticker { font-size: 0.75rem; min-height: 0; }
   .toast:not(:last-child) { display: none; }

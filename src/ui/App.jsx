@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, UPGRADE_BY_ID } from '../game/data.js';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
   breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAvailableUpgrades, getBuffDuration, getBuildingCost, getClickValue, getMaxAffordable, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, leaveMessage, turnCycle,
 } from '../game/engine.js';
@@ -48,10 +48,13 @@ function Ticker({ era, cycles, message }) {
 // The rule this cycle is lived under.
 function VowBanner({ state }) {
   const vow = VOW_BY_ID[state.vow];
+  // Progress to the goal, on the scale people feel: each era about as far as the last.
+  const reached = Math.log1p(state.runEarned) / Math.log1p(ERA_THRESHOLDS[vow.goal]);
   return (
-    <p className="vow-banner">
-      <strong>{vow.name}</strong> {vow.rule} Goal: {ERA_NAMES[vow.goal]}{vow.limit ? ` · ${formatTime(Math.max(0, vow.limit - state.runTime))} left` : ''}
-    </p>
+    <div className="vow-banner" style={{ '--p': Math.min(1, reached) }}>
+      <Icon id={vow.id} />
+      <p><strong>{vow.name}</strong> <span className="rule">{vow.rule} </span>Goal: {ERA_NAMES[vow.goal]}{vow.limit ? ` · ${formatTime(Math.max(0, vow.limit - state.runTime))} left` : ''}</p>
+    </div>
   );
 }
 
@@ -238,7 +241,8 @@ export function App() {
         toast('relic', `Relic found: ${relic.name}`, relic.text, { icon: relic.id, era: relic.era });
       } else if (entry.kind === 'vow') {
         const vow = VOW_BY_ID[entry.id];
-        toast('era', `${vow.name} kept`, vow.reward);
+        toast('discovery', `${vow.name} kept`, vow.reward, { icon: vow.id, era: vow.goal });
+        playDiscovery();
       } else if (entry.kind === 'vowBroken') {
         toast('era', `${VOW_BY_ID[entry.id].name} lapsed`, 'Time ran out. The cycle carries on without it.');
       } else if (entry.kind === 'cycle' && entry.cycle === 1) {
@@ -377,7 +381,7 @@ export function App() {
         </section>
         <nav className="mobile-nav" aria-label="Sections">
           {[['store', 'Store'], ['journal', 'Journal']].map(([id, label]) => (
-            <button key={id} type="button" className={mobileView === id ? 'active' : ''} aria-pressed={mobileView === id} onClick={() => setMobileView(id)}>{label}</button>
+            <button key={id} type="button" className={mobileView === id ? 'active' : ''} aria-pressed={mobileView === id} onClick={() => { setMobileView(id); window.scrollTo(0, 0); }}>{label}</button>
           ))}
         </nav>
         <Store state={state} mode={settings.buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />

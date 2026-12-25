@@ -143,6 +143,22 @@ async function play(name, viewport) {
     return ok;
   });
   check(saveBoxSelectable, `${name}: the save text box cannot be selected`);
+  if (mobile) {
+    // However far down the store you are, the dig stays in reach.
+    const pinned = await page.evaluate(() => {
+      const panels = document.querySelectorAll('.store, .journal');
+      for (const panel of panels) panel.style.minHeight = '3000px';
+      window.scrollTo(0, 1200);
+      const stage = document.querySelector('.ruins-stage').getBoundingClientRect();
+      const nav = document.querySelector('.mobile-nav').getBoundingClientRect();
+      const found = { scroll: window.scrollY, top: stage.top, bottom: stage.bottom, nav: nav.bottom, height: window.innerHeight };
+      for (const panel of panels) panel.style.minHeight = '';
+      window.scrollTo(0, 0);
+      return found;
+    });
+    check(pinned.scroll > 1000 && pinned.top >= 0 && pinned.bottom < pinned.height, `${name}: the scene scrolls away (${JSON.stringify(pinned)})`);
+    if (viewport.width <= 700) check(Math.abs(pinned.nav - pinned.height) < 2, `${name}: the section buttons scroll away (${JSON.stringify(pinned)})`);
+  }
   const viewportMeta = await page.$eval('meta[name=viewport]', el => el.content);
   check(/user-scalable=no/.test(viewportMeta) && /maximum-scale=1/.test(viewportMeta), `${name}: zoom is not locked (${viewportMeta})`);
 
