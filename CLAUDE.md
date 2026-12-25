@@ -33,7 +33,7 @@ golden-cookie moments; letting the cycle turn is prestige.
     `seasons.js` has the other three festivals (March 17–26, June 17–26, October 25 to November 2), which only change the look and the ticker.
   - `StoryArt.jsx` — the pictures at the head of the three big story moments, coming back, and crossroads; `Lessons.jsx` — the constellation
   - `postcard.js` — the scene as a picture to download, from the journal
-  - `relicDig.js` — the crusted relic drawn over every scene; the crust is made of something different in each era (`GRAIN`)
+  - `relicDig.js` — the crusted relic drawn over every scene, and the one the player has stood by the ring (`showRelic`); the crust is made of something different in each era (`GRAIN`)
   - `effects.js` — synthesized effects, pitched to the key of the current era's music
   - `pacer.js` — paints the scene softer on slow devices, and sharper again when it can
   - `translated.js` — keeps React and a browser that is translating the page out of each other's way

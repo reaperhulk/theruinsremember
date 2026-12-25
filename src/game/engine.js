@@ -73,6 +73,8 @@ export function createState(now = Date.now()) {
     last: null,
     // One layer for each civilization already in the ground, oldest first.
     strata: [],
+    // The relic standing by the ring, for everyone to see.
+    shown: null,
     // The message left for the next civilization, chosen at the ending.
     message: null,
     runTime: 0,
@@ -131,6 +133,7 @@ function startCycle(state, vow = null, plans = null, name = null) {
     pets: state.pets,
     parcel: state.parcel,
     whole: state.whole,
+    shown: state.shown,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
     memoryUpgrades: state.memoryUpgrades,
@@ -574,6 +577,12 @@ export const ANIMALS = { dog: true, cat: true };
 export function petAnimal(state, who) {
   if (!Object.hasOwn(ANIMALS, who) || state.pets[who]) return state;
   return refresh(addLog({ ...state, pets: { ...state.pets, [who]: true } }, { kind: 'pet', who }));
+}
+
+// Stand a relic by the ring, or, with none named, take it back to its shelf.
+export function showRelic(state, id = null) {
+  if (id === state.shown || (id !== null && !(Object.hasOwn(state.relics, id) && state.relics[id] > 0))) return state;
+  return { ...state, shown: id };
 }
 
 // What is in the parcel somebody leaves by the ring each midwinter.

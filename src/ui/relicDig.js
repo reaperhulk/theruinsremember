@@ -4,7 +4,7 @@
 import { CHAPTERS } from '../game/lore.js';
 import { RELIC_BY_ID, SEAM_SECONDS } from '../game/relics.js';
 import { RELIC_ART } from './relicArt.js';
-import { seeded } from './scenes/kit.js';
+import { glow, seeded } from './scenes/kit.js';
 
 const FREE_TIME = 1.3;
 const FALL_TIME = 0.7;
@@ -27,6 +27,19 @@ function relicImage(id) {
   image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 32 32"><style>${style}</style>${RELIC_ART[id]}</svg>`)}`;
   images.set(id, image);
   return image;
+}
+
+// The one that stands by the ring, on a cut stone, where everyone can see it.
+const SHOWN = { x: 227, y: 173 };
+export const shownAt = () => ({ who: 'relic', x: SHOWN.x, y: SHOWN.y - 11, reach: 9 });
+export function drawShown(ctx, t, id, calm) {
+  const { x, y } = SHOWN, image = relicImage(id);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 0.3, 8, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6d6672'; ctx.fillRect(x - 5, y - 6.5, 10, 6.5);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x + 1.6, y - 6.5, 3.4, 6.5);
+  ctx.fillStyle = '#8d8590'; ctx.fillRect(x - 6.2, y - 8, 12.4, 1.8);
+  glow(ctx, x, y - 14, 14, CHAPTERS[RELIC_BY_ID[id].era].color, calm ? 0.3 : 0.28 + 0.08 * Math.sin(t * 1.3));
+  if (image.complete && image.naturalWidth) ctx.drawImage(image, x - 6, y - 20, 12, 12);
 }
 
 // Crust pieces in unit space: an inner ring of wedges and an outer one, both

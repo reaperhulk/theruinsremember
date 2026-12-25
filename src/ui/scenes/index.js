@@ -12,6 +12,7 @@ import { digital, industry, planetfall } from './ground.js';
 import { drawFireworks, drawMidwinter, drawParcel, isMidwinter, isNewYear, midwinterOf, parcelAt } from './midwinter.js';
 import { drawRemnants, remnantsReady } from './remnants.js';
 import { drawRoadside } from './roadside.js';
+import { drawShown, shownAt } from '../relicDig.js';
 import { drawStones, stoneAt } from './stones.js';
 import { FESTIVALS, festivalOf } from './seasons.js';
 import { drawSight, sightAt } from './sights.js';
@@ -42,7 +43,7 @@ export function sceneCounts(state, era = state.era) {
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
   // Whoever is here at midwinter finds a parcel, and wears what was in it.
   const year = midwinterOf();
-  return { past, era, crew, animals: everyone > 0, coat: state.cycles, before: state.strata.at(-1)?.era ?? 1, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, animals: everyone > 0, coat: state.cycles, before: state.strata.at(-1)?.era ?? 1, parcel: year && crew > 0 && state.parcel < year, scarves: year && state.parcel === year, light: lightOf(state.cycles), roads: state.roads, roadside: `${state.roads[era - 1]}${state.roads[era]}`, vow: state.vow, again: state.cycles > 0, whole: state.whole, shown: state.shown, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -122,6 +123,7 @@ export function createSceneRenderer() {
     drawAnimal(ctx, 'cat', t, counts, doing, calm);
     drawCrew(ctx, t, counts, doing, calm);
     if (counts.parcel) drawParcel(ctx, t, calm);
+    if (counts.shown) drawShown(ctx, t, counts.shown, calm);
     drawAnimal(ctx, 'dog', t, counts, doing, calm);
     if (VEILS.has(counts.vow)) vowed();
     if (!calm) drawWeather(ctx, t, counts.era);
@@ -139,6 +141,7 @@ export function stoneInView(width, height, x, y) {
   const scale = Math.max(width / W, height / H) * BLEED;
   return stoneAt((x - width / 2) / scale + W / 2, (y - height / 2 - (height * BLEED - H * scale) * (SKY_CUT - 0.5)) / scale + H / 2);
 }
+export const shownInView = (width, height) => inView(width, height, shownAt());
 export const parcelInView = (width, height) => inView(width, height, parcelAt());
 // `back`: the last civilization's people are here as well.
 export const crewInView = (width, height, t, counts, calm, back) => [...crewAt(t, counts, calm), ...(back ? lastCrewAt(t, counts.before) : [])].map(someone => inView(width, height, someone));

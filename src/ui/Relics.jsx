@@ -19,7 +19,7 @@ function Marks({ state, era }) {
 }
 
 // The shelf of everything dug out of the ruins, one row for each era.
-export function Relics({ state }) {
+export function Relics({ state, onShow }) {
   const [selected, setSelected] = useState(null);
   const relic = state.relics[selected] ? RELIC_BY_ID[selected] : null;
   const eras = Object.entries(ERA_NAMES).filter(([era]) => Number(era) <= state.highestEra);
@@ -31,7 +31,8 @@ export function Relics({ state }) {
       <p className="muted">{state.dig.geode ? 'Something is buried in a geode' : 'Something is buried here'}: {left} more {left === 1 ? 'dig' : 'digs'}.</p>
       {state.highestEra > 1 && <p className="muted">Under each name are the passers-by you have noticed there, and its tune once you know it.</p>}
       <div className="relic-detail" aria-live="polite">
-        {relic ? <><strong>{relic.name}</strong><span>{relic.text}</span><small className="muted">{ERA_NAMES[relic.era]} · found {state.relics[relic.id]} {state.relics[relic.id] === 1 ? 'time' : 'times'}</small></>
+        {relic ? <><strong>{relic.name}</strong><span>{relic.text}</span><small className="muted">{ERA_NAMES[relic.era]} · found {state.relics[relic.id]} {state.relics[relic.id] === 1 ? 'time' : 'times'}</small>
+          <button type="button" onClick={() => onShow(state.shown === relic.id ? null : relic.id)}>{state.shown === relic.id ? 'Put it back on the shelf' : 'Stand it by the ring'}</button></>
           : <span className="muted">Choose a relic to look at it again.</span>}
       </div>
       {eras.map(([era, name]) => (

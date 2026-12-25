@@ -58,6 +58,7 @@ export function parseSave(text) {
   if (isObject(saved.relics)) {
     state.relics = Object.fromEntries(Object.entries(saved.relics).filter(([id, n]) => RELIC_BY_ID[id] && Number.isSafeInteger(n) && n > 0));
   }
+  state.shown = Object.hasOwn(state.relics, saved.shown) ? saved.shown : null;
   if (isObject(saved.dig) && Object.hasOwn(RELIC_BY_ID, saved.dig.relic) && Number.isSafeInteger(saved.dig.progress) && saved.dig.progress >= 0) {
     state.dig = { ...fresh.dig, relic: saved.dig.relic, geode: saved.dig.geode === true && state.relics[saved.dig.relic] > 0, progress: saved.dig.progress };
   }

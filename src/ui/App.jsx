@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ACHIEVEMENT_BY_ID, BUILDINGS, BUILDING_BY_ID, ECHO_EFFECTS, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, learnSong, getWaitingRoads, leaveMessage, noticeSight, openParcel, petAnimal, takeRoad, turnCycle,
+  breakVow, buyAffordableUpgrades, buyBuilding, buyDepth, buyMemoryUpgrade, buyUpgrade, canLeaveMessage, catchEcho, click, getAdvice, getAvailableUpgrades, getBuffDuration, getBuildingCost, getBuyAmount, getClickValue, getPendingMemories, getSps, getRelicDigs, getRelicReward, getStrikeDigs, strikeSeam, getUpgradeCost, isBuildingRevealed, getCrossroads, learnSong, getWaitingRoads, leaveMessage, noticeSight, openParcel, petAnimal, showRelic, takeRoad, turnCycle,
 } from '../game/engine.js';
 import { exportSave } from '../game/save.js';
 import { AWAY_LINES, BEYOND_TEXT, BURIALS, CHAPTERS, DISCOVERIES, HOWL_LINES, getSight, peopleOf, pickDiscovery, pickPetLine, pickVoice } from '../game/lore.js';
@@ -10,7 +10,7 @@ import { TUNES } from '../game/tunes.js';
 import { VOW_BY_ID } from '../game/vows.js';
 import { SCORE } from './score.js';
 import {
-  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playImprove, playRefused, playRelic, playPet, playSpeak, playStrike, playTrail,
+  getMusicStatus, playAchievement, playBuild, playCaught, playCycle, playDig, playDiscovery, playEra, playFaded, playGlimmer, playHandle, playImprove, playRefused, playRelic, playPet, playSpeak, playStrike, playTrail,
   setBackground, setMuted, setMusicEnabled, setMusicEra, setVolumes, startAmbient, subscribeMusic, syncAudioVisibility, unlockAudio,
 } from './AudioManager.js';
 import { midwinterOf } from './scenes/midwinter.js';
@@ -394,6 +394,13 @@ export function App() {
     setVoice({ era: here, text: pickPetLine(who, present.current.cycles, find) });
     playPet(who);
   }, [update, here]);
+  const onShowRelic = useCallback(id => { update(s => showRelic(s, id)); if (id) playHandle(id); }, [update]);
+  // Pointed at, the relic by the ring says again what it is.
+  const onShown = useCallback(() => {
+    const { shown } = present.current;
+    setVoice({ era: here, text: RELIC_BY_ID[shown].text });
+    playHandle(shown);
+  }, [here]);
   const onSong = useCallback((era, heard) => {
     update(s => learnSong(s, era));
     if (heard) setVoice({ era, text: HOWL_LINES[Math.floor(Math.random() * HOWL_LINES.length)] });
@@ -471,7 +478,7 @@ export function App() {
             </p>
             <p className="rate"><span translate="no">{formatNumber(sps)}</span><span className="long"> per second</span><span className="short">/s</span> · <span translate="no">{formatNumber(clickValue)}</span><span className="long"> per dig</span><span className="short">/dig</span></p>
           </div>
-          <RuinsCanvas digRef={digRef} lookRef={lookRef} petRef={petRef} stoneRef={stoneRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} onSong={onSong} rising={!!rising} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
+          <RuinsCanvas digRef={digRef} lookRef={lookRef} petRef={petRef} stoneRef={stoneRef} state={state} era={here} clickValue={clickValue} showNumbers={settings.numbers} onDig={dig} onCatchEcho={catchTheEcho} onSight={onSight} onParcel={onParcel} onVisitor={onVisitor} onVoice={onVoice} onPet={onPet} onShown={onShown} onSong={onSong} rising={!!rising} sitting={sitting} hold={settings.hold} lowPower={settings.lowPower}>
             {chapterCard && <ChapterCard key={chapterCard.id} {...chapterCard} onDone={() => setChapterCard(null)} />}
             {crossroads && !sitting && <button type="button" className="signpost" onClick={() => setDeciding(true)}><Icon id="signpost" /> A crossroads</button>}
             {here !== state.era && !wandering && (
@@ -496,7 +503,7 @@ export function App() {
           ))}
         </nav>
         <Store state={state} mode={buyMode} onMode={setBuyMode} onBuyAll={onBuyAll} onBuyBuilding={onBuyBuilding} onBuyUpgrade={onBuyUpgrade} />
-        <Journal state={state} here={here} onVisit={era => { setRising(null); setVisit({ era, from: state.era, cycle: state.cycles }); }} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow}
+        <Journal state={state} here={here} onVisit={era => { setRising(null); setVisit({ era, from: state.era, cycle: state.cycles }); }} onSit={() => setSitting(true)} tab={tab} onTab={setTab} onTurn={onTurn} onBuyMemory={onBuyMemory} onBuyDepth={onBuyDepth} onBreakVow={onBreakVow} onShowRelic={onShowRelic}
           audio={{ status: musicStatus, theme: musicTheme }} settings={settings} onSettings={changeSettings}
           onExport={() => exportSave(state)} onImport={onImport} onReset={game.reset} replaced={game.replaced}
           onRewriteMessage={() => setStory('ending')} />

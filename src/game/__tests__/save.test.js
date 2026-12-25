@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buyBuilding, click, createState, catchEcho } from '../engine.js';
+import { buyBuilding, showRelic, click, createState, catchEcho } from '../engine.js';
 import { SAVE_KEY, LEGACY_SAVE_KEY, exportSave, importLegacySave, importSave, loadSave, parseSave, serializeSave, writeSave } from '../save.js';
 
 function memoryStorage(entries = {}) {
@@ -22,6 +22,14 @@ describe('saves', () => {
     expect(parseSave(serializeSave(state, 0))).toMatchObject({ depth: 2, vow: 'haste', vows: { silence: true }, relics: { mug: 3 }, dig: { relic: 'gear', progress: 12 }, trails: 2, plans: 'camp', strata: [{ era: 3, time: 5, earned: 7, best: 'camp' }] });
     const poor = parseSave(serializeSave({ ...state, memories: 7000, vow: 'retired', plans: 'retired', strata: [{ era: 44 }, 3, { era: 2, time: 1, earned: 1, best: 'retired' }], vows: { retired: true }, relics: { retired: 1, mug: -1 } }, 0));
     expect(poor).toMatchObject({ depth: 1, vow: null, plans: null, strata: [{ era: 2, time: 1, earned: 1, best: null }], vows: {}, relics: {} });
+  });
+
+  it('keep the relic that stands by the ring, if it was ever found', () => {
+    const state = { ...createState(0), relics: { mug: 1 } };
+    expect(showRelic(state, 'gear')).toBe(state);
+    expect(parseSave(serializeSave(showRelic(state, 'mug'), 0)).shown).toBe('mug');
+    expect(showRelic(showRelic(state, 'mug')).shown).toBe(null);
+    for (const shown of ['gear', 'toString', 7]) expect(parseSave(serializeSave({ ...state, shown }, 0)).shown).toBe(null);
   });
 
   it('keep the last cycle, dropping what no longer exists', () => {

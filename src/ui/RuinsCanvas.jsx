@@ -8,7 +8,7 @@ import { pitch } from '../game/tunes.js';
 import { playHowl, playStone, playTune } from './AudioManager.js';
 import { createMoods } from './scenes/moods.js';
 import { createPassage } from './scenes/passage.js';
-import { animalsInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, stoneInView, visitorInView } from './scenes/index.js';
+import { animalsInView, shownInView, createSceneRenderer, crewInView, parcelInView, sceneCounts, sightInView, stoneInView, visitorInView } from './scenes/index.js';
 import { forgetGlows } from './scenes/kit.js';
 import { createStones } from './scenes/stones.js';
 import { Icon } from './icons.jsx';
@@ -42,7 +42,7 @@ const pick = (color, down) => {
   return `url("data:image/svg+xml,${encodeURIComponent(art)}") 3 15, pointer`;
 };
 
-export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, onSong, rising, sitting, hold, lowPower }) {
+export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state, era, clickValue, showNumbers, onDig, onCatchEcho, onSight, onParcel, onVisitor, onVoice, onPet, onShown, onSong, rising, sitting, hold, lowPower }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const sceneRef = useRef(sceneCounts(state, era));
@@ -76,7 +76,7 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
     if (state.visitor > visitorRef.current) doingRef.current.cameAt = performance.now() / 1000;
     visitorRef.current = state.visitor;
     sceneRef.current = sceneCounts(state, era);
-  }, [state.visitor, state.whole, state.parcel]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.visitor, state.whole, state.parcel, state.shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A first of its kind, or an achievement, gets a cheer as a relic does.
   const firsts = Object.keys(state.buildings).length + Object.keys(state.achievements).length;
@@ -197,14 +197,15 @@ export function RuinsCanvas({ children, digRef, lookRef, petRef, stoneRef, state
     // So does anyone else, each time they are pointed at.
     if (x == null) return;
     const near = place => Math.hypot(x - place.x, y - place.y);
-    const around = [...crewInView(width, height, t, sceneRef.current, calmRef.current, buffsRef.current.includes('lastCrew')), ...animalsInView(width, height, t, sceneRef.current, calmRef.current)];
+    const around = [...crewInView(width, height, t, sceneRef.current, calmRef.current, buffsRef.current.includes('lastCrew')), ...animalsInView(width, height, t, sceneRef.current, calmRef.current), ...(sceneRef.current.shown ? [shownInView(width, height)] : [])];
     const [someone] = around.filter(seen).sort((a, b) => near(a) - near(b));
     const who = someone?.who ?? someone?.i ?? null;
     if (who === pointedRef.current) return;
     pointedRef.current = who;
-    if (someone?.who) { doingRef.current.petted = { who, at: t }; onPet(who, someone.find); }
+    if (who === 'relic') onShown();
+    else if (someone?.who) { doingRef.current.petted = { who, at: t }; onPet(who, someone.find); }
     else if (someone) { doingRef.current.spoke = { i: someone.i, at: t }; onVoice(someone.era, someone.i, someone.back); }
-  }, [state.sights, era, onSight, onParcel, onVisitor, onVoice, onPet]);
+  }, [state.sights, era, onSight, onParcel, onVisitor, onVoice, onPet, onShown]);
   // To someone who has sat down, people talk without being asked.
   useEffect(() => {
     if (!sitting) return undefined;
