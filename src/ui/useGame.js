@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { advanceOffline, createState, tick } from '../game/engine.js';
-import { BACKUP_KEY, SAVE_KEY, importSave, loadSave, writeSave } from '../game/save.js';
+import { BACKUP_KEY, SAVE_KEY, exportSave, importSave, loadSave, writeSave } from '../game/save.js';
 
 // Gaps longer than this (a sleeping laptop, a frozen tab) count as time away.
 const AWAY_AFTER = 300;
@@ -73,17 +73,18 @@ export function useGame() {
     if (next && next !== previous) commit(next);
   }, [commit]);
 
+  const catchUp = useCallback(seconds => {
+    if (seconds <= 0 || blocked.current) return;
+    const before = stateRef.current;
+    const result = advanceOffline(before, seconds);
+    commit(result.state);
+    if (seconds >= WORTH_TELLING && result.earned > 0) setAway({ seconds, earned: result.earned, eraBefore: before.era, eraAfter: result.state.era });
+  }, [commit]);
+
   useEffect(() => { ownsRef.current = ownership.owned; }, [ownership.owned]);
 
   useEffect(() => {
     if (!ownership.owned) return undefined;
-    const catchUp = seconds => {
-      if (seconds <= 0 || blocked.current) return;
-      const before = stateRef.current;
-      const result = advanceOffline(before, seconds);
-      commit(result.state);
-      if (seconds >= WORTH_TELLING && result.earned > 0) setAway({ seconds, earned: result.earned, eraBefore: before.era, eraAfter: result.state.era });
-    };
     if (loaded.state && !caughtUp.current) catchUp(Math.max(0, (loaded.loadedAt - loaded.state.lastSaved) / 1000));
     caughtUp.current = true;
 
@@ -132,21 +133,29 @@ export function useGame() {
       delete window.__game;
       save();
     };
-  }, [ownership.owned, loaded, commit, save, update]);
+  }, [ownership.owned, loaded, commit, catchUp, save, update]);
 
-  const importText = useCallback(text => {
-    const next = importSave(text);
+  // Whatever an import or a reset takes the place of can be had back until the page closes.
+  const [replaced, setReplaced] = useState(null);
+  const replace = useCallback(next => {
+    if (!blocked.current) setReplaced(stateRef.current.totalEarned > 0 ? exportSave(stateRef.current) : null);
     blocked.current = false;
-    commit({ ...next, lastSaved: Date.now() });
+    commit(next);
+  }, [commit]);
+
+  // A save goes on working while it is carried from one place to another.
+  const importText = useCallback(text => {
+    const next = importSave(text), now = Date.now();
+    replace({ ...next, lastSaved: now });
+    catchUp((now - next.lastSaved) / 1000);
     save();
-  }, [commit, save]);
+  }, [replace, catchUp, save]);
 
   const reset = useCallback(() => {
     try { store.removeItem(SAVE_KEY); store.removeItem(BACKUP_KEY); } catch { /* reported on the next save */ }
-    blocked.current = false;
-    commit(createState());
+    replace(createState());
     save();
-  }, [commit, save]);
+  }, [replace, save]);
 
   return {
     state,
@@ -154,6 +163,7 @@ export function useGame() {
     save,
     importText,
     reset,
+    replaced,
     away,
     dismissAway: () => setAway(null),
     welcome,

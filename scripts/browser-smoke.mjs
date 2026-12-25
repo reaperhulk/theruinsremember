@@ -433,6 +433,39 @@ async function bothHands() {
   await s.close();
 }
 
+// An imported save has been working all along, and whatever it or a reset replaces can be had back.
+async function broughtBack() {
+  const s = await session('broughtBack', { width: 1280, height: 800 });
+  const { page } = s;
+  const press = name => page.evaluate(label => { const button = [...document.querySelectorAll('button')].find(b => b.textContent === label); button?.click(); return !!button; }, name);
+  await page.evaluate(() => window.__game.setState(state => ({ ...state, salvage: 777, runEarned: 777, totalEarned: 777 })));
+  await press('Options');
+  check(!(await press('Bring back the game before this one')), 'brought back: an offer to undo nothing');
+  const moved = JSON.stringify({ ...await s.state(), salvage: 0, clicks: 5, buildings: { scavenger: 50 }, lastSaved: Date.now() - 8 * 3600e3 });
+  await page.type('.options textarea', ' ');
+  await page.evaluate(text => {
+    const area = document.querySelector('.options textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(area, text);
+    area.dispatchEvent(new Event('input', { bubbles: true }));
+  }, moved);
+  await press('Import text');
+  await page.waitForFunction(() => /8h 0m/.test(document.querySelector('.away')?.textContent), { timeout: 3000 }).catch(() => failures.push('brought back: an imported save had stood still'));
+  await new Promise(resolve => setTimeout(resolve, 600));
+  await page.click('.away button.primary');
+  check((await s.state()).clicks === 5, 'brought back: the save was not imported');
+  await press('Bring back the game before this one');
+  const back = await s.state();
+  check(back.salvage === 777 && !back.buildings.scavenger, 'brought back: the game before the import is gone');
+  await press('Hard reset');
+  await page.waitForSelector('.confirm');
+  await press('Erase');
+  await page.waitForFunction(() => window.__game.getState().totalEarned === 0);
+  await press('Bring back the game before this one');
+  check((await s.state()).salvage === 777, 'brought back: the game before the reset is gone');
+  check(s.errors.length === 0, `brought back: console errors: ${s.errors.join(' | ')}`);
+  await s.close();
+}
+
 // Two at a time: every one has its own profile, and more would crowd a small machine.
 const phone = { isMobile: true, hasTouch: true };
 // Fonts differ from one machine to the next, so the narrowest layout is tried
@@ -446,7 +479,7 @@ const runs = [
   () => play('desktop', { width: 1366, height: 768 }),
   () => play('tablet', { width: 900, height: 1100, ...phone }),
   () => play('phone', { width: 375, height: 812, ...phone }, wideFont),
-  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands,
+  story, legacy, sideways, people, comforts, unsaved, asleep, bothHands, broughtBack,
 ];
 const lane = async () => { while (runs.length) await runs.shift()(); };
 try {

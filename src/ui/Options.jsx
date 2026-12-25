@@ -23,7 +23,7 @@ function useKeptStorage() {
   return [kept, ask];
 }
 
-function SaveTools({ onExport, onImport }) {
+function SaveTools({ onExport, onImport, replaced }) {
   const [text, setText] = useState('');
   const [message, setMessage] = useState(null);
   const [kept, askToKeep] = useKeptStorage();
@@ -40,8 +40,8 @@ function SaveTools({ onExport, onImport }) {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     setMessage('Downloaded.');
   };
-  const load = save => {
-    try { onImport(save); setText(''); setMessage('Save imported.'); } catch { setMessage('That save could not be read.'); }
+  const load = (save, done = 'Save imported.') => {
+    try { onImport(save); setText(''); setMessage(done); } catch { setMessage('That save could not be read.'); }
   };
   return (
     <>
@@ -56,13 +56,15 @@ function SaveTools({ onExport, onImport }) {
         {kept === false && <button type="button" onClick={async () => setMessage(await askToKeep() ? 'The browser agreed.' : 'The browser would not promise. Keep a copy, or install the game, and ask again.')}>Ask the browser to keep it</button>}
       </div>
       <textarea aria-label="Save text" value={text} onChange={e => setText(e.target.value)} rows={3} placeholder="Or paste a copied save here." />
-      <div className="row"><button type="button" onClick={() => load(text)} disabled={!text.trim()}>Import text</button></div>
+      <div className="row"><button type="button" onClick={() => load(text)} disabled={!text.trim()}>Import text</button>
+        {replaced && <button type="button" onClick={() => load(replaced, 'The game from before is back.')}>Bring back the game before this one</button>}
+      </div>
       {message && <p className="muted" role="status">{message}</p>}
     </>
   );
 }
 
-export function Options({ audio, settings, onSettings, onExport, onImport, onReset }) {
+export function Options({ audio, settings, onSettings, onExport, onImport, onReset, replaced }) {
   const [confirmReset, setConfirmReset] = useState(false);
   return (
     <div className="options">
@@ -82,7 +84,7 @@ export function Options({ audio, settings, onSettings, onExport, onImport, onRes
         <h3>Keyboard</h3>
         <dl>{SHORTCUTS.map(([keys, does]) => <div key={keys}><dt><kbd>{keys}</kbd></dt><dd>{does}</dd></div>)}</dl>
       </div>
-      <SaveTools onExport={onExport} onImport={onImport} />
+      <SaveTools onExport={onExport} onImport={onImport} replaced={replaced} />
       <h3>Start over</h3>
       {confirmReset ? (
         <div className="confirm">
