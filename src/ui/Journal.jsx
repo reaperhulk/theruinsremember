@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, BUILDING_BY_ID, ECHO_EFFECTS, ERA_COUNT, ERA_NAMES, ERA_THRESHOLDS, UPGRADE_BY_ID } from '../game/data.js';
 import {
-  areVowsKnown, getPlansOnOffer, getAvailableMemories, getNextMemoryAt,
+  areVowsKnown, getUnfound, getPlansOnOffer, getAvailableMemories, getNextMemoryAt,
   canLeaveMessage, getMemoryMultiplier, getPendingMemories, getTotalMemories,
 } from '../game/engine.js';
 import { BEYOND_TEXT, CHAPTERS, MESSAGES, SIGHTS } from '../game/lore.js';
@@ -36,6 +36,7 @@ function logText(entry) {
     case 'vow': return `${VOW_BY_ID[entry.id]?.name} kept. ${VOW_BY_ID[entry.id]?.reward}`;
     case 'vowBroken': return `${VOW_BY_ID[entry.id]?.name} lapsed.`;
     case 'discovery': return `Discovery: ${UPGRADE_BY_ID[entry.id]?.name}. ${UPGRADE_BY_ID[entry.id]?.text ?? ''}`;
+    case 'whole': return 'There is nothing left to find. She sat down beside you, and stayed.';
     case 'visitor': return `Someone was here. The chapter has a new passage: ${CHAPTERS[entry.era]?.title}.`;
     case 'sight': return `Seen passing: ${SIGHTS[entry.era]?.name}. ${SIGHTS[entry.era]?.text ?? ''}`;
     case 'relic': return `Relic found: ${RELIC_BY_ID[entry.id]?.name}. ${RELIC_BY_ID[entry.id]?.text ?? ''}`;
@@ -44,6 +45,14 @@ function logText(entry) {
     case 'legacy': return `The ruins remember your earlier civilization: ${entry.memories} memories carried forward.`;
     default: return '';
   }
+}
+
+// What is left for someone who has already seen the end.
+function stillKept(state) {
+  if (state.whole) return 'You have found everything there is. The ruins are yours, and so is the company.';
+  const { relics, sights, vows } = getUnfound(state);
+  const parts = [[relics, 'relic', 'relics'], [sights, 'passer-by', 'passers-by'], [vows, 'vow to keep', 'vows to keep']].filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
+  return `The ruins are yours, but they have not shown you everything. Still to find: ${parts.join(', ')}.`;
 }
 
 // Newest first, with runs of achievements gathered into one line.
@@ -113,7 +122,7 @@ function Chronicle({ state, here, onVisit, onSit, onRewriteMessage, onOpenCycle 
             </div>
             <small>{ERA_NAMES[nextEra]} is revealed after {formatAmount(target)} salvage this cycle ({formatAmount(state.runEarned)} so far).</small>
           </div>
-        ) : <small>{state.message ? 'You have reached the last era. The ruins are yours.' : 'Build the Echo of Yourself to choose what the ruins will say.'}</small>}
+        ) : <small>{state.message ? stillKept(state) : 'Build the Echo of Yourself to choose what the ruins will say.'}</small>}
         {state.highestEra > 1 && (
           <span className="keepsakes">
             <button type="button" onClick={onSit}>Sit a while</button>

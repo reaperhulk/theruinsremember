@@ -551,6 +551,16 @@ export const STORY = {
       'This time, you can choose what it says.',
     ],
   },
+  // Once every relic, passer-by and vow is accounted for, and a message left.
+  whole: {
+    title: 'She sits down',
+    paragraphs: [
+      'The last thing goes on the last shelf, and there is nothing under the ground that you have not held. You go out to the ring to say so. The old woman is there already, and for once she is not on her way anywhere.',
+      '“That’s all of it,” you tell her. She moves over to make room. Her hands are cut in the places where yours are cut. She has a mug with a chip in the rim.',
+      '“I used to think it was a warning,” she says. “Then I thought it was a puzzle. It took me a long time to see that it was only somebody leaving the light on.”',
+      'Down the slope, voices are counting. They get a good number. They count again, to be sure, and you both say it along with them.',
+    ],
+  },
   // Shown after the message is chosen. The chosen message's epilogue comes first.
   epilogue: {
     title: 'What the ruins will say',

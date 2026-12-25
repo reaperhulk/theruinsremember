@@ -126,27 +126,27 @@ function person(ctx, dress, i, x, y, size, t, { swing, cheer, up, empty }) {
   ctx.restore();
 }
 
-// She comes by every few minutes, once she has been seen here, and mostly watches.
+// She comes by every few minutes, once she has been seen here, and mostly watches. When everything has been found, she stays.
 // Point at her and she says what she would do next.
 const VISITOR = { cloth: ['#928b9c'], legs: null, head: 'hood', tool: 'staff', light: '#ffd98a' };
 const VISIT_EVERY = 230, VISIT = 50, VISITOR_AT = [82, 144];
 
 // Which visit this is and how clearly she can be seen, from 0 to 1. The moment
 // she is first noticed in an era is a visit of its own.
-function visitAt(t, cameAt, calm) {
+function visitAt(t, cameAt, calm, stays) {
   const first = t - cameAt < VISIT;
   const into = first ? t - cameAt : wrap(t - 25, VISIT_EVERY);
-  return { id: first ? `first ${cameAt}` : Math.floor((t - 25) / VISIT_EVERY), here: calm ? 1 : Math.min(1, into / 3, (VISIT - into) / 3) };
+  return { id: first ? `first ${cameAt}` : Math.floor((t - 25) / VISIT_EVERY), here: calm || stays ? 1 : Math.min(1, into / 3, (VISIT - into) / 3) };
 }
 
 // Where she stands in scene units while she is there to be spoken to.
-export function visitorAt(t, cameAt, calm) {
-  const { id, here } = visitAt(t, cameAt, calm);
+export function visitorAt(t, cameAt, calm, stays) {
+  const { id, here } = visitAt(t, cameAt, calm, stays);
   return here > 0.4 ? { id, x: VISITOR_AT[0], y: VISITOR_AT[1] - 7, reach: 9 } : null;
 }
 
-function drawVisitor(ctx, t, doing, calm) {
-  const { here } = visitAt(t, doing.cameAt, calm);
+function drawVisitor(ctx, t, doing, calm, stays) {
+  const { here } = visitAt(t, doing.cameAt, calm, stays);
   if (here <= 0) return;
   ctx.globalAlpha = here;
   person(ctx, VISITOR, 0, ...VISITOR_AT, 0.8, calm ? 0 : t, { swing: 0, cheer: 0, up: doing.glimmer ? 1 : 0 });
@@ -162,8 +162,8 @@ export function crewAt(t, { era, crew }, calm) {
 }
 
 // doing: { digs, hitAt, freedAt, glimmer, cameAt, spoke: { i, at } }
-export function drawCrew(ctx, t, { era, crew, visited, vow }, doing, calm) {
-  if (visited) drawVisitor(ctx, t, doing, calm);
+export function drawCrew(ctx, t, { era, crew, visited, whole, vow }, doing, calm) {
+  if (visited) drawVisitor(ctx, t, doing, calm, whole);
   const freed = t - doing.freedAt;
   for (let i = crew - 1; i >= 0; i--) {
     const [x, y, size] = SPOTS[i];

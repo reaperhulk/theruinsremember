@@ -6,7 +6,7 @@ import { ERA_NAMES,
   MEMORY_UPGRADES, MEMORY_UPGRADE_BY_ID, UPGRADES, UPGRADE_BY_ID,
 } from './data.js';
 import { MESSAGES } from './lore.js';
-import { VOW_BUILDING_LIMIT, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
+import { VOW_BUILDING_LIMIT, VOWS, VOW_BY_ID, VOW_NEW_ERAS, VOW_OLDER_BONUS } from './vows.js';
 import { RELICS, RELIC_BY_ID, RELIC_DIGS_STEP, RELIC_DIG_BONUS, RELIC_EASY_FINDS, RELIC_FIRST_DIGS, RELIC_MAX_DIGS, RELIC_NEW_CHANCE, RELIC_REWARD_DIGS, RELIC_REWARD_SECONDS, SEAM_CHANCE, SEAM_DIGS, SEAM_FROM_CLICKS, SEAM_MAX_CHAIN, SEAM_PROGRESS, SEAM_SECONDS, SHELF_BONUS } from './relics.js';
 
 export const SAVE_VERSION = 1;
@@ -43,6 +43,8 @@ export function createState(now = Date.now()) {
     sights: {},
     // The latest era in which the visitor has been seen, about halfway through.
     visitor: 0,
+    // Whether everything there is to find has been found, and the last page read.
+    whole: false,
     memories: 0,
     bonusMemories: 0,
     memoryUpgrades: {},
@@ -105,6 +107,7 @@ function startCycle(state, vow = null, plans = null) {
     strikes: state.strikes,
     sights: state.sights,
     visitor: state.visitor,
+    whole: state.whole,
     memories: state.memories,
     bonusMemories: state.bonusMemories,
     memoryUpgrades: state.memoryUpgrades,
@@ -446,6 +449,16 @@ export function getEraMiddle(era) {
   return Math.sqrt(from * (ERA_THRESHOLDS[era + 1] ?? from * 1e4));
 }
 
+// What the ruins still keep to themselves, by kind.
+export function getUnfound(state) {
+  return {
+    relics: RELICS.length - getRelicsFound(state),
+    sights: ERA_COUNT - Object.keys(state.sights).length,
+    vows: VOWS.length - Object.keys(state.vows).length,
+    message: state.message ? 0 : 1,
+  };
+}
+
 function addLog(state, entry) {
   return { ...state, log: [...state.log, { ...entry, time: state.totalTime }].slice(-40) };
 }
@@ -465,6 +478,7 @@ function refresh(state) {
   }
   // Someone has been here, and has a passage in the chronicle.
   if (next.era > next.visitor && next.runEarned >= getEraMiddle(next.era)) next = addLog({ ...next, visitor: next.era }, { kind: 'visitor', era: next.era });
+  if (next.message && !next.whole && Object.values(getUnfound(next)).every(left => left === 0)) next = addLog({ ...next, whole: true }, { kind: 'whole' });
   // Further than the ruins remember anyone going, noted once a cycle.
   if (next.last && !next.last.passed && next.last.earned > 0 && next.runEarned > next.last.earned) {
     next = addLog({ ...next, last: { ...next.last, passed: true } }, { kind: 'beyond', sooner: next.last.time - next.runTime });
@@ -486,7 +500,7 @@ function checkVow(state) {
 // Notice what is passing behind the ruins of an era you have reached.
 export function noticeSight(state, era) {
   if (!ERA_NAMES[era] || era > state.highestEra || state.sights[era]) return state;
-  return checkAchievements(addLog({ ...state, sights: { ...state.sights, [era]: true } }, { kind: 'sight', era }));
+  return refresh(addLog({ ...state, sights: { ...state.sights, [era]: true } }, { kind: 'sight', era }));
 }
 
 export function checkAchievements(state) {

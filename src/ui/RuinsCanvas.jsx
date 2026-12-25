@@ -49,7 +49,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     if (state.visitor > visitorRef.current) doingRef.current.cameAt = performance.now() / 1000;
     visitorRef.current = state.visitor;
     sceneRef.current = sceneCounts(state, era);
-  }, [state.visitor]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [state.visitor, state.whole]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const glimmer = !!state.echo.active;
   useEffect(() => { doingRef.current.glimmer = glimmer; }, [glimmer]);
@@ -140,7 +140,7 @@ export function RuinsCanvas({ children, digRef, lookRef, state, era, clickValue,
     const seen = place => place && place.x >= 0 && place.x <= width && (x == null || Math.hypot(x - place.x, y - place.y) <= place.reach);
     if (!state.sights[era] && seen(sightInView(width, height, t, era, calmRef.current))) onSight(era);
     // The visitor speaks once each time she comes.
-    const visitor = sceneRef.current.visited && visitorInView(width, height, t, doingRef.current.cameAt, calmRef.current);
+    const visitor = sceneRef.current.visited && visitorInView(width, height, t, doingRef.current.cameAt, calmRef.current, sceneRef.current.whole);
     if (visitor && visitor.id !== heardRef.current && seen(visitor)) { heardRef.current = visitor.id; onVisitor(); }
     // So does anyone else, each time they are pointed at.
     if (x == null) return;

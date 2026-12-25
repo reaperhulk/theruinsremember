@@ -86,7 +86,33 @@ function EpilogueArt() {
   );
 }
 
-const ART = { firstCycle: CycleArt, ending: EndingArt, epilogue: EpilogueArt };
+// Someone sitting, 40 tall, facing right.
+const SEATED = 'M-10 0Q-13-15-8-25Q-5-31 1-30Q7-28 7-20L18-14Q21-12 20 0L14 0L13-8L4-6L4 0zM1-32a7 7 0 1 1 .1 0z';
+
+function WholeArt() {
+  return (
+    <>
+      <defs>
+        <linearGradient id="art-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0a1030" /><stop offset=".7" stopColor="#31305e" /><stop offset="1" stopColor="#6a4d70" /></linearGradient>
+        <radialGradient id="art-lamp"><stop offset="0" stopColor="#fff0c0" /><stop offset=".25" stopColor="#ffc46e" stopOpacity=".6" /><stop offset="1" stopColor="#ff9a4a" stopOpacity="0" /></radialGradient>
+      </defs>
+      <path d="M0 0h560v230H0z" fill="url(#art-night)" /><Stars />
+      <path d="M0 150l70-26 60 18 80-34 70 36 80-24 70 26 60-18 70 20v90H0z" fill="#262650" />
+      {/* Down the slope: a new camp, and everyone in it. */}
+      <path d="M300 176q130-20 260-2v60H300z" fill="#1c1a38" />
+      <circle cx="452" cy="172" r="34" fill="url(#art-lamp)" className="art-breathe" />
+      <path d="M404 174l12-18 12 18zM486 172l10-15 10 15z" fill="#d99a5a" />
+      {[436, 445, 461, 470].map((x, i) => <path key={x} d={FIGURE} transform={`translate(${x} ${175 + i % 2 * 3}) scale(${i < 2 ? 0.26 : -0.26} .26)`} fill="#0d0b1c" />)}
+      <Column x={70} y={190} h={88} /><Column x={286} y={186} h={50} lean={5} />
+      <path d="M0 192q120-18 250-6 100 10 190 44H0z" fill="#100d20" />
+      <circle cx="176" cy="150" r="78" fill="url(#art-lamp)" />
+      <path d="M176 150v38" stroke="#0b0916" strokeWidth="3" /><path d="M169 138h14l-2 14h-10z" fill="#fff3cd" /><path d="M168 138l8-7 8 7z" fill="#0b0916" />
+      <path d={SEATED} transform="translate(130 189) scale(1.05)" fill="#0b0916" /><path d={SEATED} transform="translate(216 189) scale(-1.05 1.05)" fill="#0b0916" />
+    </>
+  );
+}
+
+const ART = { whole: WholeArt,  firstCycle: CycleArt, ending: EndingArt, epilogue: EpilogueArt };
 
 export function StoryArt({ id }) {
   const Art = ART[id];

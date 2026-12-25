@@ -31,7 +31,7 @@ export function sceneCounts(state, era = state.era) {
   const past = state.vow === 'amnesia' ? [] : BUILDINGS.filter(b => state.last?.buildings[b.id]).slice(-3).reverse().map(b => b.id);
   const everyone = crewSize(Object.values(state.buildings).reduce((sum, n) => sum + n, 0));
   const crew = state.vow === 'scarcity' ? Math.min(2, everyone) : everyone;
-  return { past, era, crew, vow: state.vow, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
+  return { past, era, crew, vow: state.vow, whole: state.whole, visited: state.visitor >= era || state.highestEra > era, a: Math.min(cap[0], state.buildings[first.id] || 0), b: Math.min(cap[1], state.buildings[second.id] || 0) };
 }
 
 export function createSceneRenderer() {
@@ -103,7 +103,7 @@ export function createSceneRenderer() {
 
 // Where the passer-by or the visitor appears in a view of this size, and how near counts.
 export const sightInView = (width, height, t, era, calm) => inView(width, height, sightAt(t, era, calm));
-export const visitorInView = (width, height, t, cameAt, calm) => inView(width, height, visitorAt(t, cameAt, calm));
+export const visitorInView = (width, height, t, cameAt, calm, stays) => inView(width, height, visitorAt(t, cameAt, calm, stays));
 export const crewInView = (width, height, t, counts, calm) => crewAt(t, counts, calm).map(someone => inView(width, height, someone));
 
 // Nothing asks for a steadier hand than this, in CSS pixels.

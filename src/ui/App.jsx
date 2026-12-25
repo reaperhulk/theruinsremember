@@ -128,6 +128,8 @@ export function App() {
   const [toasts, setToasts] = useState([]);
   const toastId = useRef(0);
   const [story, setStory] = useState(null);
+  // The page after everything is found waits for any other story to be read.
+  const [lastPage, setLastPage] = useState(false);
   const [chapterCard, setChapterCard] = useState(null);
   // An earlier place being visited from the journal. Only what is seen and heard
   // goes there; the game stays in the present, and anything new calls you back.
@@ -180,6 +182,8 @@ export function App() {
       } else if (entry.kind === 'visitor') {
         toast('discovery', 'Someone was here', `There is more of “${CHAPTERS[entry.era].title}” in the Chronicle. She may still be standing by the ring.`, { icon: 'chronicle', era: entry.era });
         playDiscovery();
+      } else if (entry.kind === 'whole') {
+        setTimeout(() => setLastPage(true), 2500);
       } else if (entry.kind === 'sight') {
         toast('discovery', SIGHTS[entry.era].name, SIGHTS[entry.era].text, { icon: 'sight', era: entry.era });
         playDiscovery();
@@ -386,6 +390,7 @@ export function App() {
           <p className="muted">Spend your memories in The Cycle tab of the journal.</p>
         </StoryModal>
       )}
+      {lastPage && !story && !game.welcome && !game.away && <StoryModal id="whole" action="Stay a while" onClose={() => setLastPage(false)} />}
       {!game.welcome && !game.away && (story === 'ending' || (canLeaveMessage(state) && !state.message && !endingDeferred && !story)) && (
         <StoryModal id="ending" action={state.message ? 'Keep it' : 'Not yet'}
           onClose={() => { setStory(null); setEndingDeferred(true); }}>
