@@ -359,7 +359,7 @@ function buildAchievements() {
   const rates = [[1, 'Trickle'], [10, 'Stream'], [100, 'River'], [1e3, 'Flood'], [1e5, 'Industry'], [1e7, 'Planetary'], [1e9, 'Stellar'], [1e11, 'Galaxy-Wide'], [1e13, 'Cosmic'], [1e15, 'Recursive']];
   for (const [amount, name] of rates) add('salvage', `rate:${amount}`, amount, name, `Reach ${say(amount)} salvage per second.`, (s, stats) => stats.sps);
   const clicks = [[1, 'Dig'], [100, 'Keep Digging'], [1000, 'Blistered'], [10000, 'Unrelenting'], [100000, 'The Hand Remembers']];
-  for (const [amount, name] of clicks) add('digging', `clicks:${amount}`, amount, name, `Dig by hand ${plural(amount, 'time')}.`, s => s.clicks);
+  for (const [amount, name] of clicks) add('digging', `clicks:${amount}`, amount, name, `Dig by hand ${amount === 1 ? 'once' : plural(amount, 'time')}.`, s => s.clicks);
   const clickEarned = [[1e3, 'Handful'], [1e6, 'Armful'], [1e9, 'Landslide'], [1e12, 'Hands of the Cycle']];
   for (const [amount, name] of clickEarned) add('digging', `clickEarned:${amount}`, amount, name, `Dig up ${say(amount)} salvage by hand.`, s => s.clickEarned);
   for (const building of BUILDINGS) {
@@ -383,7 +383,7 @@ function buildAchievements() {
   }
   add('digging', 'geode', 1, 'Light All the Way In', 'Open a geode.', s => s.geodes);
   for (const [count, name] of [[1, 'The Cycle Turns'], [5, 'Again'], [10, 'And Again'], [25, 'The Loop']]) {
-    add('cycle', `cycles:${count}`, count, name, `Let the cycle turn ${plural(count, 'time')}.`, s => s.cycles);
+    add('cycle', `cycles:${count}`, count, name, `Let the cycle turn ${count === 1 ? 'once' : plural(count, 'time')}.`, s => s.cycles);
   }
   add('cycle', 'otherWay', 1, 'The Other Way', 'At a crossroads, take the road you left last cycle.', s => (Object.entries(s.roads).some(([era, which]) => s.last?.roads?.[era] === (which ^ 1)) ? 1 : 0));
   for (const [count, name] of [[8, 'Well Traveled'], [16, 'No Straight Lines'], [32, 'Every Road There Is']]) {
